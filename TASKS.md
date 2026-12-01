@@ -1,7 +1,7 @@
 # The Guesthouse — Tasks & Roadmap
 
 Tracker for the website (`theguesthouse/`) and the payment/booking backend
-(`../backend-guesth/`, Laravel). Dates are absolute.
+(`../backend-guesth/`, TypeScript — Express + mysql2). Dates are absolute.
 
 Status legend: **[x]** done · **[ ]** to do · **[~]** needs owner action (config/deploy)
 
@@ -35,13 +35,15 @@ Status legend: **[x]** done · **[ ]** to do · **[~]** needs owner action (conf
 - [x] PayPal opens the owner's PayPal.me link.
 - [x] Handles the `?paid=1/0` return with a toast.
 
-### Backend (`../backend-guesth/`, Laravel — drop-in files)
-- [x] `bookings` table + `Booking` model.
+### Backend (`../backend-guesth/`, TypeScript — Express + mysql2)
+- [x] **Rewritten from Laravel PHP to TypeScript** (Express + mysql2 on Hostinger MySQL); behavior preserved. PHP files removed.
+- [x] `bookings` table auto-created on boot (`initSchema`, no separate migration).
 - [x] `POST /api/paymongo/checkout` — creates a PayMongo Checkout Session (amount fixed server-side; secret key only in `.env`).
 - [x] `GET /api/availability` — returns **confirmed** bookings only (these block a room for everyone).
-- [x] `POST /api/bookings` — creates a **pending** booking on submit (does not block).
+- [x] `POST /api/bookings` — creates a **pending** booking on submit (does not block); zod validation.
 - [x] Owner console `/admin` + token-guarded admin API: list / **Confirm** / Cancel.
-- [x] CORS limited to the site origin; `AdminToken` middleware; config + README.
+- [x] CORS limited to the site origin; `X-Admin-Token` guard (constant-time); rate limits; config + README.
+- [x] Typecheck + build pass; `npm audit` clean (0 vulnerabilities).
 
 ### Availability (frontend ↔ backend)
 - [x] With `API_BASE` set, the site reads live availability; confirmed bookings show as unavailable for all visitors. Without it, built-in sample data (demo).
@@ -53,25 +55,25 @@ Status legend: **[x]** done · **[ ]** to do · **[~]** needs owner action (conf
 
 - [~] **PayMongo**: on an Individual account only **QR Ph** is active. To enable the direct **GCash** e-wallet, upgrade the business type and submit documents (keep `PAYMONGO_METHODS=qrph` until approved).
 - [~] Replace the placeholder QR at `assets/img/payment-qr.svg` with the real QR Ph image.
-- [~] Deploy the Laravel backend (see `../backend-guesth/README.md`): `php artisan migrate`, set `.env` (`PAYMONGO_SECRET_KEY`, `ADMIN_TOKEN`, `DB_*`, success/cancel URLs, `FRONTEND_ORIGIN`), point a subdomain's web root at `public/`, HTTPS.
+- [~] Deploy the TypeScript backend on **Hostinger Premium → Web Apps** (see `../backend-guesth/README.md`): create the MySQL DB in hPanel; build `npm install && npm run build`, start `npm start`; set env (`PAYMONGO_SECRET_KEY`, `ADMIN_TOKEN`, `DB_*`, success/cancel URLs, `FRONTEND_ORIGIN`); own subdomain over HTTPS. The `bookings` table auto-creates on boot.
 - [~] In `js/main.js` set `API_BASE` to the backend origin and `PAYPAL_LINK` to the PayPal.me link.
 - [~] Deploy the static site and bump the `?v=` cache-busting values.
 
 ---
 
-## To do — FULLY AUTOMATED (not started; do later)
+## FULLY AUTOMATED — webhook (built 2026-12-01)
 
 Goal: when a gateway payment succeeds, the booking is confirmed and the room is
 blocked **without any manual click**. Applies to **PayMongo payments only**
 (a static QR scan + receipt has no callback, so that path stays manual).
 
-- [ ] **PayMongo webhook endpoint**: `POST /api/paymongo/webhook` in the backend.
-- [ ] Register the webhook in PayMongo (dashboard or API) for the `checkout_session.payment.paid` (and `payment.paid`) events; store its signing secret in `.env` as `PAYMONGO_WEBHOOK_SECRET`.
-- [ ] **Verify the `Paymongo-Signature` header** (HMAC with the webhook secret) before trusting any event — reject anything unsigned/invalid.
-- [ ] Map the paid event to a booking via `reference_number` (or metadata set at checkout) and set its status to `confirmed`.
-- [ ] **Idempotency**: record processed event IDs so duplicate deliveries don't double-apply.
-- [ ] Keep the manual **Confirm** in `/admin` as the fallback for QR-scan / offline payments.
-- [ ] Add the booking reference to the checkout as `reference_number`/metadata so the webhook can find it (checkout already sends the reference).
+- [x] **PayMongo webhook endpoint**: `POST /api/paymongo/webhook` (`src/routes/webhook.ts`).
+- [x] **Verify the `Paymongo-Signature` header** (HMAC-SHA256 over `t.rawBody`, test→`te`/live→`li`, constant-time) before trusting any event; rejects unsigned/invalid. Raw body parsed (mounted before `express.json`). Replay window ±5 min.
+- [x] Map the paid event to a booking via `reference_number` and set `confirmed` (only if still `pending` — never resurrects a cancelled one).
+- [x] **Idempotency**: `processed_events` table; duplicate event id hits the PK and is skipped.
+- [x] Keep the manual **Confirm** in `/admin` as the fallback for QR-scan / offline payments.
+- [x] Checkout already sends the reference as `reference_number`.
+- [~] **Register the webhook in PayMongo** (dashboard/API) for `checkout_session.payment.paid` at `https://<backend>/api/paymongo/webhook`; put its signing secret in `.env` as `PAYMONGO_WEBHOOK_SECRET`. *(owner action)*
 - [ ] (Optional) On confirm, auto-notify guest + owner by email/SMS.
 - [ ] (Optional) Auto-expire stale `pending` bookings after N hours.
 
