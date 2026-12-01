@@ -1,0 +1,113 @@
+# The Guesthouse — Session Handoff & Resume Flow
+
+Last updated: 2026-12-01.
+
+This file is the entry point when resuming work. It records the current live
+state, the deploy flow, and the remaining tasks with exact steps, so a later
+session can pick up without re-discovering everything. For the full history see
+[`TASKS.md`](TASKS.md); backend details are in
+[`../backend-guesth/README.md`](../backend-guesth/README.md).
+
+---
+
+## System overview (what is live)
+
+Two repositories, two Hostinger deployments, both on the **Premium** plan,
+both wired to **GitHub auto-deploy** (push to `main` = auto-redeploy).
+
+### Frontend — static site
+- Repo: `sktle-niel/theguesthouse-balinsasayaw` (this folder, `theguesthouse/`).
+- Live: **https://rhythmic-gold-leopard-75.hostingersite.com**
+- Deploy: hPanel → Advanced → **GIT**, branch `main` → `public_html`.
+- `js/main.js` `API_BASE` points at the backend below. Cache-bust with the
+  `?v=YYYYMMDD.N` on `css/style.css` and `js/main.js` in `index.html`; bump it
+  on every change.
+
+### Backend — TypeScript API (Express + mysql2)
+- Repo: `sktle-niel/backend-guesth` (sibling folder `../backend-guesth/`).
+- Live: **https://top-aquamarine-boar-39.hostingersite.com**
+- Deploy: hPanel → Websites → **Web Apps**, branch `main`, Node 18.x. Hostinger
+  runs `npm install` only (no build command); `package.json` has
+  `postinstall: tsc` + the TS toolchain in `dependencies` to produce `dist/`.
+  Entry `dist/index.js`. `PORT` is injected by Hostinger (no `PORT` env key).
+- DB: Hostinger MySQL (name, host and port in hPanel → Databases; credentials
+  only in the Web App env / `.env`). The `bookings` and `processed_events`
+  tables auto-create on boot (`initSchema`).
+- **DB access gotcha:** the Web App's egress IP is whitelisted in the DB's
+  **External connections**. Without it the app gets
+  `Access denied ... (using password: YES)` and the site returns 503. **If a
+  redeploy changes that egress IP, re-add the new IP** (DB page → Allow IP; the
+  IP appears in the runtime-log error), or switch to "Any IP". Runtime logs:
+  Web App → **Runtime logs**.
+- PayMongo is in **TEST mode** (Individual account → test keys only).
+
+### Endpoints
+```
+POST /api/paymongo/checkout   -> { url }           GCash via PayMongo
+POST /api/paymongo/webhook    (PayMongo -> us)      auto-confirm on paid
+GET  /api/availability        -> { booked:[...] }   confirmed bookings only
+POST /api/bookings            -> { reference }       creates a PENDING booking
+GET  /api/admin/bookings      (X-Admin-Token)        list
+PATCH /api/admin/bookings/:id/confirm | /cancel
+GET  /admin                                           owner console (web page)
+```
+
+---
+
+## Deploy flow (how to ship a change)
+
+- **Frontend change:** edit files → bump `?v=` in `index.html` → commit →
+  `git push origin main`. Hostinger auto-deploys to `public_html`.
+- **Backend change:** edit `src/…` → `npm run typecheck` → commit →
+  `git push origin main`. Hostinger rebuilds (via `postinstall`) and restarts.
+- **Backend env change** (secrets, URLs): hPanel → Web App →
+  **Environment variables** → edit → redeploy/restart. Never commit secrets;
+  `.env` is gitignored, `.env.example` holds `<what goes here>` placeholders.
+
+---
+
+## Remaining tasks (deferred — do later)
+
+### 1. PayMongo webhook — auto-confirm paid bookings  (code is DONE, needs config)
+The endpoint `POST /api/paymongo/webhook` already exists and verifies the
+`Paymongo-Signature` HMAC. To activate:
+1. PayMongo dashboard → **Developers → Webhooks** → add a webhook.
+2. URL: `https://top-aquamarine-boar-39.hostingersite.com/api/paymongo/webhook`
+3. Event: `checkout_session.payment.paid`.
+4. Copy its signing secret (`whsk_...`).
+5. Web App → Environment variables → add `PAYMONGO_WEBHOOK_SECRET=<whsk_...>`.
+6. Redeploy the Web App.
+Until this is done, paid bookings stay `pending` and must be confirmed manually
+in `/admin`.
+
+### 2. Rotate `ADMIN_TOKEN`  (security)
+Current `ADMIN_TOKEN` is weak and reused as `DB_PASSWORD`. Replace it with a
+long random string, distinct from the DB password:
+1. Web App → Environment variables → edit `ADMIN_TOKEN` → long random value.
+2. Redeploy. Use the new value to log into `/admin`.
+
+### 3. Set `PAYPAL_LINK`  (optional)
+PayPal button is disabled until set. In `js/main.js` set
+`PAYPAL_LINK = "https://paypal.me/<name>"`, bump `?v=`, push `main`.
+
+### 4. Go-live PayMongo (GCash + live key)  (owner / when ready)
+- Individual account = QR Ph + test keys only. To enable the direct **GCash**
+  e-wallet, upgrade the PayMongo business type and submit documents. Keep
+  `PAYMONGO_METHODS=qrph` until approved, then add `gcash`.
+- When activated, swap `PAYMONGO_SECRET_KEY` to the `sk_live_...` key in the
+  Web App env and redeploy.
+
+### 5. Replace the placeholder QR  (owner)
+Replace `assets/img/payment-qr.svg` with the real QR Ph image, bump `?v=`,
+push `main`.
+
+---
+
+## Quick reference
+- Hostinger plan: Premium (expires 2027-06-01). Git user: `sktle-niel`.
+- Frontend repo: `sktle-niel/theguesthouse-balinsasayaw` (branch `main`).
+- Backend repo: `sktle-niel/backend-guesth` (branch `main`).
+- DB: Hostinger MySQL — name/host/port in hPanel → Databases; credentials in the
+  Web App env (never committed).
+- Never commit secrets; run no `--no-verify`; no Claude/Anthropic attribution in
+  commits or committed files.

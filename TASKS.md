@@ -3,6 +3,9 @@
 Tracker for the website (`theguesthouse/`) and the payment/booking backend
 (`../backend-guesth/`, TypeScript — Express + mysql2). Dates are absolute.
 
+> **Resuming a session? Start with [`HANDOFF.md`](HANDOFF.md)** — live URLs,
+> deploy flow, and the remaining deferred tasks with exact steps.
+
 Status legend: **[x]** done · **[ ]** to do · **[~]** needs owner action (config/deploy)
 
 ---
