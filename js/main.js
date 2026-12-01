@@ -10,9 +10,12 @@
   var DRAFT_KEY = "tgb-booking-draft";
   var CONSENT_KEY = "tgb-consent";
   // Payment links (owner-supplied). GCash runs through PayMongo; never put a PayMongo secret key here.
-  var PAYMONGO_LINK = ""; // e.g. "https://pm.link/your-link"
+  var API_BASE = ""; // Laravel backend origin, e.g. "https://api.yourdomain.com". Leave "" to disable live availability + checkout.
+  var PAYMONGO_LINK = ""; // optional PayMongo payment link; if set, overrides the backend checkout
   var PAYPAL_LINK = "";   // e.g. "https://paypal.me/yourname"
-  var PAYMONGO_ENDPOINT = ""; // full URL to the Laravel backend, e.g. "https://api.yourdomain.com/api/paymongo/checkout"
+  var PAYMONGO_ENDPOINT = API_BASE ? API_BASE + "/api/paymongo/checkout" : "";
+  var AVAILABILITY_URL = API_BASE ? API_BASE + "/api/availability" : "";
+  var BOOKINGS_URL = API_BASE ? API_BASE + "/api/bookings" : "";
 
   document.documentElement.classList.add("js");
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -267,14 +270,15 @@
     });
   }
 
-  (function heroLive() {
+  function heroLive() {
     var el = $("#qb-live");
     if (!el) return;
     var free = ROOMS.filter(function (r) { return isFree(r.name, today, addDays(today, 1)); }).length;
     el.textContent = free
       ? free + " of " + ROOMS.length + " rooms free tonight"
       : "Fully booked tonight. Check other dates";
-  })();
+  }
+  heroLive();
 
   availList.addEventListener("click", function (e) {
     var b = e.target.closest("[data-pick]");
@@ -485,8 +489,10 @@
       return;
     }
     formError.textContent = "";
+    var req = buildRequest();
     wizMark(3);
-    showSummary(buildRequest());
+    showSummary(req);
+    postBooking(req);
   });
 
   function closeModal() {
@@ -1099,6 +1105,47 @@
       });
     });
   })();
+
+  /* ---------- Live availability + pending booking (backend) ----------
+     Confirmed bookings from the backend block a room for everyone. With no
+     API_BASE the page keeps its built-in sample data (demo only). */
+  function refreshAvailabilityUI() { updateAvailability(); heroLive(); }
+  function loadAvailability() {
+    if (!AVAILABILITY_URL) return;
+    fetch(AVAILABILITY_URL)
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.booked) return;
+        BOOKED.length = 0;
+        d.booked.forEach(function (b) {
+          var f = fromISO(b.checkin), t = fromISO(b.checkout);
+          if (f && t) BOOKED.push({ room: b.room, from: f, to: t });
+        });
+        refreshAvailabilityUI();
+      })
+      .catch(function () { /* offline: leave current availability */ });
+  }
+  function postBooking(req) {
+    if (!BOOKINGS_URL) return;
+    fetch(BOOKINGS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        reference: req.ref,
+        room: fRoom.value,
+        checkin: fIn.value,
+        checkout: fOut.value,
+        guest_name: fName.value.trim(),
+        phone: fPhone.value.trim(),
+        email: fEmail.value.trim() || null,
+        adults: parseInt(fAdults.value, 10) || 1,
+        children: fKids.value === "" ? 0 : (parseInt(fKids.value, 10) || 0),
+        notes: fNotes.value.trim() || null
+      })
+    }).catch(function () { /* request still goes by email/SMS */ });
+  }
+  if (API_BASE) { BOOKED.length = 0; refreshAvailabilityUI(); }
+  loadAvailability();
 
   /* ---------- Clean URLs (no #hash) ----------
      On the live site: yourdomain.com/rooms, /book, /gallery ...
