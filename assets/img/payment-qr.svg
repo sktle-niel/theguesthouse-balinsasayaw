@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Payment QR placeholder">
+  <rect x="2" y="2" width="196" height="196" rx="14" fill="#f4f8fc" stroke="#c4d1dd" stroke-width="2" stroke-dasharray="7 7"/>
+  <g fill="none" stroke="#6aabe4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M58 58h20v20H58zM58 72v6M72 58h6"/>
+    <path d="M122 58h20v20h-20zM122 72v6M136 58h6"/>
+    <path d="M58 122h20v20H58zM58 136v6M72 122h6"/>
+    <path d="M120 120h8v8h-8zM138 120h4M120 138h4M134 134h8v8h-8z"/>
+  </g>
+  <text x="100" y="170" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#33475a">Add QR Ph image here</text>
+</svg>

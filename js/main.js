@@ -254,7 +254,7 @@
       if (!btn) return;
       var name = btn.getAttribute("data-room");
       var free = isFree(name, r.a, r.b);
-      var meta = card.querySelector(".room-photo");
+      var meta = card;
       var badge = meta.querySelector(".room-status");
       if (!badge) { badge = document.createElement("span"); meta.insertBefore(badge, meta.firstChild); }
       badge.className = "room-status " + (free ? "is-free" : "is-booked");
@@ -512,9 +512,8 @@
     fAdults.value = String(g);
     updateNights(); saveDraft();
     closeModal();
-    bookSection.scrollIntoView({ behavior: "smooth" });
-    setUrl("book", true);
-    setTimeout(function () { (fRoom.value ? fName : fRoom).focus({ preventScroll: true }); }, 700);
+    openBookSheet();
+    setTimeout(function () { (fRoom.value ? fName : fRoom).focus({ preventScroll: true }); }, 350);
   });
 
   /* ---------- "Book this room" buttons ---------- */
@@ -525,9 +524,8 @@
       updateAvailability();
       saveDraft();
       closeModal();
-      bookSection.scrollIntoView({ behavior: "smooth" });
-      setUrl("book", true);
-      setTimeout(function () { (fIn.value ? fName : fIn).focus({ preventScroll: true }); }, 700);
+      openBookSheet();
+      setTimeout(function () { (fIn.value ? fName : fIn).focus({ preventScroll: true }); }, 350);
       if (fRoom.value) toast(fRoom.value + " selected");
     });
   });
@@ -746,7 +744,7 @@
         panel.appendChild(li);
         opts.push(li);
       });
-      document.body.appendChild(panel);
+      (document.querySelector("dialog[open]") || document.body).appendChild(panel);
       sel.setAttribute("aria-expanded", "true");
       open = { select: sel, panel: panel, opts: opts, active: selIdx };
       place(); setActive(selIdx);
@@ -894,7 +892,7 @@
       panel.className = "cd-panel";
       panel.setAttribute("aria-hidden", "true");
       panel.addEventListener("mousedown", function (e) { e.preventDefault(); });
-      document.body.appendChild(panel);
+      (document.querySelector("dialog[open]") || document.body).appendChild(panel);
       var val = fromISO(input.value), mn = minOf(input);
       var active = val || (mn && mn > today ? mn : today);
       open = { input: input, panel: panel, view: startOfMonth(active), active: active };
@@ -928,6 +926,40 @@
     ["#qb-in", "#qb-out", "#f-in", "#f-out"].forEach(function (s) { var el = $(s); if (el) enhance(el); });
     if (fine.addEventListener) fine.addEventListener("change", function () { if (!fine.matches) close(false); });
   })();
+
+  /* ---------- Booking modal (desktop) / bottom sheet (phone) ----------
+     One dialog hosts the booking card: moved in on open, returned on close.
+     Opened by Check availability, the room buttons, and once per session. */
+  var bookSheet = $("#book-sheet");
+  var sheetBody = $("#book-sheet-body");
+  var bookingCard = $(".booking-card");
+  var cardHome = bookingCard ? bookingCard.parentNode : null;
+  function openBookSheet() {
+    if (!bookSheet || !bookingCard) { bookSection.scrollIntoView({ behavior: "smooth" }); return; }
+    if (bookSheet.open) return;
+    sheetBody.appendChild(bookingCard);
+    if (typeof bookSheet.showModal === "function") bookSheet.showModal(); else bookSheet.setAttribute("open", "");
+    document.body.style.overflow = "hidden";
+    var panel = bookSheet.querySelector(".sheet-panel"); if (panel) panel.scrollTop = 0;
+  }
+  function closeBookSheet() {
+    if (!bookSheet) return;
+    if (bookSheet.open && typeof bookSheet.close === "function") bookSheet.close(); else bookSheet.removeAttribute("open");
+  }
+  if (bookSheet) {
+    bookSheet.addEventListener("close", function () {
+      if (cardHome && bookingCard && bookingCard.parentNode !== cardHome) cardHome.appendChild(bookingCard);
+      document.body.style.overflow = "";
+    });
+    $(".sheet-close", bookSheet).addEventListener("click", closeBookSheet);
+    bookSheet.addEventListener("click", function (e) { if (e.target === bookSheet) closeBookSheet(); });
+    try {
+      if (!sessionStorage.getItem("tgb-sheet-seen")) {
+        sessionStorage.setItem("tgb-sheet-seen", "1");
+        window.addEventListener("load", function () { setTimeout(openBookSheet, 900); });
+      }
+    } catch (e) { /* storage blocked: skip auto-open */ }
+  }
 
   /* ---------- Clean URLs (no #hash) ----------
      On the live site: yourdomain.com/rooms, /book, /gallery ...
