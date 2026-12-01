@@ -9,6 +9,9 @@
   };
   var DRAFT_KEY = "tgb-booking-draft";
   var CONSENT_KEY = "tgb-consent";
+  // Payment links (owner-supplied). GCash runs through PayMongo; never put a PayMongo secret key here.
+  var PAYMONGO_LINK = ""; // e.g. "https://pm.link/your-link"
+  var PAYPAL_LINK = "";   // e.g. "https://paypal.me/yourname"
 
   document.documentElement.classList.add("js");
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -1034,6 +1037,15 @@
     var opts = $$(".pay-opt");
     if (!opts.length) return;
     var panels = { gcash: $("#pay-gcash"), paypal: $("#pay-paypal") };
+    [["#pay-gcash-cta", PAYMONGO_LINK], ["#pay-paypal-cta", PAYPAL_LINK]].forEach(function (c) {
+      var a = $(c[0]);
+      if (!a) return;
+      if (c[1]) { a.href = c[1]; a.removeAttribute("aria-disabled"); }
+      else {
+        a.setAttribute("aria-disabled", "true");
+        a.addEventListener("click", function (e) { e.preventDefault(); toast("Online payment is being set up. Send your request and we will reply with how to pay."); });
+      }
+    });
     opts.forEach(function (btn) {
       btn.addEventListener("click", function () {
         var key = btn.getAttribute("data-pay");

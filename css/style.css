@@ -631,6 +631,17 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
 .modal-close:hover, .sheet-close:hover { background: none; border: 0; color: var(--ink); }
 .modal-close svg, .sheet-close svg { width: 22px; height: 22px; }
 
+/* Payment logos and gateway CTAs */
+.pay-opt { flex-direction: row; align-items: center; gap: 10px; }
+.pay-logo { width: 26px; height: 26px; object-fit: contain; flex: none; }
+.pay-opt-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.pay-panel-logo { height: 36px; width: auto; object-fit: contain; }
+.pay-cta { width: 100%; }
+.pay-cta[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+.pay-alt { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.pay-alt summary { cursor: pointer; font-size: .82rem; font-weight: 600; color: var(--sky); list-style: none; text-align: center; }
+.pay-alt summary::-webkit-details-marker { display: none; }
+
 .nights {
   margin-top: -4px; font-size: .9rem; color: var(--muted);
   padding: 10px 14px; border-radius: 12px; background: var(--sky-mist);

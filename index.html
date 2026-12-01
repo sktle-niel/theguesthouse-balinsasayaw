@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="assets/img/rooftop-sunset.jpg">
-  <link rel="stylesheet" href="css/style.css?v=20261201.6">
+  <link rel="stylesheet" href="css/style.css?v=20261201.7">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -423,31 +423,41 @@
         <dl class="summary-list" id="summary-list"></dl>
         <div class="pay">
           <h4 class="pay-title">Choose how to pay</h4>
-          <p class="pay-sub">Nothing is charged here. Send your request first; settle the deposit after we confirm your dates.</p>
+          <p class="pay-sub">Nothing is charged here yet. Send your request first; settle the deposit after we confirm your dates.</p>
           <div class="pay-choose" role="group" aria-label="Payment method">
             <button type="button" class="pay-opt" data-pay="gcash" aria-pressed="false">
-              <span class="pay-opt-name">GCash / Maya</span>
-              <span class="pay-opt-sub">QR Ph · scan to pay</span>
+              <img class="pay-logo" src="assets/img/gcash-logo.png" width="26" height="26" alt="">
+              <span class="pay-opt-text"><span class="pay-opt-name">GCash</span><span class="pay-opt-sub">via PayMongo</span></span>
             </button>
             <button type="button" class="pay-opt" data-pay="paypal" aria-pressed="false">
-              <span class="pay-opt-name">PayPal</span>
-              <span class="pay-opt-sub">International cards</span>
+              <img class="pay-logo" src="assets/img/paypal-logo.jpg" width="31" height="26" alt="">
+              <span class="pay-opt-text"><span class="pay-opt-name">PayPal</span><span class="pay-opt-sub">International cards</span></span>
             </button>
           </div>
+
           <div class="pay-panel" id="pay-gcash" hidden>
-            <!-- Replace payment-qr.svg with the guesthouse's real QR Ph image (GCash/Maya/InstaPay). -->
-            <img class="pay-qr" src="assets/img/payment-qr.svg" width="180" height="180" alt="The Guesthouse GCash QR Ph code">
+            <img class="pay-panel-logo" src="assets/img/gcash-logo.png" width="40" height="40" alt="GCash">
+            <!-- PayMongo: set PAYMONGO_LINK in js/main.js to the guesthouse PayMongo payment link (https://pm.link/...). Never put a PayMongo secret key in client code. -->
+            <a class="btn btn-ink pay-cta" id="pay-gcash-cta" href="#" target="_blank" rel="noopener">Pay with GCash</a>
             <ol class="pay-steps">
-              <li>Open GCash or Maya and scan this QR (QR&nbsp;Ph).</li>
-              <li>Send the agreed deposit. Put reference <strong class="pay-ref"></strong> in the message.</li>
-              <li>Keep the receipt — we match it to your booking.</li>
+              <li>Tap <strong>Pay with GCash</strong> to open the secure PayMongo checkout.</li>
+              <li>Pay the agreed deposit for reference <strong class="pay-ref"></strong>.</li>
+              <li>You are returned here once it is done; we confirm your booking.</li>
             </ol>
+            <details class="pay-alt">
+              <summary>Or pay by QR instead</summary>
+              <!-- Replace payment-qr.svg with the guesthouse's real QR Ph image. -->
+              <img class="pay-qr" src="assets/img/payment-qr.svg" width="170" height="170" alt="The Guesthouse GCash QR Ph code">
+              <p class="pay-hint">Scan with GCash or Maya, then send us the receipt with your reference.</p>
+            </details>
           </div>
+
           <div class="pay-panel" id="pay-paypal" hidden>
-            <!-- Replace href="#" with the guesthouse PayPal.me link, e.g. https://paypal.me/yourname -->
-            <a class="btn btn-ink pay-paypal" href="#" target="_blank" rel="noopener">Open PayPal</a>
+            <img class="pay-panel-logo" src="assets/img/paypal-logo.jpg" width="47" height="40" alt="PayPal">
+            <!-- Set PAYPAL_LINK in js/main.js to the guesthouse PayPal.me link (https://paypal.me/...). -->
+            <a class="btn btn-ink pay-cta" id="pay-paypal-cta" href="#" target="_blank" rel="noopener">Pay with PayPal</a>
             <ol class="pay-steps">
-              <li>Open PayPal and send the agreed deposit.</li>
+              <li>Tap <strong>Pay with PayPal</strong> and send the agreed deposit.</li>
               <li>Add reference <strong class="pay-ref"></strong> in the note.</li>
               <li>Send us the PayPal receipt to confirm.</li>
             </ol>
@@ -485,6 +495,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/main.js?v=20261201.6" defer></script>
+  <script src="js/main.js?v=20261201.7" defer></script>
 </body>
 </html>
