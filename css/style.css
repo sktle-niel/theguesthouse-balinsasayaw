@@ -588,6 +588,49 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
 .wiz-nav .btn-ink { flex: 1; }
 @media (max-width: 760px) { .booking-grid { grid-template-columns: 1fr; } .wiz-steps li { font-size: .74rem; padding: 7px 4px; gap: 5px; } }
 
+/* Payment method choice */
+.pay-choose { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.pay-opt {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  padding: 12px 14px; border: 1.5px solid var(--line-strong); border-radius: 14px; background: #fff; cursor: pointer;
+  transition: border-color .2s, background-color .2s, box-shadow .2s;
+}
+.pay-opt:hover { border-color: var(--ink); }
+.pay-opt[aria-pressed="true"] { border-color: var(--ink); background: var(--sky-mist); box-shadow: 0 0 0 3px rgba(106, 171, 228, .22); }
+.pay-opt-name { font-weight: 600; font-size: .95rem; color: var(--ink); }
+.pay-opt-sub { font-size: .78rem; color: var(--muted); }
+.pay-panel { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--sky-mist); }
+.pay-panel[hidden] { display: none; }
+.pay-steps { margin: 0; padding-left: 18px; align-self: stretch; display: grid; gap: 6px; font-size: .85rem; color: var(--ink-2); line-height: 1.5; }
+.pay-steps strong { color: var(--ink); }
+@media (max-width: 560px) { .pay-choose { grid-template-columns: 1fr; } }
+
+/* Consent banner */
+.consent {
+  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 1500;
+  width: min(560px, calc(100vw - 32px));
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 14px 18px; border-radius: 18px; background: #fff; border: 1px solid var(--line);
+  box-shadow: 0 18px 44px -22px rgba(15, 34, 51, .5), 0 4px 14px -8px rgba(15, 34, 51, .25);
+  animation: sheetPop .3s var(--ease);
+}
+.consent[hidden] { display: none; }
+.consent-text { flex: 1 1 240px; font-size: .85rem; color: var(--ink-2); line-height: 1.5; }
+.consent-actions { display: flex; gap: 8px; flex: 0 0 auto; }
+@media (max-width: 520px) {
+  .consent { bottom: 0; left: 0; transform: none; width: 100%; border-radius: 18px 18px 0 0; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .consent-actions { flex: 1 1 100%; }
+  .consent-actions .btn { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .consent { animation: none; } }
+
+/* Plain close icon (no circle) on booking dialogs */
+.modal-close, .sheet-close {
+  width: auto; height: auto; padding: 6px; border: 0; background: none; box-shadow: none; color: var(--ink-2);
+}
+.modal-close:hover, .sheet-close:hover { background: none; border: 0; color: var(--ink); }
+.modal-close svg, .sheet-close svg { width: 22px; height: 22px; }
+
 .nights {
   margin-top: -4px; font-size: .9rem; color: var(--muted);
   padding: 10px 14px; border-radius: 12px; background: var(--sky-mist);

@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="assets/img/rooftop-sunset.jpg">
-  <link rel="stylesheet" href="css/style.css?v=20261201.5">
+  <link rel="stylesheet" href="css/style.css?v=20261201.6">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -373,6 +373,15 @@
     </section>
   </main>
 
+  <!-- Consent: remember booking details on this device -->
+  <div class="consent" id="consent" role="dialog" aria-label="Save your details" hidden>
+    <p class="consent-text">We keep your booking details on this device so you don't have to retype them. For this visit only, or allow saving for next time.</p>
+    <div class="consent-actions">
+      <button class="btn btn-line btn-sm" type="button" data-consent="no">This visit only</button>
+      <button class="btn btn-ink btn-sm" type="button" data-consent="yes">Allow &amp; remember</button>
+    </div>
+  </div>
+
   <footer class="site-footer">
     <div class="container footer-inner">
       <div class="brand brand-footer">
@@ -413,20 +422,35 @@
       <div class="modal-body">
         <dl class="summary-list" id="summary-list"></dl>
         <div class="pay">
-          <h4 class="pay-title">How to pay once we confirm</h4>
-          <p class="pay-sub">Nothing is charged here. After we reply to confirm your dates, settle the deposit by GCash, Maya or InstaPay (QR&nbsp;Ph) or by PayPal.</p>
-          <div class="pay-methods">
-            <div class="pay-card">
-              <span class="pay-label">QR Ph · GCash / Maya / InstaPay</span>
-              <!-- Replace payment-qr.svg with the guesthouse's real QR Ph image (PNG/JPG), same filename or update the src. -->
-              <img class="pay-qr" src="assets/img/payment-qr.svg" width="170" height="170" alt="The Guesthouse payment QR code">
-            </div>
-            <div class="pay-card">
-              <span class="pay-label">PayPal</span>
-              <!-- Replace href="#" with the guesthouse PayPal.me link, e.g. https://paypal.me/yourname -->
-              <a class="btn btn-ink pay-paypal" href="#" target="_blank" rel="noopener">Pay with PayPal</a>
-              <p class="pay-hint">For international cards</p>
-            </div>
+          <h4 class="pay-title">Choose how to pay</h4>
+          <p class="pay-sub">Nothing is charged here. Send your request first; settle the deposit after we confirm your dates.</p>
+          <div class="pay-choose" role="group" aria-label="Payment method">
+            <button type="button" class="pay-opt" data-pay="gcash" aria-pressed="false">
+              <span class="pay-opt-name">GCash / Maya</span>
+              <span class="pay-opt-sub">QR Ph · scan to pay</span>
+            </button>
+            <button type="button" class="pay-opt" data-pay="paypal" aria-pressed="false">
+              <span class="pay-opt-name">PayPal</span>
+              <span class="pay-opt-sub">International cards</span>
+            </button>
+          </div>
+          <div class="pay-panel" id="pay-gcash" hidden>
+            <!-- Replace payment-qr.svg with the guesthouse's real QR Ph image (GCash/Maya/InstaPay). -->
+            <img class="pay-qr" src="assets/img/payment-qr.svg" width="180" height="180" alt="The Guesthouse GCash QR Ph code">
+            <ol class="pay-steps">
+              <li>Open GCash or Maya and scan this QR (QR&nbsp;Ph).</li>
+              <li>Send the agreed deposit. Put reference <strong class="pay-ref"></strong> in the message.</li>
+              <li>Keep the receipt — we match it to your booking.</li>
+            </ol>
+          </div>
+          <div class="pay-panel" id="pay-paypal" hidden>
+            <!-- Replace href="#" with the guesthouse PayPal.me link, e.g. https://paypal.me/yourname -->
+            <a class="btn btn-ink pay-paypal" href="#" target="_blank" rel="noopener">Open PayPal</a>
+            <ol class="pay-steps">
+              <li>Open PayPal and send the agreed deposit.</li>
+              <li>Add reference <strong class="pay-ref"></strong> in the note.</li>
+              <li>Send us the PayPal receipt to confirm.</li>
+            </ol>
           </div>
         </div>
         <p class="modal-note">Tap a button below. Your email or messaging app opens with the request already written. Just press send. Nothing is charged; we reply to confirm.</p>
@@ -461,6 +485,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/main.js?v=20261201.5" defer></script>
+  <script src="js/main.js?v=20261201.6" defer></script>
 </body>
 </html>

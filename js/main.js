@@ -8,6 +8,7 @@
     name: "The Guesthouse by Balinsasayaw"
   };
   var DRAFT_KEY = "tgb-booking-draft";
+  var CONSENT_KEY = "tgb-consent";
 
   document.documentElement.classList.add("js");
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -297,15 +298,18 @@
 
   // Draft persistence (per browser, optional)
   function saveDraft() {
-    try {
-      var data = {};
-      $$("input, select, textarea", form).forEach(function (el) { data[el.name] = el.value; });
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
-    } catch (e) { /* storage unavailable: fine */ }
+    var data = {};
+    $$("input, select, textarea", form).forEach(function (el) { data[el.name] = el.value; });
+    var json = JSON.stringify(data);
+    try { sessionStorage.setItem(DRAFT_KEY, json); } catch (e) { /* session storage unavailable */ }
+    try { if (localStorage.getItem(CONSENT_KEY) === "yes") localStorage.setItem(DRAFT_KEY, json); } catch (e) { /* ignore */ }
   }
   function loadDraft() {
     try {
-      var data = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+      var raw = null;
+      try { raw = localStorage.getItem(DRAFT_KEY); } catch (e) {}
+      if (!raw) { try { raw = sessionStorage.getItem(DRAFT_KEY); } catch (e) {} }
+      var data = JSON.parse(raw || "null");
       if (!data) return;
       $$("input, select, textarea", form).forEach(function (el) {
         if (data[el.name] != null && data[el.name] !== "") el.value = data[el.name];
@@ -318,6 +322,22 @@
   loadDraft();
   updateNights();
   form.addEventListener("input", saveDraft);
+
+  /* ---------- Consent: remember booking details on this device ---------- */
+  (function consent() {
+    var el = $("#consent");
+    if (!el) return;
+    var choice = null;
+    try { choice = localStorage.getItem(CONSENT_KEY); } catch (e) {}
+    if (!choice) el.hidden = false;
+    $$("[data-consent]", el).forEach(function (b) {
+      b.addEventListener("click", function () {
+        try { localStorage.setItem(CONSENT_KEY, b.getAttribute("data-consent")); } catch (e) {}
+        el.hidden = true;
+        saveDraft();
+      });
+    });
+  })();
 
   // Field errors
   function setError(el, msg) {
@@ -431,6 +451,9 @@
   function showSummary(req) {
     current = req;
     $("#s-ref").textContent = req.ref;
+    $$(".pay-ref").forEach(function (el) { el.textContent = req.ref; });
+    $$(".pay-opt").forEach(function (o) { o.setAttribute("aria-pressed", "false"); });
+    ["pay-gcash", "pay-paypal"].forEach(function (id) { var p = document.getElementById(id); if (p) p.hidden = true; });
     var dl = $("#summary-list");
     dl.innerHTML = "";
     req.rows.forEach(function (r) {
@@ -467,11 +490,7 @@
   }
   modal.addEventListener("close", function () { document.body.style.overflow = ""; });
   $(".modal-close", modal).addEventListener("click", closeModal);
-  modal.addEventListener("click", function (e) {
-    // click on the dimmed backdrop closes
-    var r = modal.getBoundingClientRect();
-    if (e.target === modal && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) closeModal();
-  });
+  // Outside-click does not close the booking dialog; use the close button.
   $("#edit-req").addEventListener("click", function () {
     closeModal();
     fIn.focus({ preventScroll: true });
@@ -955,7 +974,6 @@
       document.body.style.overflow = "";
     });
     $(".sheet-close", bookSheet).addEventListener("click", closeBookSheet);
-    bookSheet.addEventListener("click", function (e) { if (e.target === bookSheet) closeBookSheet(); });
     try {
       if (!sessionStorage.getItem("tgb-sheet-seen")) {
         sessionStorage.setItem("tgb-sheet-seen", "1");
@@ -1010,6 +1028,20 @@
     });
     if (modal) modal.addEventListener("close", function () { wizMark(2); });
   }
+
+  /* ---------- Payment method choice (GCash / PayPal) ---------- */
+  (function paymentChoice() {
+    var opts = $$(".pay-opt");
+    if (!opts.length) return;
+    var panels = { gcash: $("#pay-gcash"), paypal: $("#pay-paypal") };
+    opts.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var key = btn.getAttribute("data-pay");
+        opts.forEach(function (o) { o.setAttribute("aria-pressed", String(o === btn)); });
+        Object.keys(panels).forEach(function (k) { if (panels[k]) panels[k].hidden = (k !== key); });
+      });
+    });
+  })();
 
   /* ---------- Clean URLs (no #hash) ----------
      On the live site: yourdomain.com/rooms, /book, /gallery ...
