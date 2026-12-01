@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="assets/img/rooftop-sunset.jpg">
-  <link rel="stylesheet" href="css/style.css?v=20261201.4">
+  <link rel="stylesheet" href="css/style.css?v=20261201.5">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -207,90 +207,67 @@
 
     <!-- BOOKING -->
     <section class="booking" id="book" aria-labelledby="book-title">
-      <div class="container booking-grid">
-        <div class="booking-intro">
+      <div class="container">
+        <div class="section-head booking-head">
           <h2 id="book-title">Request your stay</h2>
-          <p>Fill this in and we'll draft a message for you to send by email or SMS. We reply with availability and the rate.</p>
-          <ol class="steps">
-            <li><span>1</span>Choose dates and room</li>
-            <li><span>2</span>Review your request</li>
-            <li><span>3</span>Send by email or SMS</li>
-          </ol>
-          <p class="small muted">Nothing is charged here. Your booking is confirmed only when we reply.</p>
+          <p>Pick your dates, add your details, then choose how to pay.</p>
         </div>
+        <div class="booking-grid">
+          <div class="booking-card">
+            <form class="book-form" id="book-form" novalidate>
+              <ol class="wiz-steps" aria-hidden="true">
+                <li data-for="1" class="is-on is-current">Dates</li>
+                <li data-for="2">Details</li>
+                <li data-for="3">Payment</li>
+              </ol>
 
-        <div class="booking-card">
-          <form class="book-form" id="book-form" novalidate>
-            <div class="row two">
-              <div class="field">
-                <label for="f-in">Check-in</label>
-                <input type="date" id="f-in" name="checkin" required>
-              </div>
-              <div class="field">
-                <label for="f-out">Check-out</label>
-                <input type="date" id="f-out" name="checkout" required>
-              </div>
-            </div>
-            <p class="nights" id="nights" aria-live="polite">Pick your dates to see the number of nights.</p>
+              <section class="wiz-step" data-step="1">
+                <div class="row two">
+                  <div class="field"><label for="f-in">Check-in</label><input type="date" id="f-in" name="checkin" required></div>
+                  <div class="field"><label for="f-out">Check-out</label><input type="date" id="f-out" name="checkout" required></div>
+                </div>
+                <p class="nights" id="nights" aria-live="polite">Pick your dates to see the number of nights.</p>
+                <div class="avail" id="avail">
+                  <div class="avail-head">
+                    <h3 class="avail-title" id="avail-title">Available tonight</h3>
+                    <span class="avail-legend" aria-hidden="true"><i class="dot is-free"></i>Free <i class="dot is-booked"></i>Booked</span>
+                  </div>
+                  <ul class="avail-list" id="avail-list" aria-live="polite" aria-labelledby="avail-title"></ul>
+                </div>
+                <div class="field">
+                  <label for="f-room">Room</label>
+                  <select id="f-room" name="room" required>
+                    <option value="">Choose a room</option>
+                    <option value="Twin Room">Twin Room</option>
+                    <option value="Double Room">Double Room</option>
+                    <option value="Queen Room">Queen Room</option>
+                    <option value="Not sure yet, please advise">Not sure yet, please advise</option>
+                  </select>
+                </div>
+                <p class="form-error" id="form-error-1" role="alert" tabindex="-1"></p>
+                <button class="btn btn-ink btn-block" type="button" data-next="2">Continue to details</button>
+              </section>
 
-            <div class="avail" id="avail">
-              <div class="avail-head">
-                <h3 class="avail-title" id="avail-title">Available tonight</h3>
-                <span class="avail-legend" aria-hidden="true"><i class="dot is-free"></i>Free <i class="dot is-booked"></i>Booked</span>
-              </div>
-              <ul class="avail-list" id="avail-list" aria-live="polite" aria-labelledby="avail-title"></ul>
-            </div>
-
-            <div class="row three">
-              <div class="field">
-                <label for="f-room">Room</label>
-                <select id="f-room" name="room" required>
-                  <option value="">Choose a room</option>
-                  <option value="Twin Room">Twin Room</option>
-                  <option value="Double Room">Double Room</option>
-                  <option value="Queen Room">Queen Room</option>
-                  <option value="Not sure yet, please advise">Not sure yet, please advise</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="f-adults">Adults</label>
-                <input type="number" id="f-adults" name="adults" min="1" max="20" value="2" inputmode="numeric" required>
-              </div>
-              <div class="field">
-                <label for="f-kids">Children</label>
-                <input type="number" id="f-kids" name="children" min="0" max="20" value="0" inputmode="numeric">
-              </div>
-            </div>
-
-            <div class="row two">
-              <div class="field">
-                <label for="f-name">Full name</label>
-                <input type="text" id="f-name" name="name" autocomplete="name" required>
-              </div>
-              <div class="field">
-                <label for="f-phone">Mobile number</label>
-                <input type="tel" id="f-phone" name="phone" autocomplete="tel" placeholder="09XX XXX XXXX" required>
-              </div>
-            </div>
-
-            <div class="field">
-              <label for="f-email">Email <span class="opt">(optional)</span></label>
-              <input type="email" id="f-email" name="email" autocomplete="email">
-            </div>
-
-            <div class="field">
-              <label for="f-arrival">Estimated arrival time <span class="opt">(optional)</span></label>
-              <input type="time" id="f-arrival" name="arrival">
-            </div>
-
-            <div class="field">
-              <label for="f-notes">Requests <span class="opt">(optional)</span></label>
-              <textarea id="f-notes" name="notes" rows="3" placeholder="Airport pickup question, extra towels, late arrival…"></textarea>
-            </div>
-
-            <p class="form-error" id="form-error" role="alert" tabindex="-1"></p>
-            <button class="btn btn-ink btn-block" type="submit">Review my request</button>
-          </form>
+              <section class="wiz-step" data-step="2" hidden>
+                <div class="row two">
+                  <div class="field"><label for="f-adults">Adults</label><input type="number" id="f-adults" name="adults" min="1" max="20" value="2" inputmode="numeric" required></div>
+                  <div class="field"><label for="f-kids">Children</label><input type="number" id="f-kids" name="children" min="0" max="20" value="0" inputmode="numeric"></div>
+                </div>
+                <div class="row two">
+                  <div class="field"><label for="f-name">Full name</label><input type="text" id="f-name" name="name" autocomplete="name" required></div>
+                  <div class="field"><label for="f-phone">Mobile number</label><input type="tel" id="f-phone" name="phone" autocomplete="tel" placeholder="09XX XXX XXXX" required></div>
+                </div>
+                <div class="field"><label for="f-email">Email <span class="opt">(optional)</span></label><input type="email" id="f-email" name="email" autocomplete="email"></div>
+                <div class="field"><label for="f-arrival">Estimated arrival time <span class="opt">(optional)</span></label><input type="time" id="f-arrival" name="arrival"></div>
+                <div class="field"><label for="f-notes">Requests <span class="opt">(optional)</span></label><textarea id="f-notes" name="notes" rows="3" placeholder="Airport pickup question, extra towels, late arrival…"></textarea></div>
+                <p class="form-error" id="form-error" role="alert" tabindex="-1"></p>
+                <div class="wiz-nav">
+                  <button class="btn btn-line" type="button" data-back="1">Back</button>
+                  <button class="btn btn-ink" type="submit">Review &amp; payment</button>
+                </div>
+              </section>
+            </form>
+          </div>
         </div>
       </div>
     </section>
@@ -484,6 +461,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/main.js?v=20261201.3" defer></script>
+  <script src="js/main.js?v=20261201.5" defer></script>
 </body>
 </html>

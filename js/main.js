@@ -453,10 +453,12 @@
     var errs = validate();
     if (errs.length) {
       formError.textContent = errs.length === 1 ? "Please fix the highlighted field." : "Please fix the " + errs.length + " highlighted fields.";
+      if (errs[0][0].closest('[data-step="1"]')) wizShow(1);
       errs[0][0].focus();
       return;
     }
     formError.textContent = "";
+    wizMark(3);
     showSummary(buildRequest());
   });
 
@@ -935,6 +937,7 @@
   var bookingCard = $(".booking-card");
   var cardHome = bookingCard ? bookingCard.parentNode : null;
   function openBookSheet() {
+    if (typeof wizReset === "function") wizReset();
     if (!bookSheet || !bookingCard) { bookSection.scrollIntoView({ behavior: "smooth" }); return; }
     if (bookSheet.open) return;
     sheetBody.appendChild(bookingCard);
@@ -959,6 +962,53 @@
         window.addEventListener("load", function () { setTimeout(openBookSheet, 900); });
       }
     } catch (e) { /* storage blocked: skip auto-open */ }
+  }
+
+  /* ---------- Booking wizard: Dates -> Details -> Payment ---------- */
+  var wizSteps = $$(".wiz-step", form);
+  var wizTabs = $$(".wiz-steps li", form);
+  var err1 = $("#form-error-1");
+  function wizMark(n) {
+    wizTabs.forEach(function (t) {
+      var i = +t.getAttribute("data-for");
+      t.classList.toggle("is-on", i <= n);
+      t.classList.toggle("is-current", i === n);
+    });
+  }
+  function wizShow(n) {
+    wizSteps.forEach(function (sec) { sec.hidden = sec.getAttribute("data-step") !== String(n); });
+    wizMark(n);
+    var sc = document.querySelector("dialog[open] .sheet-panel");
+    if (sc && sc.scrollTo) sc.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function wizReset() {
+    if (err1) err1.textContent = "";
+    if (formError) formError.textContent = "";
+    wizShow(1);
+  }
+  function validateStep1() {
+    var errs = [];
+    var a = fromISO(fIn.value), b = fromISO(fOut.value);
+    $$("[aria-invalid]", wizSteps[0]).forEach(function (el) { setError(el, ""); });
+    if (!a) errs.push([fIn, "Choose a check-in date."]);
+    else if (a < today) errs.push([fIn, "Check-in can't be in the past."]);
+    if (!b) errs.push([fOut, "Choose a check-out date."]);
+    else if (a && b <= a) errs.push([fOut, "Check-out must be after check-in."]);
+    if (!fRoom.value) errs.push([fRoom, "Choose a room, or pick “Not sure yet”."]);
+    else if (a && b && b > a && ROOMS.some(function (x) { return x.name === fRoom.value; }) && !isFree(fRoom.value, a, b))
+      errs.push([fRoom, fRoom.value + " is booked for these dates. Choose another room or change your dates."]);
+    errs.forEach(function (e) { setError(e[0], e[1]); });
+    if (err1) err1.textContent = errs.length ? (errs.length === 1 ? "Please fix the highlighted field." : "Please fix the " + errs.length + " highlighted fields.") : "";
+    if (errs.length) errs[0][0].focus();
+    return errs.length === 0;
+  }
+  if (form) {
+    form.addEventListener("click", function (e) {
+      var nx = e.target.closest("[data-next]"), bk = e.target.closest("[data-back]");
+      if (nx) { if (validateStep1()) wizShow(2); }
+      else if (bk) { wizShow(+bk.getAttribute("data-back")); }
+    });
+    if (modal) modal.addEventListener("close", function () { wizMark(2); });
   }
 
   /* ---------- Clean URLs (no #hash) ----------
