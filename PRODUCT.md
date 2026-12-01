@@ -20,7 +20,7 @@ Marketing and reservation site for The Guesthouse by Balinsasayaw. Success: a vi
 
 ## Positioning
 
-A small guesthouse connected to Balinsasayaw, whose over-the-water nipa-hut restaurant is part of the experience. Rooms are simple, clean and homey: white linens, hardwood furniture, local art.
+A small guesthouse in a residential part of Bancao-Bancao, connected to Balinsasayaw. The guesthouse itself is NOT on the water: its own HAPAG restaurant (ground floor, by the lobby), a rooftop and a garden courtyard are on site, and the Balinsasayaw over-the-water nipa-hut restaurant is about 1.5 km away (a short walk). Rooms are simple, clean and homey: white linens, hardwood furniture, local art. Room windows are permanently closed, so do not promise a view.
 
 ## Operating Context
 
@@ -31,7 +31,7 @@ A small guesthouse connected to Balinsasayaw, whose over-the-water nipa-hut rest
 
 ## Capabilities and Constraints
 
-- Room types visible in photos: Twin rooms (two single beds), Single room (daybed), Double / Queen rooms. Official room names are not confirmed.
+- Room types offered: Twin rooms (two single beds), Double and Queen rooms. No single room (removed per owner). Official room names are not confirmed.
 - No prices on the site (owner decision). Rates are given on inquiry.
 - Amenities visible in photos: air-conditioning, fresh linens and towels, bottled water, mini fridge and kettle in some rooms, wardrobe, bedside lamps. Do not claim Wi-Fi, parking, pool, breakfast or check-in times. These are unconfirmed.
 - Booking form must work with no backend: validate inputs, compute nights, show a summary, then open email or SMS.
@@ -40,12 +40,14 @@ A small guesthouse connected to Balinsasayaw, whose over-the-water nipa-hut rest
 
 - Name: "The Guesthouse by Balinsasayaw".
 - Visual reference pinned by the owner: the "Horizon Bay Resort" landing-page concept (airy sky-blue hero fading to white, clean sans display, pill navigation, rounded arch-shaped room cards, circular amenity icons, centered section headings).
-- Hero image: the over-the-water nipa huts of the Balinsasayaw restaurant.
+- Hero image: the on-site rooftop dining deck at dusk (the guesthouse itself, not the water).
 
 ## Evidence on Hand
 
-- Hero: `Screenshot 2026-11-24 122821.png` (Balinsasayaw restaurant boardwalk and nipa huts; low resolution).
-- Room photos (real): twin room with lamps and art, single daybed room, queen room with dresser, double room with teal curtains, two twin rooms with patterned pillows.
+- Hero: `assets/img/rooftop-sunset.jpg` (on-site rooftop dining deck at dusk).
+- Rooftop and courtyard photos (real, owner-supplied Dec 2026): two rooftop shots (sunset deck, boho bar/lounge), two garden-courtyard atrium shots.
+- Room photos (real): twin room with lamps and art, queen room with dresser, double room with teal curtains, two twin rooms with patterned pillows.
+- Balinsasayaw nipa huts over the water kept only as a nearby sister-restaurant photo (`hero-balinsasayaw.jpg`), not as the guesthouse itself.
 - Excluded by owner: a photo with a staff member in frame, and a light-wood room photo that may not be the property.
 - No testimonials, ratings, awards, or prices exist. Never fabricate them.
 

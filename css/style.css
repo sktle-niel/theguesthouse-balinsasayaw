@@ -483,6 +483,28 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
 .field [aria-invalid="true"] { border-color: var(--danger); box-shadow: 0 0 0 4px rgba(179, 38, 30, .12); }
 .field .field-msg { font-size: .8rem; color: var(--danger); }
 
+/* Custom select popup (desktop pointer only; enhances native <select>) */
+.cs-panel {
+  position: fixed; z-index: 2000; margin: 0; padding: 6px; list-style: none;
+  background: #fff; border: 1px solid var(--line-strong); border-radius: 16px;
+  box-shadow: 0 18px 44px -22px rgba(15, 34, 51, .45), 0 4px 14px -8px rgba(15, 34, 51, .25);
+  max-height: 288px; overflow-y: auto; max-width: min(360px, 92vw);
+  animation: csIn .14s var(--ease) both;
+}
+@keyframes csIn { from { opacity: 0; transform: translateY(-6px) scale(.985); } to { opacity: 1; transform: none; } }
+.cs-opt {
+  display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 11px;
+  font-size: .95rem; font-weight: 500; color: var(--ink); cursor: pointer;
+}
+.cs-opt.is-active { background: var(--sky-mist); }
+.cs-opt.is-selected::after {
+  content: ""; margin-left: auto; width: 16px; height: 16px; flex: none;
+  background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 10 3.5 3.5L15 7' fill='none' stroke='%236aabe4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.cs-opt.is-disabled { color: var(--muted); cursor: not-allowed; opacity: .55; }
+.cs-opt.is-disabled.is-active { background: none; }
+@media (prefers-reduced-motion: reduce) { .cs-panel { animation: none; } }
+
 .nights {
   margin-top: -4px; font-size: .9rem; color: var(--muted);
   padding: 10px 14px; border-radius: 12px; background: var(--sky-mist);
@@ -579,6 +601,13 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
 .location { padding: var(--section) 0 calc(var(--section) / 2); }
 .loc-grid { display: grid; grid-template-columns: 1fr 1.6fr; gap: clamp(28px, 5vw, 64px); align-items: center; }
 .loc-copy address { font-style: normal; margin-top: 18px; font-size: 1.15rem; line-height: 1.55; color: var(--ink-2); }
+.loc-near {
+  display: inline-flex; align-items: center; gap: 8px; margin-top: 16px;
+  padding: 8px 14px 8px 10px; border-radius: 999px;
+  background: var(--sky-mist); border: 1px solid var(--line);
+  font-size: .9rem; font-weight: 500; color: var(--ink-2);
+}
+.loc-near svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--sky); stroke-width: 1.5; stroke-linejoin: round; }
 .loc-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
 .map {
   border-radius: var(--radius-lg); overflow: hidden; aspect-ratio: 16 / 10;
