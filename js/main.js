@@ -10,7 +10,7 @@
   var DRAFT_KEY = "tgb-booking-draft";
   var CONSENT_KEY = "tgb-consent";
   // Payment links (owner-supplied). GCash runs through PayMongo; never put a PayMongo secret key here.
-  var API_BASE = ""; // Laravel backend origin, e.g. "https://api.yourdomain.com". Leave "" to disable live availability + checkout.
+  var API_BASE = "https://top-aquamarine-boar-39.hostingersite.com"; // TypeScript backend origin. Leave "" to disable live availability + checkout.
   var PAYMONGO_LINK = ""; // optional PayMongo payment link; if set, overrides the backend checkout
   var PAYPAL_LINK = "";   // e.g. "https://paypal.me/yourname"
   var PAYMONGO_ENDPOINT = API_BASE ? API_BASE + "/api/paymongo/checkout" : "";

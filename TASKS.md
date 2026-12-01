@@ -55,8 +55,11 @@ Status legend: **[x]** done · **[ ]** to do · **[~]** needs owner action (conf
 
 - [~] **PayMongo**: on an Individual account only **QR Ph** is active. To enable the direct **GCash** e-wallet, upgrade the business type and submit documents (keep `PAYMONGO_METHODS=qrph` until approved).
 - [~] Replace the placeholder QR at `assets/img/payment-qr.svg` with the real QR Ph image.
-- [~] Deploy the TypeScript backend on **Hostinger Premium → Web Apps** (see `../backend-guesth/README.md`): create the MySQL DB in hPanel; build `npm install && npm run build`, start `npm start`; set env (`PAYMONGO_SECRET_KEY`, `ADMIN_TOKEN`, `DB_*`, success/cancel URLs, `FRONTEND_ORIGIN`); own subdomain over HTTPS. The `bookings` table auto-creates on boot.
-- [~] In `js/main.js` set `API_BASE` to the backend origin and `PAYPAL_LINK` to the PayPal.me link.
+- [x] **Deployed** the TypeScript backend on **Hostinger Premium → Web Apps** (GitHub auto-deploy, repo `sktle-niel/backend-guesth`, branch `main`, Node 18.x). Live at **`https://top-aquamarine-boar-39.hostingersite.com`**. MySQL DB `u966282511_guesthouse` on `srv1321.hstgr.io`. Verified: `/` ok, `/api/availability` → `{"booked":[]}`, `/admin` loads. Env set (PayMongo test key, DB, URLs); `bookings` table auto-created on boot.
+  - DB access needed the Web App egress IP (`2a02:4780:6:1234::b`) whitelisted in the DB's External connections. **If a future redeploy changes that egress IP, DB access breaks** — re-add the new IP (or use "Any IP").
+  - `PAYMONGO_WEBHOOK_SECRET` env was **not** set (webhook not registered yet); add it after registering the webhook, then redeploy.
+  - **Security to fix:** `ADMIN_TOKEN` is weak and reused as `DB_PASSWORD` — change it to a long random distinct string in the Web App env.
+- [~] In `js/main.js` set `API_BASE = https://top-aquamarine-boar-39.hostingersite.com` and `PAYPAL_LINK` to the PayPal.me link.
 - [~] Deploy the static site and bump the `?v=` cache-busting values.
 
 ---
