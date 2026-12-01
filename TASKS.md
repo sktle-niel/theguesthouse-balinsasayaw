@@ -59,8 +59,8 @@ Status legend: **[x]** done · **[ ]** to do · **[~]** needs owner action (conf
   - DB access needed the Web App egress IP (`2a02:4780:6:1234::b`) whitelisted in the DB's External connections. **If a future redeploy changes that egress IP, DB access breaks** — re-add the new IP (or use "Any IP").
   - `PAYMONGO_WEBHOOK_SECRET` env was **not** set (webhook not registered yet); add it after registering the webhook, then redeploy.
   - **Security to fix:** `ADMIN_TOKEN` is weak and reused as `DB_PASSWORD` — change it to a long random distinct string in the Web App env.
-- [~] In `js/main.js` set `API_BASE = https://top-aquamarine-boar-39.hostingersite.com` and `PAYPAL_LINK` to the PayPal.me link.
-- [~] Deploy the static site and bump the `?v=` cache-busting values.
+- [x] In `js/main.js` set `API_BASE = https://top-aquamarine-boar-39.hostingersite.com`; bumped `main.js?v=20261201.10`. `PAYPAL_LINK` still `""` (no PayPal.me link yet → PayPal button disabled).
+- [x] **Static site deployed** via **Hostinger Git auto-deploy** (repo `theguesthouse-balinsasayaw`, branch `main` → `public_html`). Merged `feat/dec-revisions-ui` → `main` and pushed. Live at `https://rhythmic-gold-leopard-75.hostingersite.com` serving `main.js?v=20261201.10`. **Future deploys: push to `main` = auto-deploy.**
 
 ---
 
