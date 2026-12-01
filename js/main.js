@@ -12,6 +12,7 @@
   // Payment links (owner-supplied). GCash runs through PayMongo; never put a PayMongo secret key here.
   var PAYMONGO_LINK = ""; // e.g. "https://pm.link/your-link"
   var PAYPAL_LINK = "";   // e.g. "https://paypal.me/yourname"
+  var PAYMONGO_ENDPOINT = ""; // full URL to the Laravel backend, e.g. "https://api.yourdomain.com/api/paymongo/checkout"
 
   document.documentElement.classList.add("js");
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -1037,15 +1038,59 @@
     var opts = $$(".pay-opt");
     if (!opts.length) return;
     var panels = { gcash: $("#pay-gcash"), paypal: $("#pay-paypal") };
-    [["#pay-gcash-cta", PAYMONGO_LINK], ["#pay-paypal-cta", PAYPAL_LINK]].forEach(function (c) {
-      var a = $(c[0]);
-      if (!a) return;
-      if (c[1]) { a.href = c[1]; a.removeAttribute("aria-disabled"); }
-      else {
-        a.setAttribute("aria-disabled", "true");
-        a.addEventListener("click", function (e) { e.preventDefault(); toast("Online payment is being set up. Send your request and we will reply with how to pay."); });
+    function startPaymongo(btn) {
+      var ref = current ? current.ref : "";
+      var room = (fRoom && fRoom.value) ? fRoom.value : "";
+      var label = btn.textContent;
+      btn.setAttribute("aria-disabled", "true");
+      btn.textContent = "Starting secure checkout\u2026";
+      fetch(PAYMONGO_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference: ref, room: room })
+      }).then(function (r) {
+        return r.json().then(function (j) { return { ok: r.ok, j: j }; });
+      }).then(function (x) {
+        if (x.ok && x.j && x.j.url) { window.location.href = x.j.url; return; }
+        throw new Error((x.j && x.j.error) || "Payment could not be started.");
+      }).catch(function (err) {
+        btn.removeAttribute("aria-disabled");
+        btn.textContent = label;
+        toast(err.message || "Online payment is unavailable right now. Please pay by QR or send your request.");
+        var g = $("#pay-gcash"), d = g ? g.querySelector(".pay-alt") : null;
+        if (d) d.open = true;
+      });
+    }
+    var gcta = $("#pay-gcash-cta");
+    if (gcta) {
+      if (PAYMONGO_LINK) {
+        gcta.href = PAYMONGO_LINK;
+      } else if (PAYMONGO_ENDPOINT) {
+        gcta.addEventListener("click", function (e) { e.preventDefault(); startPaymongo(gcta); });
+      } else {
+        gcta.setAttribute("aria-disabled", "true");
+        gcta.addEventListener("click", function (e) {
+          e.preventDefault();
+          toast("Online payment is being set up. Please pay by QR or send your request.");
+          var g = $("#pay-gcash"), d = g ? g.querySelector(".pay-alt") : null;
+          if (d) d.open = true;
+        });
       }
-    });
+    }
+    var pcta = $("#pay-paypal-cta");
+    if (pcta) {
+      if (PAYPAL_LINK) { pcta.href = PAYPAL_LINK; }
+      else {
+        pcta.setAttribute("aria-disabled", "true");
+        pcta.addEventListener("click", function (e) { e.preventDefault(); toast("PayPal is being set up. Please pay by GCash or send your request."); });
+      }
+    }
+    try {
+      var ps = new URLSearchParams(location.search);
+      if (ps.get("paid") === "1") toast("Payment received. Thank you \u2014 we will confirm your booking shortly.");
+      else if (ps.get("paid") === "0") toast("Payment cancelled. You can try again or pay by QR.");
+      if (ps.has("paid")) history.replaceState(null, "", location.pathname + location.hash);
+    } catch (e) {}
     opts.forEach(function (btn) {
       btn.addEventListener("click", function () {
         var key = btn.getAttribute("data-pay");
