@@ -40,8 +40,7 @@
   var ROOMS = [
     { name: "Twin Room", img: "assets/img/twin-room-sm.jpg" },
     { name: "Double Room", img: "assets/img/double-room-sm.jpg" },
-    { name: "Queen Room", img: "assets/img/queen-room-sm.jpg" },
-    { name: "Single Room", img: "assets/img/single-room-sm.jpg" }
+    { name: "Queen Room", img: "assets/img/queen-room-sm.jpg" }
   ];
   var BOOKED = [
     { room: "Twin Room", from: 2, to: 5 },
@@ -49,9 +48,7 @@
     { room: "Double Room", from: 0, to: 3 },
     { room: "Double Room", from: 9, to: 11 },
     { room: "Queen Room", from: 5, to: 8 },
-    { room: "Queen Room", from: 20, to: 24 },
-    { room: "Single Room", from: 1, to: 2 },
-    { room: "Single Room", from: 14, to: 18 }
+    { room: "Queen Room", from: 20, to: 24 }
   ].map(function (b) {
     var f = typeof b.from === "number" ? addDays(today, b.from) : fromISO(b.from);
     var t = typeof b.to === "number" ? addDays(today, b.to) : fromISO(b.to);
@@ -257,7 +254,7 @@
       if (!btn) return;
       var name = btn.getAttribute("data-room");
       var free = isFree(name, r.a, r.b);
-      var meta = card.querySelector(".room-photo");
+      var meta = card;
       var badge = meta.querySelector(".room-status");
       if (!badge) { badge = document.createElement("span"); meta.insertBefore(badge, meta.firstChild); }
       badge.className = "room-status " + (free ? "is-free" : "is-booked");
@@ -456,10 +453,12 @@
     var errs = validate();
     if (errs.length) {
       formError.textContent = errs.length === 1 ? "Please fix the highlighted field." : "Please fix the " + errs.length + " highlighted fields.";
+      if (errs[0][0].closest('[data-step="1"]')) wizShow(1);
       errs[0][0].focus();
       return;
     }
     formError.textContent = "";
+    wizMark(3);
     showSummary(buildRequest());
   });
 
@@ -515,9 +514,8 @@
     fAdults.value = String(g);
     updateNights(); saveDraft();
     closeModal();
-    bookSection.scrollIntoView({ behavior: "smooth" });
-    setUrl("book", true);
-    setTimeout(function () { (fRoom.value ? fName : fRoom).focus({ preventScroll: true }); }, 700);
+    openBookSheet();
+    setTimeout(function () { (fRoom.value ? fName : fRoom).focus({ preventScroll: true }); }, 350);
   });
 
   /* ---------- "Book this room" buttons ---------- */
@@ -528,9 +526,8 @@
       updateAvailability();
       saveDraft();
       closeModal();
-      bookSection.scrollIntoView({ behavior: "smooth" });
-      setUrl("book", true);
-      setTimeout(function () { (fIn.value ? fName : fIn).focus({ preventScroll: true }); }, 700);
+      openBookSheet();
+      setTimeout(function () { (fIn.value ? fName : fIn).focus({ preventScroll: true }); }, 350);
       if (fRoom.value) toast(fRoom.value + " selected");
     });
   });
@@ -543,15 +540,18 @@
 
   /* ---------- Gallery + lightbox ---------- */
   var PHOTOS = [
-    { src: "assets/img/hero-balinsasayaw.jpg", cap: "Balinsasayaw: nipa huts over the water" },
+    { src: "assets/img/rooftop-sunset.jpg", cap: "Rooftop dining at dusk" },
     { src: "assets/img/twin-room.jpg", cap: "Twin Room" },
     { src: "assets/img/double-room.jpg", cap: "Double Room" },
     { src: "assets/img/queen-room.jpg", cap: "Queen Room" },
     { src: "assets/img/twin-room-lamps.jpg", cap: "Twin Room with rattan lamps" },
-    { src: "assets/img/single-room.jpg", cap: "Single Room" },
-    { src: "assets/img/twin-room-2.jpg", cap: "Twin Room, side view" }
+    { src: "assets/img/twin-room-2.jpg", cap: "Twin Room, side view" },
+    { src: "assets/img/rooftop-bar.jpg", cap: "Rooftop bar and lounge" },
+    { src: "assets/img/courtyard.jpg", cap: "Garden courtyard" },
+    { src: "assets/img/courtyard-2.jpg", cap: "Courtyard seating" },
+    { src: "assets/img/hero-balinsasayaw.jpg", cap: "Balinsasayaw huts, a short walk away" }
   ];
-  var ROOM_SETS = { twin: [1, 4, 6], double: [2], queen: [3], single: [5] };
+  var ROOM_SETS = { twin: [1, 4, 5], double: [2], queen: [3] };
 
   var lb = $("#lightbox"), lbImg = $("#lb-img"), lbCap = $("#lb-cap");
   var set = [], pos = 0, lastFocus = null;
@@ -674,6 +674,342 @@
       viewport.scrollBy({ left: +b.getAttribute("data-scroll") * viewport.clientWidth * 0.8, behavior: "smooth" });
     });
   });
+
+  /* ---------- Custom select popup (desktop pointer only) ----------
+     Native closed control keeps its styling; this replaces only the
+     dated native option list for mouse users. Keyboard and touch users
+     keep the fully accessible native <select>. */
+  (function customSelects() {
+    var fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+    if (!fine.matches) return;
+    var open = null;
+
+    function close(focusSel) {
+      if (!open) return;
+      var o = open; open = null;
+      o.panel.remove();
+      o.select.removeAttribute("aria-expanded");
+      document.removeEventListener("pointerdown", onDocDown, true);
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+      if (focusSel) o.select.focus();
+    }
+    function place() {
+      if (!open) return;
+      var r = open.select.getBoundingClientRect(), p = open.panel;
+      p.style.minWidth = r.width + "px";
+      p.style.left = Math.max(8, Math.min(r.left, window.innerWidth - p.offsetWidth - 8)) + "px";
+      var below = window.innerHeight - r.bottom;
+      p.style.top = (below < p.offsetHeight + 12 && r.top > p.offsetHeight + 12
+        ? r.top - p.offsetHeight - 6 : r.bottom + 6) + "px";
+    }
+    function onDocDown(e) {
+      if (open && !open.panel.contains(e.target) && e.target !== open.select) close(false);
+    }
+    function setActive(i) {
+      if (!open) return;
+      open.opts.forEach(function (el, j) { el.classList.toggle("is-active", j === i); });
+      open.active = i;
+      if (open.opts[i]) open.opts[i].scrollIntoView({ block: "nearest" });
+    }
+    function move(d) {
+      if (!open) return;
+      var n = open.opts.length, i = open.active;
+      for (var k = 0; k < n; k++) { i = (i + d + n) % n; if (!open.opts[i].classList.contains("is-disabled")) { setActive(i); return; } }
+    }
+    function commit(i) {
+      if (!open) return;
+      var el = open.opts[i], sel = open.select;
+      if (!el || el.classList.contains("is-disabled")) return;
+      if (sel.value !== el.getAttribute("data-value")) {
+        sel.value = el.getAttribute("data-value");
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      close(true);
+    }
+    function openFor(sel) {
+      close(false);
+      var panel = document.createElement("ul");
+      panel.className = "cs-panel";
+      panel.setAttribute("aria-hidden", "true");
+      panel.addEventListener("mousedown", function (e) { e.preventDefault(); }); // keep focus on select
+      var opts = [], selIdx = 0;
+      Array.prototype.forEach.call(sel.options, function (o) {
+        var li = document.createElement("li");
+        li.className = "cs-opt";
+        if (o.disabled) li.classList.add("is-disabled");
+        if (o.selected) { li.classList.add("is-selected"); selIdx = opts.length; }
+        li.setAttribute("data-value", o.value);
+        li.textContent = o.textContent;
+        li.addEventListener("click", function () { commit(opts.indexOf(li)); });
+        li.addEventListener("mousemove", function () { setActive(opts.indexOf(li)); });
+        panel.appendChild(li);
+        opts.push(li);
+      });
+      (document.querySelector("dialog[open]") || document.body).appendChild(panel);
+      sel.setAttribute("aria-expanded", "true");
+      open = { select: sel, panel: panel, opts: opts, active: selIdx };
+      place(); setActive(selIdx);
+      document.addEventListener("pointerdown", onDocDown, true);
+      window.addEventListener("resize", place);
+      window.addEventListener("scroll", place, true);
+    }
+    function enhance(sel) {
+      sel.addEventListener("mousedown", function (e) {
+        if (!fine.matches) return;
+        e.preventDefault();
+        if (open && open.select === sel) close(true); else { sel.focus(); openFor(sel); }
+      });
+      sel.addEventListener("keydown", function (e) {
+        if (!(open && open.select === sel)) return;
+        if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
+        else if (e.key === "Home") { e.preventDefault(); setActive(0); }
+        else if (e.key === "End") { e.preventDefault(); setActive(open.opts.length - 1); }
+        else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); commit(open.active); }
+        else if (e.key === "Escape") { e.preventDefault(); close(true); }
+      });
+      sel.addEventListener("blur", function () {
+        setTimeout(function () { if (open && open.select === sel && document.activeElement !== sel) close(false); }, 0);
+      });
+    }
+    ["#qb-guests", "#f-room"].forEach(function (s) { var el = $(s); if (el) enhance(el); });
+    if (fine.addEventListener) fine.addEventListener("change", function () { if (!fine.matches) close(false); });
+  })();
+
+  /* ---------- Custom date picker (desktop pointer only) ----------
+     Replaces only the dated native calendar popup for mouse users; the
+     native <input type="date"> stays the control for keyboard and touch
+     and remains the single source of truth (we set .value + fire change). */
+  (function customDates() {
+    var fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+    if (!fine.matches) return;
+    var WD = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+    var MON = ["January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"];
+    var ARROW_L = "M13 5l-5 5 5 5", ARROW_R = "M8 5l5 5-5 5";
+    var open = null;
+
+    function svg(d) {
+      return '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="' + d + '"/></svg>';
+    }
+    function startOfMonth(d) { return new Date(d.getFullYear(), d.getMonth(), 1); }
+    function minOf(i) { return i.min ? fromISO(i.min) : null; }
+    function maxOf(i) { return i.max ? fromISO(i.max) : null; }
+    function disabled(d) {
+      var mn = minOf(open.input), mx = maxOf(open.input);
+      return (mn && d < mn) || (mx && d > mx);
+    }
+
+    function close(focus) {
+      if (!open) return;
+      var o = open; open = null;
+      o.panel.remove();
+      o.input.removeAttribute("aria-expanded");
+      document.removeEventListener("pointerdown", onDocDown, true);
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+      if (focus) o.input.focus();
+    }
+    function place() {
+      if (!open) return;
+      var r = open.input.getBoundingClientRect(), p = open.panel;
+      p.style.left = Math.max(8, Math.min(r.left, window.innerWidth - p.offsetWidth - 8)) + "px";
+      var below = window.innerHeight - r.bottom;
+      p.style.top = (below < p.offsetHeight + 12 && r.top > p.offsetHeight + 12
+        ? r.top - p.offsetHeight - 6 : r.bottom + 6) + "px";
+    }
+    function onDocDown(e) {
+      if (open && !open.panel.contains(e.target) && e.target !== open.input) close(false);
+    }
+    function pick(d) {
+      if (!open || disabled(d)) return;
+      var inp = open.input;
+      inp.value = toISO(d);
+      inp.dispatchEvent(new Event("change", { bubbles: true }));
+      close(true);
+    }
+    function moveActive(days) {
+      if (!open) return;
+      open.active = addDays(open.active, days);
+      if (open.active.getMonth() !== open.view.getMonth() || open.active.getFullYear() !== open.view.getFullYear()) {
+        open.view = startOfMonth(open.active);
+      }
+      build();
+    }
+    function setMonth(delta) {
+      if (!open) return;
+      open.view = new Date(open.view.getFullYear(), open.view.getMonth() + delta, 1);
+      build();
+    }
+    function build() {
+      var p = open.panel, view = open.view;
+      p.innerHTML = "";
+      var head = document.createElement("div");
+      head.className = "cd-head";
+      head.innerHTML = '<span class="cd-title">' + MON[view.getMonth()] + " " + view.getFullYear() + "</span>" +
+        '<span class="cd-nav"><button type="button" data-mv="-1" aria-label="Previous month">' + svg(ARROW_L) +
+        '</button><button type="button" data-mv="1" aria-label="Next month">' + svg(ARROW_R) + "</button></span>";
+      p.appendChild(head);
+
+      var grid = document.createElement("div");
+      grid.className = "cd-grid";
+      WD.forEach(function (w) { var c = document.createElement("div"); c.className = "cd-dow"; c.textContent = w; grid.appendChild(c); });
+      var first = startOfMonth(view);
+      var start = addDays(first, -first.getDay());
+      var selISO = open.input.value, activeISO = toISO(open.active);
+      for (var i = 0; i < 42; i++) {
+        var d = addDays(start, i);
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "cd-day"; b.textContent = d.getDate();
+        if (d.getMonth() !== view.getMonth()) b.classList.add("is-out");
+        if (disabled(d)) b.disabled = true;
+        if (toISO(d) === todayISO) b.classList.add("is-today");
+        if (selISO && toISO(d) === selISO) b.classList.add("is-selected");
+        if (toISO(d) === activeISO) b.classList.add("is-active");
+        (function (dd) { b.addEventListener("click", function () { pick(dd); }); })(d);
+        grid.appendChild(b);
+      }
+      p.appendChild(grid);
+
+      var foot = document.createElement("div");
+      foot.className = "cd-foot";
+      foot.innerHTML = '<button type="button" data-act="clear">Clear</button><button type="button" data-act="today">Today</button>';
+      p.appendChild(foot);
+
+      head.querySelectorAll("[data-mv]").forEach(function (btn) {
+        btn.addEventListener("click", function () { setMonth(+btn.getAttribute("data-mv")); });
+      });
+      foot.querySelector('[data-act="clear"]').addEventListener("click", function () {
+        open.input.value = ""; open.input.dispatchEvent(new Event("change", { bubbles: true })); close(true);
+      });
+      foot.querySelector('[data-act="today"]').addEventListener("click", function () {
+        if (disabled(today)) return; pick(today);
+      });
+      place();
+    }
+    function openFor(input) {
+      close(false);
+      var panel = document.createElement("div");
+      panel.className = "cd-panel";
+      panel.setAttribute("aria-hidden", "true");
+      panel.addEventListener("mousedown", function (e) { e.preventDefault(); });
+      (document.querySelector("dialog[open]") || document.body).appendChild(panel);
+      var val = fromISO(input.value), mn = minOf(input);
+      var active = val || (mn && mn > today ? mn : today);
+      open = { input: input, panel: panel, view: startOfMonth(active), active: active };
+      input.setAttribute("aria-expanded", "true");
+      build();
+      document.addEventListener("pointerdown", onDocDown, true);
+      window.addEventListener("resize", place);
+      window.addEventListener("scroll", place, true);
+    }
+    function enhance(input) {
+      input.addEventListener("mousedown", function (e) {
+        if (!fine.matches) return;
+        e.preventDefault();
+        if (open && open.input === input) close(true); else { input.focus(); openFor(input); }
+      });
+      input.addEventListener("keydown", function (e) {
+        if (!(open && open.input === input)) return;
+        if (e.key === "ArrowLeft") { e.preventDefault(); moveActive(-1); }
+        else if (e.key === "ArrowRight") { e.preventDefault(); moveActive(1); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); moveActive(-7); }
+        else if (e.key === "ArrowDown") { e.preventDefault(); moveActive(7); }
+        else if (e.key === "PageUp") { e.preventDefault(); setMonth(-1); }
+        else if (e.key === "PageDown") { e.preventDefault(); setMonth(1); }
+        else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(open.active); }
+        else if (e.key === "Escape") { e.preventDefault(); close(true); }
+      });
+      input.addEventListener("blur", function () {
+        setTimeout(function () { if (open && open.input === input && document.activeElement !== input) close(false); }, 0);
+      });
+    }
+    ["#qb-in", "#qb-out", "#f-in", "#f-out"].forEach(function (s) { var el = $(s); if (el) enhance(el); });
+    if (fine.addEventListener) fine.addEventListener("change", function () { if (!fine.matches) close(false); });
+  })();
+
+  /* ---------- Booking modal (desktop) / bottom sheet (phone) ----------
+     One dialog hosts the booking card: moved in on open, returned on close.
+     Opened by Check availability, the room buttons, and once per session. */
+  var bookSheet = $("#book-sheet");
+  var sheetBody = $("#book-sheet-body");
+  var bookingCard = $(".booking-card");
+  var cardHome = bookingCard ? bookingCard.parentNode : null;
+  function openBookSheet() {
+    if (typeof wizReset === "function") wizReset();
+    if (!bookSheet || !bookingCard) { bookSection.scrollIntoView({ behavior: "smooth" }); return; }
+    if (bookSheet.open) return;
+    sheetBody.appendChild(bookingCard);
+    if (typeof bookSheet.showModal === "function") bookSheet.showModal(); else bookSheet.setAttribute("open", "");
+    document.body.style.overflow = "hidden";
+    var panel = bookSheet.querySelector(".sheet-panel"); if (panel) panel.scrollTop = 0;
+  }
+  function closeBookSheet() {
+    if (!bookSheet) return;
+    if (bookSheet.open && typeof bookSheet.close === "function") bookSheet.close(); else bookSheet.removeAttribute("open");
+  }
+  if (bookSheet) {
+    bookSheet.addEventListener("close", function () {
+      if (cardHome && bookingCard && bookingCard.parentNode !== cardHome) cardHome.appendChild(bookingCard);
+      document.body.style.overflow = "";
+    });
+    $(".sheet-close", bookSheet).addEventListener("click", closeBookSheet);
+    bookSheet.addEventListener("click", function (e) { if (e.target === bookSheet) closeBookSheet(); });
+    try {
+      if (!sessionStorage.getItem("tgb-sheet-seen")) {
+        sessionStorage.setItem("tgb-sheet-seen", "1");
+        window.addEventListener("load", function () { setTimeout(openBookSheet, 900); });
+      }
+    } catch (e) { /* storage blocked: skip auto-open */ }
+  }
+
+  /* ---------- Booking wizard: Dates -> Details -> Payment ---------- */
+  var wizSteps = $$(".wiz-step", form);
+  var wizTabs = $$(".wiz-steps li", form);
+  var err1 = $("#form-error-1");
+  function wizMark(n) {
+    wizTabs.forEach(function (t) {
+      var i = +t.getAttribute("data-for");
+      t.classList.toggle("is-on", i <= n);
+      t.classList.toggle("is-current", i === n);
+    });
+  }
+  function wizShow(n) {
+    wizSteps.forEach(function (sec) { sec.hidden = sec.getAttribute("data-step") !== String(n); });
+    wizMark(n);
+    var sc = document.querySelector("dialog[open] .sheet-panel");
+    if (sc && sc.scrollTo) sc.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function wizReset() {
+    if (err1) err1.textContent = "";
+    if (formError) formError.textContent = "";
+    wizShow(1);
+  }
+  function validateStep1() {
+    var errs = [];
+    var a = fromISO(fIn.value), b = fromISO(fOut.value);
+    $$("[aria-invalid]", wizSteps[0]).forEach(function (el) { setError(el, ""); });
+    if (!a) errs.push([fIn, "Choose a check-in date."]);
+    else if (a < today) errs.push([fIn, "Check-in can't be in the past."]);
+    if (!b) errs.push([fOut, "Choose a check-out date."]);
+    else if (a && b <= a) errs.push([fOut, "Check-out must be after check-in."]);
+    if (!fRoom.value) errs.push([fRoom, "Choose a room, or pick “Not sure yet”."]);
+    else if (a && b && b > a && ROOMS.some(function (x) { return x.name === fRoom.value; }) && !isFree(fRoom.value, a, b))
+      errs.push([fRoom, fRoom.value + " is booked for these dates. Choose another room or change your dates."]);
+    errs.forEach(function (e) { setError(e[0], e[1]); });
+    if (err1) err1.textContent = errs.length ? (errs.length === 1 ? "Please fix the highlighted field." : "Please fix the " + errs.length + " highlighted fields.") : "";
+    if (errs.length) errs[0][0].focus();
+    return errs.length === 0;
+  }
+  if (form) {
+    form.addEventListener("click", function (e) {
+      var nx = e.target.closest("[data-next]"), bk = e.target.closest("[data-back]");
+      if (nx) { if (validateStep1()) wizShow(2); }
+      else if (bk) { wizShow(+bk.getAttribute("data-back")); }
+    });
+    if (modal) modal.addEventListener("close", function () { wizMark(2); });
+  }
 
   /* ---------- Clean URLs (no #hash) ----------
      On the live site: yourdomain.com/rooms, /book, /gallery ...

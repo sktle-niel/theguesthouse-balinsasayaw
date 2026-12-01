@@ -13,8 +13,8 @@ A fast, mobile-first, single-page website built with plain HTML, CSS and vanilla
 - **Hero quick-booking bar**: check-in, check-out and guests, with a live count of rooms free tonight.
 - **Room availability**: per-room status for the selected dates, a 7–10 day mini calendar, the next free date for booked rooms, and booked rooms disabled in the room picker.
 - **Booking request form**: validation (Philippine mobile numbers, date rules), night count, and a review modal that opens a prefilled email or SMS to the guesthouse, plus copy-to-clipboard. No payment is taken; requests are confirmed manually.
-- **Rooms**: Twin, Double, Queen and Single rooms with photo overlays, status badges and a lightbox gallery.
-- **Scroll-driven gallery**: pinned horizontal strip on desktop, swipe carousel on phones.
+- **Rooms**: Twin, Double and Queen rooms with photo overlays, status badges and a lightbox gallery.
+- **Scroll-driven gallery**: pinned horizontal strip on desktop, swipe carousel on phones. Rooms, rooftop, garden courtyard and the Balinsasayaw huts.
 - **Clean URLs**: `/rooms`, `/book`, `/gallery`, `/location`, `/contact` (served by `.htaccess`), with smooth in-page navigation and working back/forward.
 - **Location and contact**: embedded map, directions link, tap-to-call, SMS and email.
 - **Accessibility**: semantic landmarks, labelled fields with inline errors, keyboard support, visible focus, `prefers-reduced-motion` support.
