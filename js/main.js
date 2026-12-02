@@ -1022,6 +1022,7 @@
       stopPoll();
       var box = $("#qr-box"); if (box) box.hidden = true;
       var img = $("#qr-img"); if (img) img.removeAttribute("src");
+      var hint = $("#gcash-hint"); if (hint) hint.hidden = false;
       setQrStatus("Waiting for your payment\u2026", "");
     }
     function pollStatus(intentId) {
@@ -1049,6 +1050,7 @@
       stopPoll();
       var box = $("#qr-box"); if (box) box.hidden = false;
       var img = $("#qr-img"); if (img) img.removeAttribute("src");
+      var hint = $("#gcash-hint"); if (hint) hint.hidden = true;
       setQrStatus("Generating QR\u2026", "");
       fetch(QRPH_URL, {
         method: "POST",
