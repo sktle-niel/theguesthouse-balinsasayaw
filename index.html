@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300..700&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="assets/img/rooftop-sunset.jpg">
-  <link rel="stylesheet" href="css/style.css?v=20261202.2">
+  <link rel="stylesheet" href="css/style.css?v=20261202.3">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -397,6 +397,12 @@
   <!-- Mobile sticky book bar -->
   <a class="mobile-book" href="#book">Book a stay</a>
 
+  <!-- Floating booking button: appears once the hero's Check availability button scrolls out of view (desktop/tablet). -->
+  <button class="book-fab" type="button" aria-label="Book now">
+    Book now
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" /></svg>
+  </button>
+
   <!-- Booking modal (desktop) / bottom sheet (phone) -->
   <dialog class="sheet" id="book-sheet" aria-labelledby="book-sheet-title">
     <div class="sheet-panel">
@@ -489,6 +495,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/main.js?v=20261202.1" defer></script>
+  <script src="js/main.js?v=20261202.2" defer></script>
 </body>
 </html>

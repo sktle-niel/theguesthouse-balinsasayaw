@@ -426,6 +426,10 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
 .gallery.is-pinned .section-head { margin-bottom: clamp(24px, 4vh, 48px); }
 
 /* ---------- Booking ---------- */
+/* Inline booking section hidden: the booking card lives here only as the home
+   the modal / bottom-sheet moves it in and out of. Entry is via the buttons,
+   the floating Book now button, and once-per-session auto-open. */
+#book { display: none; }
 .booking { padding: var(--section) 0; background: var(--ink); color: #fff; position: relative; overflow: hidden; }
 .booking::before {
   content: ""; position: absolute; inset: -40% -10% auto auto; width: 70vw; aspect-ratio: 1;
@@ -785,6 +789,25 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
 }
 .mobile-book.is-on { transform: none; }
 
+.book-fab {
+  position: fixed; z-index: 40;
+  right: calc(24px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom));
+  display: inline-flex; align-items: center; gap: .5em;
+  min-height: 52px; padding: 0 24px; border: 0; border-radius: 999px;
+  background: var(--ink); color: #fff; font: inherit; font-weight: 500; font-size: .95rem; cursor: pointer;
+  box-shadow: 0 14px 30px -12px rgba(15, 34, 51, .6);
+  opacity: 0; transform: translateY(140%); pointer-events: none;
+  transition: opacity .3s var(--ease), transform .45s var(--ease), background-color .25s var(--ease);
+}
+.book-fab svg { width: 18px; height: 18px; }
+.book-fab.is-shown { opacity: 1; transform: none; pointer-events: auto; }
+.book-fab:hover { background: #1d3a55; }
+.book-fab:active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) {
+  .book-fab { transition: opacity .2s linear; transform: none; }
+  .book-fab.is-shown { transform: none; }
+}
+
 /* ---------- Lightbox ---------- */
 .lightbox {
   width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
@@ -851,6 +874,7 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
   .dining-grid, .booking-grid, .loc-grid { grid-template-columns: 1fr; }
   .booking-intro { position: static; }
   .mobile-book { display: flex; }
+  .book-fab { display: none; }
 }
 
 @media (max-width: 720px) {

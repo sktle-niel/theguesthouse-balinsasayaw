@@ -164,7 +164,7 @@
   }
 
   /* ---------- Reveal on scroll ---------- */
-  var revealTargets = $$(".statement, .amenities li, .room, .dining-photo, .dining-copy, .booking-card, .map, .contact-links");
+  var revealTargets = $$(".statement, .amenities li, .room, .dining-photo, .dining-copy, .map, .contact-links");
   if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     var ro = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
@@ -491,8 +491,8 @@
   // Outside-click does not close the booking dialog; use the close button.
   $("#edit-req").addEventListener("click", function () {
     closeModal();
+    openBookSheet();
     fIn.focus({ preventScroll: true });
-    $(".booking-card").scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
   $("#copy-req").addEventListener("click", function () {
@@ -978,6 +978,24 @@
         window.addEventListener("load", function () { setTimeout(openBookSheet, 900); });
       }
     } catch (e) { /* storage blocked: skip auto-open */ }
+  }
+
+  // The inline booking section is hidden, so every "Book a stay" link opens the sheet.
+  $$('a[href="#book"]').forEach(function (a) {
+    a.addEventListener("click", function (e) { e.preventDefault(); openBookSheet(); });
+  });
+
+  // Floating "Book now" button: show once the hero's Check availability button scrolls out of view.
+  var bookFab = $(".book-fab");
+  var qbBtn = $(".qb-submit");
+  if (bookFab) {
+    bookFab.addEventListener("click", openBookSheet);
+    if (qbBtn && "IntersectionObserver" in window) {
+      var fabIo = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) { bookFab.classList.toggle("is-shown", !en.isIntersecting); });
+      }, { rootMargin: "0px 0px -40px 0px" });
+      fabIo.observe(qbBtn);
+    }
   }
 
   /* ---------- Booking wizard: Dates -> Details -> Payment ---------- */
