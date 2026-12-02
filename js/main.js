@@ -895,14 +895,22 @@
   var sheetBody = $("#book-sheet-body");
   var bookingCard = $(".booking-card");
   var cardHome = bookingCard ? bookingCard.parentNode : null;
-  function openBookSheet() {
-    if (typeof wizReset === "function") wizReset();
+  // Remember the open sheet + step across a page refresh (per tab session).
+  var SHEET_KEY = "tgb-sheet-state";
+  var wizCurrent = 1;
+  function saveSheetState() {
+    try { sessionStorage.setItem(SHEET_KEY, JSON.stringify({ open: true, step: wizCurrent, ref: current ? current.ref : "" })); } catch (e) {}
+  }
+  function clearSheetState() { try { sessionStorage.removeItem(SHEET_KEY); } catch (e) {} }
+  function openBookSheet(keepStep) {
+    if (!keepStep && typeof wizReset === "function") wizReset();
     if (!bookSheet || !bookingCard) { bookSection.scrollIntoView({ behavior: "smooth" }); return; }
     if (bookSheet.open) return;
     sheetBody.appendChild(bookingCard);
     if (typeof bookSheet.showModal === "function") bookSheet.showModal(); else bookSheet.setAttribute("open", "");
     document.body.style.overflow = "hidden";
     var panel = bookSheet.querySelector(".sheet-panel"); if (panel) panel.scrollTop = 0;
+    saveSheetState();
   }
   function closeBookSheet() {
     if (!bookSheet) return;
@@ -912,12 +920,27 @@
     bookSheet.addEventListener("close", function () {
       if (cardHome && bookingCard && bookingCard.parentNode !== cardHome) cardHome.appendChild(bookingCard);
       document.body.style.overflow = "";
+      clearSheetState();
     });
     $(".sheet-close", bookSheet).addEventListener("click", closeBookSheet);
     try {
-      if (!sessionStorage.getItem("tgb-sheet-seen")) {
+      var saved = JSON.parse(sessionStorage.getItem(SHEET_KEY) || "null");
+      if (saved && saved.open) {
+        // Reopen where the visitor left off after a refresh.
+        window.addEventListener("load", function () {
+          openBookSheet(true);
+          var step = saved.step || 1;
+          if (step >= 3) {
+            if (fIn.value && fOut.value && fRoom.value) {
+              try { var req = buildRequest(); if (saved.ref) req.ref = saved.ref; populateReview(req); }
+              catch (e) { step = 1; }
+            } else { step = 1; }
+          }
+          wizShow(step);
+        });
+      } else if (!sessionStorage.getItem("tgb-sheet-seen")) {
         sessionStorage.setItem("tgb-sheet-seen", "1");
-        window.addEventListener("load", function () { setTimeout(openBookSheet, 900); });
+        window.addEventListener("load", function () { setTimeout(function () { openBookSheet(); }, 900); });
       }
     } catch (e) { /* storage blocked: skip auto-open */ }
   }
@@ -931,7 +954,7 @@
   var bookFab = $(".book-fab");
   var qbBtn = $(".qb-submit");
   if (bookFab) {
-    bookFab.addEventListener("click", openBookSheet);
+    bookFab.addEventListener("click", function () { openBookSheet(); });
     if (qbBtn && "IntersectionObserver" in window) {
       var fabIo = new IntersectionObserver(function (entries) {
         entries.forEach(function (en) { bookFab.classList.toggle("is-shown", !en.isIntersecting); });
@@ -952,10 +975,12 @@
     });
   }
   function wizShow(n) {
+    wizCurrent = n;
     wizSteps.forEach(function (sec) { sec.hidden = sec.getAttribute("data-step") !== String(n); });
     wizMark(n);
     var sc = document.querySelector("dialog[open] .sheet-panel");
     if (sc && sc.scrollTo) sc.scrollTo({ top: 0, behavior: "smooth" });
+    if (bookSheet && bookSheet.open) saveSheetState();
   }
   function wizReset() {
     if (err1) err1.textContent = "";
