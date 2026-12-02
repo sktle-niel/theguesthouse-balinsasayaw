@@ -1020,7 +1020,7 @@
     }
     function resetQr() {
       stopPoll();
-      var box = $("#qr-box"); if (box) box.hidden = true;
+      var box = $("#qr-box"); if (box) { box.hidden = true; box.classList.remove("is-loading"); }
       var img = $("#qr-img"); if (img) img.removeAttribute("src");
       var hint = $("#gcash-hint"); if (hint) hint.hidden = false;
       setQrStatus("Waiting for your payment\u2026", "");
@@ -1048,7 +1048,7 @@
       var ref = current ? current.ref : "";
       var room = (fRoom && fRoom.value) ? fRoom.value : "";
       stopPoll();
-      var box = $("#qr-box"); if (box) box.hidden = false;
+      var box = $("#qr-box"); if (box) { box.hidden = false; box.classList.add("is-loading"); }
       var img = $("#qr-img"); if (img) img.removeAttribute("src");
       var hint = $("#gcash-hint"); if (hint) hint.hidden = true;
       setQrStatus("Generating QR\u2026", "");
@@ -1060,13 +1060,16 @@
         return r.json().then(function (j) { return { ok: r.ok, j: j }; });
       }).then(function (x) {
         if (!x.ok || !x.j || !x.j.qr) throw new Error((x.j && x.j.error) || "Could not generate the QR code.");
-        if (img) img.src = x.j.qr;
+        if (img) {
+          img.onload = function () { if (box) box.classList.remove("is-loading"); };
+          img.src = x.j.qr;
+        } else if (box) { box.classList.remove("is-loading"); }
         var amt = $("#qr-amount");
         if (amt && typeof x.j.amount === "number") amt.textContent = "Pay " + (x.j.currency || "PHP") + " " + (x.j.amount / 100).toFixed(2) + " deposit";
         setQrStatus("Waiting for your payment\u2026", "");
         if (x.j.intentId) pollStatus(x.j.intentId);
       }).catch(function (err) {
-        if (box) box.hidden = true;
+        if (box) { box.classList.remove("is-loading"); box.hidden = true; }
         toast(err.message || "Online payment is unavailable right now. Please contact us to pay.");
       });
     }
