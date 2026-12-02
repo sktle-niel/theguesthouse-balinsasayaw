@@ -11,9 +11,9 @@
   var CONSENT_KEY = "tgb-consent";
   // Payment links (owner-supplied). GCash runs through PayMongo; never put a PayMongo secret key here.
   var API_BASE = "https://top-aquamarine-boar-39.hostingersite.com"; // TypeScript backend origin. Leave "" to disable live availability + checkout.
-  var PAYMONGO_LINK = ""; // optional PayMongo payment link; if set, overrides the backend checkout
   var PAYPAL_LINK = "";   // e.g. "https://paypal.me/yourname"
-  var PAYMONGO_ENDPOINT = API_BASE ? API_BASE + "/api/paymongo/checkout" : "";
+  var QRPH_URL = API_BASE ? API_BASE + "/api/paymongo/qrph" : "";
+  var STATUS_URL = API_BASE ? API_BASE + "/api/paymongo/status/" : "";
   var AVAILABILITY_URL = API_BASE ? API_BASE + "/api/availability" : "";
   var BOOKINGS_URL = API_BASE ? API_BASE + "/api/bookings" : "";
 
@@ -1050,45 +1050,73 @@
     var opts = $$(".pay-opt");
     if (!opts.length) return;
     var panels = { gcash: $("#pay-gcash"), paypal: $("#pay-paypal") };
-    function startPaymongo(btn) {
+    // In-site QR Ph: fetch a QR from our backend, show it here, poll until paid.
+    var qrPoll = null;
+    function stopPoll() { if (qrPoll) { clearInterval(qrPoll); qrPoll = null; } }
+    function setQrStatus(text, cls) {
+      var s = $("#qr-status"); if (!s) return;
+      s.textContent = text;
+      s.classList.toggle("is-paid", cls === "paid");
+      s.classList.toggle("is-expired", cls === "expired");
+    }
+    function resetQr() {
+      stopPoll();
+      var box = $("#qr-box"); if (box) box.hidden = true;
+      var img = $("#qr-img"); if (img) img.removeAttribute("src");
+      var b = $("#pay-gcash-cta"); if (b) { b.removeAttribute("aria-disabled"); b.textContent = "Show QR Ph to pay"; }
+      setQrStatus("Waiting for your payment\u2026", "");
+    }
+    function pollStatus(intentId) {
+      stopPoll();
+      qrPoll = setInterval(function () {
+        fetch(STATUS_URL + encodeURIComponent(intentId))
+          .then(function (r) { return r.json(); })
+          .then(function (j) {
+            if (j.status === "succeeded") {
+              stopPoll();
+              setQrStatus("Paid \u2014 your booking is confirmed.", "paid");
+              toast("Payment received. Booking confirmed!");
+            } else if (j.status === "awaiting_payment_method") {
+              stopPoll();
+              setQrStatus("QR expired. Tap \u201cNew QR code\u201d to try again.", "expired");
+              var b = $("#pay-gcash-cta"); if (b) { b.removeAttribute("aria-disabled"); b.textContent = "New QR code"; }
+            }
+          })
+          .catch(function () { /* transient: keep polling */ });
+      }, 4000);
+    }
+    function startQrph(btn) {
+      if (!QRPH_URL) { toast("Online payment is being set up. Please send your request instead."); return; }
       var ref = current ? current.ref : "";
       var room = (fRoom && fRoom.value) ? fRoom.value : "";
-      var label = btn.textContent;
+      stopPoll();
       btn.setAttribute("aria-disabled", "true");
-      btn.textContent = "Starting secure checkout\u2026";
-      fetch(PAYMONGO_ENDPOINT, {
+      btn.textContent = "Generating QR\u2026";
+      fetch(QRPH_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ reference: ref, room: room })
       }).then(function (r) {
         return r.json().then(function (j) { return { ok: r.ok, j: j }; });
       }).then(function (x) {
-        if (x.ok && x.j && x.j.url) { window.location.href = x.j.url; return; }
-        throw new Error((x.j && x.j.error) || "Payment could not be started.");
+        if (!x.ok || !x.j || !x.j.qr) throw new Error((x.j && x.j.error) || "Could not generate the QR code.");
+        var img = $("#qr-img"); if (img) img.src = x.j.qr;
+        var box = $("#qr-box"); if (box) box.hidden = false;
+        var amt = $("#qr-amount");
+        if (amt && typeof x.j.amount === "number") amt.textContent = "Pay " + (x.j.currency || "PHP") + " " + (x.j.amount / 100).toFixed(2) + " deposit";
+        setQrStatus("Waiting for your payment\u2026", "");
+        btn.removeAttribute("aria-disabled");
+        btn.textContent = "New QR code";
+        if (x.j.intentId) pollStatus(x.j.intentId);
       }).catch(function (err) {
         btn.removeAttribute("aria-disabled");
-        btn.textContent = label;
-        toast(err.message || "Online payment is unavailable right now. Please pay by QR or send your request.");
-        var g = $("#pay-gcash"), d = g ? g.querySelector(".pay-alt") : null;
-        if (d) d.open = true;
+        btn.textContent = "Show QR Ph to pay";
+        toast(err.message || "Online payment is unavailable right now. Please send your request instead.");
       });
     }
+    if (modal) modal.addEventListener("close", resetQr);
     var gcta = $("#pay-gcash-cta");
-    if (gcta) {
-      if (PAYMONGO_LINK) {
-        gcta.href = PAYMONGO_LINK;
-      } else if (PAYMONGO_ENDPOINT) {
-        gcta.addEventListener("click", function (e) { e.preventDefault(); startPaymongo(gcta); });
-      } else {
-        gcta.setAttribute("aria-disabled", "true");
-        gcta.addEventListener("click", function (e) {
-          e.preventDefault();
-          toast("Online payment is being set up. Please pay by QR or send your request.");
-          var g = $("#pay-gcash"), d = g ? g.querySelector(".pay-alt") : null;
-          if (d) d.open = true;
-        });
-      }
-    }
+    if (gcta) gcta.addEventListener("click", function (e) { e.preventDefault(); startQrph(gcta); });
     var pcta = $("#pay-paypal-cta");
     if (pcta) {
       if (PAYPAL_LINK) { pcta.href = PAYPAL_LINK; }
@@ -1106,6 +1134,7 @@
     opts.forEach(function (btn) {
       btn.addEventListener("click", function () {
         var key = btn.getAttribute("data-pay");
+        resetQr();
         opts.forEach(function (o) { o.setAttribute("aria-pressed", String(o === btn)); });
         Object.keys(panels).forEach(function (k) { if (panels[k]) panels[k].hidden = (k !== key); });
       });

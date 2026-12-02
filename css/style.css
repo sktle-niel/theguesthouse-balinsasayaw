@@ -559,6 +559,19 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
 }
 .pay-label { font-size: .78rem; font-weight: 600; color: var(--ink-2); }
 .pay-paypal { width: 100%; }
+
+/* In-site QR Ph payment (no redirect) */
+.qr-box { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.qr-img { width: 220px; max-width: 70%; height: auto; aspect-ratio: 1; border-radius: 16px; background: #fff; border: 1px solid var(--line); padding: 10px; }
+.qr-amount { font-size: 1.1rem; font-weight: 600; color: var(--ink); }
+.qr-status { font-size: .9rem; font-weight: 500; color: var(--ink-2); display: inline-flex; align-items: center; gap: 8px; }
+.qr-status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: qrpulse 1.4s var(--ease) infinite; }
+.qr-status.is-paid { color: var(--ok); }
+.qr-status.is-expired { color: var(--danger); }
+.qr-status.is-paid::before, .qr-status.is-expired::before { animation: none; }
+.qr-note { font-size: .78rem; color: var(--muted); text-align: center; max-width: 34ch; }
+@keyframes qrpulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .qr-status::before { animation: none; } }
 @media (max-width: 560px) { .pay-methods { grid-template-columns: 1fr; } }
 
 /* Booking: centered column + step wizard */
