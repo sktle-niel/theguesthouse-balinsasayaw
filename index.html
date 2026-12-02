@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300..700&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="assets/img/rooftop-sunset.jpg">
-  <link rel="stylesheet" href="css/style.css?v=20261202.5">
+  <link rel="stylesheet" href="css/style.css?v=20261202.6">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -101,7 +101,6 @@
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" /></svg>
           </button>
           <p class="qb-error" id="qb-error" role="alert"></p>
-          <p class="qb-live" id="qb-live"></p>
         </form>
 
         <a class="explore" href="#about">
@@ -218,7 +217,8 @@
               <ol class="wiz-steps" aria-hidden="true">
                 <li data-for="1" class="is-on is-current">Dates</li>
                 <li data-for="2">Details</li>
-                <li data-for="3">Payment</li>
+                <li data-for="3">Review</li>
+                <li data-for="4">Pay</li>
               </ol>
 
               <section class="wiz-step" data-step="1">
@@ -263,7 +263,48 @@
                 <p class="form-error" id="form-error" role="alert" tabindex="-1"></p>
                 <div class="wiz-nav">
                   <button class="btn btn-line" type="button" data-back="1">Back</button>
-                  <button class="btn btn-ink" type="submit">Review &amp; payment</button>
+                  <button class="btn btn-ink" type="button" data-next="3">Continue to review</button>
+                </div>
+              </section>
+
+              <section class="wiz-step" data-step="3" hidden>
+                <p class="ref">Reference <strong id="s-ref"></strong></p>
+                <dl class="summary-list" id="summary-list"></dl>
+                <p class="pay-sub">Nothing is charged yet. Review your details, then choose how to pay the deposit.</p>
+                <div class="wiz-nav">
+                  <button class="btn btn-line" type="button" data-back="2">Back</button>
+                  <button class="btn btn-ink" type="button" data-next="4">Continue to payment</button>
+                </div>
+              </section>
+
+              <section class="wiz-step" data-step="4" hidden>
+                <h3 class="pay-title">Choose how to pay</h3>
+                <p class="pay-sub">Pay the deposit for reference <strong class="pay-ref"></strong>. We confirm your booking once it clears.</p>
+                <div class="pay-choose" role="group" aria-label="Payment method">
+                  <button type="button" class="pay-opt" data-pay="gcash" aria-pressed="false">
+                    <img class="pay-logo" src="assets/img/gcash-logo.png" width="26" height="26" alt="">
+                    <span class="pay-opt-text"><span class="pay-opt-name">GCash</span><span class="pay-opt-sub">QR Ph via PayMongo</span></span>
+                  </button>
+                  <button type="button" class="pay-opt" data-pay="paypal" aria-pressed="false">
+                    <img class="pay-logo" src="assets/img/paypal-logo.jpg" width="31" height="26" alt="">
+                    <span class="pay-opt-text"><span class="pay-opt-name">PayPal</span><span class="pay-opt-sub">International cards</span></span>
+                  </button>
+                </div>
+                <div class="pay-panel" id="pay-gcash" hidden>
+                  <div class="qr-box" id="qr-box" hidden>
+                    <img class="qr-img" id="qr-img" alt="QR Ph code for your deposit" width="220" height="220">
+                    <p class="qr-amount" id="qr-amount"></p>
+                    <p class="qr-status" id="qr-status" role="status" aria-live="polite">Waiting for your payment…</p>
+                    <p class="qr-note">Open GCash or Maya, choose Scan QR, then pay. Keep this open — it updates by itself.</p>
+                  </div>
+                  <p class="pay-steps-note" id="gcash-hint">Tap <strong>Continue</strong> to show your QR Ph code here, then scan it with GCash or Maya.</p>
+                </div>
+                <div class="pay-panel" id="pay-paypal" hidden>
+                  <p class="pay-steps-note">Tap <strong>Continue</strong> to open PayPal, add reference <strong class="pay-ref"></strong> in the note, then send us the receipt.</p>
+                </div>
+                <div class="wiz-nav">
+                  <button class="btn btn-line" type="button" data-back="3">Back</button>
+                  <button class="btn btn-ink" type="button" id="pay-continue">Continue</button>
                 </div>
               </section>
             </form>
@@ -415,79 +456,6 @@
     </div>
   </dialog>
 
-  <!-- Booking summary modal -->
-  <dialog class="modal" id="summary-modal" aria-labelledby="summary-title">
-    <div class="summary" id="summary">
-      <div class="modal-head">
-        <div>
-          <h3 id="summary-title">Your booking request</h3>
-          <p class="ref">Reference <strong id="s-ref"></strong></p>
-        </div>
-        <button class="round-btn modal-close" type="button" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" /></svg></button>
-      </div>
-      <div class="modal-body">
-        <dl class="summary-list" id="summary-list"></dl>
-        <div class="pay">
-          <h4 class="pay-title">Choose how to pay</h4>
-          <p class="pay-sub">Nothing is charged here yet. Send your request first; settle the deposit after we confirm your dates.</p>
-          <div class="pay-choose" role="group" aria-label="Payment method">
-            <button type="button" class="pay-opt" data-pay="gcash" aria-pressed="false">
-              <img class="pay-logo" src="assets/img/gcash-logo.png" width="26" height="26" alt="">
-              <span class="pay-opt-text"><span class="pay-opt-name">GCash</span><span class="pay-opt-sub">via PayMongo</span></span>
-            </button>
-            <button type="button" class="pay-opt" data-pay="paypal" aria-pressed="false">
-              <img class="pay-logo" src="assets/img/paypal-logo.jpg" width="31" height="26" alt="">
-              <span class="pay-opt-text"><span class="pay-opt-name">PayPal</span><span class="pay-opt-sub">International cards</span></span>
-            </button>
-          </div>
-
-          <div class="pay-panel" id="pay-gcash" hidden>
-            <img class="pay-panel-logo" src="assets/img/gcash-logo.png" width="40" height="40" alt="GCash">
-            <!-- QR Ph is generated by our backend and shown here; no redirect. The secret key stays server-side. -->
-            <button class="btn btn-ink pay-cta" id="pay-gcash-cta" type="button">Show QR Ph to pay</button>
-            <ol class="pay-steps">
-              <li>Tap <strong>Show QR Ph to pay</strong> to get your QR code right here.</li>
-              <li>Scan it with GCash or Maya and pay the deposit for reference <strong class="pay-ref"></strong>.</li>
-              <li>This page confirms your booking automatically once your payment clears.</li>
-            </ol>
-            <div class="qr-box" id="qr-box" hidden>
-              <img class="qr-img" id="qr-img" alt="QR Ph code for your deposit" width="220" height="220">
-              <p class="qr-amount" id="qr-amount"></p>
-              <p class="qr-status" id="qr-status" role="status" aria-live="polite">Waiting for your payment…</p>
-              <p class="qr-note">Open GCash or Maya, choose Scan QR, then pay. Keep this window open — it updates by itself.</p>
-            </div>
-          </div>
-
-          <div class="pay-panel" id="pay-paypal" hidden>
-            <img class="pay-panel-logo" src="assets/img/paypal-logo.jpg" width="47" height="40" alt="PayPal">
-            <!-- Set PAYPAL_LINK in js/main.js to the guesthouse PayPal.me link (https://paypal.me/...). -->
-            <a class="btn btn-ink pay-cta" id="pay-paypal-cta" href="#" target="_blank" rel="noopener">Pay with PayPal</a>
-            <ol class="pay-steps">
-              <li>Tap <strong>Pay with PayPal</strong> and send the agreed deposit.</li>
-              <li>Add reference <strong class="pay-ref"></strong> in the note.</li>
-              <li>Send us the PayPal receipt to confirm.</li>
-            </ol>
-          </div>
-        </div>
-        <p class="modal-note">Tap a button below. Your email or messaging app opens with the request already written. Just press send. Nothing is charged; we reply to confirm.</p>
-      </div>
-      <div class="modal-foot">
-        <div class="send-actions">
-          <a class="btn btn-ink" id="send-email" href="#">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="11" rx="2" /><path d="m3 5.5 7 5.5 7-5.5" /></svg>
-            Send by email</a>
-          <a class="btn btn-line" id="send-sms" href="#">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5A2.5 2.5 0 0 1 5.5 3h9A2.5 2.5 0 0 1 17 5.5v6a2.5 2.5 0 0 1-2.5 2.5H9l-4 3v-3h0.5A2.5 2.5 0 0 1 3 11.5Z" /></svg>
-            Send by SMS</a>
-          <button class="btn btn-line" id="copy-req" type="button">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="6.5" y="6.5" width="10" height="10" rx="2" /><path d="M13.5 6.5V5A1.5 1.5 0 0 0 12 3.5H5A1.5 1.5 0 0 0 3.5 5v7A1.5 1.5 0 0 0 5 13.5h1.5" /></svg>
-            <span>Copy details</span></button>
-        </div>
-        <button class="text-btn" id="edit-req" type="button">Edit request</button>
-      </div>
-    </div>
-  </dialog>
-
   <!-- Lightbox -->
   <dialog class="lightbox" id="lightbox" aria-label="Photo viewer">
     <figure>
@@ -501,6 +469,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/main.js?v=20261202.3" defer></script>
+  <script src="js/main.js?v=20261202.4" defer></script>
 </body>
 </html>

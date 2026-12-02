@@ -552,6 +552,7 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
 .pay { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
 .pay-title { font-size: 1rem; font-weight: 600; color: var(--ink); }
 .pay-sub { margin-top: 4px; font-size: .85rem; color: var(--muted); line-height: 1.5; }
+.pay-steps-note { font-size: .82rem; color: var(--ink-2); line-height: 1.5; text-align: center; max-width: 34ch; }
 .pay-methods { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
 .pay-card {
   display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;

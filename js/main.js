@@ -187,7 +187,6 @@
   var fName = $("#f-name"), fPhone = $("#f-phone"), fEmail = $("#f-email");
   var fArrival = $("#f-arrival"), fNotes = $("#f-notes");
   var nightsEl = $("#nights"), formError = $("#form-error");
-  var summary = $("#summary"), modal = $("#summary-modal");
 
   [fIn, $("#qb-in")].forEach(function (el) { el.min = todayISO; });
   [fOut, $("#qb-out")].forEach(function (el) { el.min = toISO(addDays(today, 1)); });
@@ -258,15 +257,6 @@
 
   }
 
-  function heroLive() {
-    var el = $("#qb-live");
-    if (!el) return;
-    var free = ROOMS.filter(function (r) { return isFree(r.name, today, addDays(today, 1)); }).length;
-    el.textContent = free
-      ? free + " of " + ROOMS.length + " rooms free tonight"
-      : "Fully booked tonight. Check other dates";
-  }
-  heroLive();
 
   availList.addEventListener("click", function (e) {
     var b = e.target.closest("[data-pick]");
@@ -444,70 +434,24 @@
     return "sms:" + CONTACT.phone + (ios ? "&" : "?") + "body=" + encodeURIComponent(body);
   }
 
-  function showSummary(req) {
+  // Fill the Review step (step 3) with the request summary and reference.
+  function populateReview(req) {
     current = req;
-    $("#s-ref").textContent = req.ref;
+    var sref = $("#s-ref"); if (sref) sref.textContent = req.ref;
     $$(".pay-ref").forEach(function (el) { el.textContent = req.ref; });
     $$(".pay-opt").forEach(function (o) { o.setAttribute("aria-pressed", "false"); });
     ["pay-gcash", "pay-paypal"].forEach(function (id) { var p = document.getElementById(id); if (p) p.hidden = true; });
     var dl = $("#summary-list");
-    dl.innerHTML = "";
-    req.rows.forEach(function (r) {
-      var wrap = document.createElement("div");
-      var dt = document.createElement("dt"); dt.textContent = r[0];
-      var dd = document.createElement("dd"); dd.textContent = r[1];
-      wrap.appendChild(dt); wrap.appendChild(dd); dl.appendChild(wrap);
-    });
-    var subject = "Booking request " + req.ref + " (" + req.rows[0][1] + ")";
-    $("#send-email").href = "mailto:" + CONTACT.email + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(requestText(req));
-    $("#send-sms").href = smsHref(smsText(req));
-
-    if (typeof modal.showModal === "function") modal.showModal(); else modal.setAttribute("open", "");
-    document.body.style.overflow = "hidden";
-    $(".modal-body", modal).scrollTop = 0;
-  }
-
-  form.addEventListener("submit", function (e) {
-    e.preventDefault();
-    var errs = validate();
-    if (errs.length) {
-      formError.textContent = errs.length === 1 ? "Please fix the highlighted field." : "Please fix the " + errs.length + " highlighted fields.";
-      if (errs[0][0].closest('[data-step="1"]')) wizShow(1);
-      errs[0][0].focus();
-      return;
+    if (dl) {
+      dl.innerHTML = "";
+      req.rows.forEach(function (r) {
+        var wrap = document.createElement("div");
+        var dt = document.createElement("dt"); dt.textContent = r[0];
+        var dd = document.createElement("dd"); dd.textContent = r[1];
+        wrap.appendChild(dt); wrap.appendChild(dd); dl.appendChild(wrap);
+      });
     }
-    formError.textContent = "";
-    var req = buildRequest();
-    wizMark(3);
-    showSummary(req);
-    postBooking(req);
-  });
-
-  function closeModal() {
-    if (modal.open && typeof modal.close === "function") modal.close(); else modal.removeAttribute("open");
   }
-  modal.addEventListener("close", function () { document.body.style.overflow = ""; });
-  $(".modal-close", modal).addEventListener("click", closeModal);
-  // Outside-click does not close the booking dialog; use the close button.
-  $("#edit-req").addEventListener("click", function () {
-    closeModal();
-    openBookSheet();
-    fIn.focus({ preventScroll: true });
-  });
-
-  $("#copy-req").addEventListener("click", function () {
-    if (!current) return;
-    var label = this.querySelector("span");
-    copyText(requestText(current) + "\n\nSend to: " + CONTACT.email + " / 0999 884 6076").then(function () {
-      label.textContent = "Copied";
-      toast("Request copied. Paste it in Messenger, Viber or email.");
-      setTimeout(function () { label.textContent = "Copy details"; }, 2200);
-    }, function () { toast("Couldn't copy. Please select the text manually."); });
-  });
-
-  $("#send-email").addEventListener("click", function () {
-    toast("Opening your email app…");
-  });
 
   /* ---------- Quick book (hero) ---------- */
   var qb = $("#quickbook"), qbIn = $("#qb-in"), qbOut = $("#qb-out"), qbErr = $("#qb-error");
@@ -530,7 +474,6 @@
     var g = parseInt($("#qb-guests").value, 10);
     fAdults.value = String(g);
     updateNights(); saveDraft();
-    closeModal();
     openBookSheet();
     setTimeout(function () { (fRoom.value ? fName : fRoom).focus({ preventScroll: true }); }, 350);
   });
@@ -542,7 +485,6 @@
       setError(fRoom, "");
       updateAvailability();
       saveDraft();
-      closeModal();
       openBookSheet();
       setTimeout(function () { (fIn.value ? fName : fIn).focus({ preventScroll: true }); }, 350);
       if (fRoom.value) toast(fRoom.value + " selected");
@@ -1039,13 +981,30 @@
   if (form) {
     form.addEventListener("click", function (e) {
       var nx = e.target.closest("[data-next]"), bk = e.target.closest("[data-back]");
-      if (nx) { if (validateStep1()) wizShow(2); }
-      else if (bk) { wizShow(+bk.getAttribute("data-back")); }
+      if (nx) {
+        var to = +nx.getAttribute("data-next");
+        if (to === 2) { if (validateStep1()) wizShow(2); return; }
+        if (to === 3) {
+          var errs = validate();
+          if (errs.length) {
+            formError.textContent = errs.length === 1 ? "Please fix the highlighted field." : "Please fix the " + errs.length + " highlighted fields.";
+            if (errs[0][0].closest('[data-step="1"]')) wizShow(1);
+            errs[0][0].focus();
+            return;
+          }
+          formError.textContent = "";
+          var req = buildRequest();
+          populateReview(req);
+          postBooking(req);
+          wizShow(3);
+          return;
+        }
+        if (to === 4) { wizShow(4); return; }
+      } else if (bk) { wizShow(+bk.getAttribute("data-back")); }
     });
-    if (modal) modal.addEventListener("close", function () { wizMark(2); });
   }
 
-  /* ---------- Payment method choice (GCash / PayPal) ---------- */
+  /* ---------- Payment step (GCash QR Ph / PayPal), driven by Continue ---------- */
   (function paymentChoice() {
     var opts = $$(".pay-opt");
     if (!opts.length) return;
@@ -1063,7 +1022,6 @@
       stopPoll();
       var box = $("#qr-box"); if (box) box.hidden = true;
       var img = $("#qr-img"); if (img) img.removeAttribute("src");
-      var b = $("#pay-gcash-cta"); if (b) { b.removeAttribute("aria-disabled"); b.textContent = "Show QR Ph to pay"; }
       setQrStatus("Waiting for your payment\u2026", "");
     }
     function pollStatus(intentId) {
@@ -1078,20 +1036,20 @@
               toast("Payment received. Booking confirmed!");
             } else if (j.status === "awaiting_payment_method") {
               stopPoll();
-              setQrStatus("QR expired. Tap \u201cNew QR code\u201d to try again.", "expired");
-              var b = $("#pay-gcash-cta"); if (b) { b.removeAttribute("aria-disabled"); b.textContent = "New QR code"; }
+              setQrStatus("QR expired. Tap Continue for a new code.", "expired");
             }
           })
           .catch(function () { /* transient: keep polling */ });
       }, 4000);
     }
-    function startQrph(btn) {
-      if (!QRPH_URL) { toast("Online payment is being set up. Please send your request instead."); return; }
+    function startQrph() {
+      if (!QRPH_URL) { toast("Online payment is being set up. Please contact us to pay."); return; }
       var ref = current ? current.ref : "";
       var room = (fRoom && fRoom.value) ? fRoom.value : "";
       stopPoll();
-      btn.setAttribute("aria-disabled", "true");
-      btn.textContent = "Generating QR\u2026";
+      var box = $("#qr-box"); if (box) box.hidden = false;
+      var img = $("#qr-img"); if (img) img.removeAttribute("src");
+      setQrStatus("Generating QR\u2026", "");
       fetch(QRPH_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1100,37 +1058,28 @@
         return r.json().then(function (j) { return { ok: r.ok, j: j }; });
       }).then(function (x) {
         if (!x.ok || !x.j || !x.j.qr) throw new Error((x.j && x.j.error) || "Could not generate the QR code.");
-        var img = $("#qr-img"); if (img) img.src = x.j.qr;
-        var box = $("#qr-box"); if (box) box.hidden = false;
+        if (img) img.src = x.j.qr;
         var amt = $("#qr-amount");
         if (amt && typeof x.j.amount === "number") amt.textContent = "Pay " + (x.j.currency || "PHP") + " " + (x.j.amount / 100).toFixed(2) + " deposit";
         setQrStatus("Waiting for your payment\u2026", "");
-        btn.removeAttribute("aria-disabled");
-        btn.textContent = "New QR code";
         if (x.j.intentId) pollStatus(x.j.intentId);
       }).catch(function (err) {
-        btn.removeAttribute("aria-disabled");
-        btn.textContent = "Show QR Ph to pay";
-        toast(err.message || "Online payment is unavailable right now. Please send your request instead.");
+        if (box) box.hidden = true;
+        toast(err.message || "Online payment is unavailable right now. Please contact us to pay.");
       });
     }
-    if (modal) modal.addEventListener("close", resetQr);
-    var gcta = $("#pay-gcash-cta");
-    if (gcta) gcta.addEventListener("click", function (e) { e.preventDefault(); startQrph(gcta); });
-    var pcta = $("#pay-paypal-cta");
-    if (pcta) {
-      if (PAYPAL_LINK) { pcta.href = PAYPAL_LINK; }
-      else {
-        pcta.setAttribute("aria-disabled", "true");
-        pcta.addEventListener("click", function (e) { e.preventDefault(); toast("PayPal is being set up. Please pay by GCash or send your request."); });
+    if (bookSheet) bookSheet.addEventListener("close", resetQr);
+    var payContinue = $("#pay-continue");
+    if (payContinue) payContinue.addEventListener("click", function () {
+      var sel = $(".pay-opt[aria-pressed='true']");
+      var method = sel ? sel.getAttribute("data-pay") : "";
+      if (!method) { toast("Choose GCash or PayPal first."); return; }
+      if (method === "gcash") startQrph();
+      else if (method === "paypal") {
+        if (PAYPAL_LINK) window.open(PAYPAL_LINK, "_blank", "noopener");
+        else toast("PayPal is being set up. Please choose GCash.");
       }
-    }
-    try {
-      var ps = new URLSearchParams(location.search);
-      if (ps.get("paid") === "1") toast("Payment received. Thank you \u2014 we will confirm your booking shortly.");
-      else if (ps.get("paid") === "0") toast("Payment cancelled. You can try again or pay by QR.");
-      if (ps.has("paid")) history.replaceState(null, "", location.pathname + location.hash);
-    } catch (e) {}
+    });
     opts.forEach(function (btn) {
       btn.addEventListener("click", function () {
         var key = btn.getAttribute("data-pay");
@@ -1144,7 +1093,7 @@
   /* ---------- Live availability + pending booking (backend) ----------
      Confirmed bookings from the backend block a room for everyone. With no
      API_BASE the page keeps its built-in sample data (demo only). */
-  function refreshAvailabilityUI() { updateAvailability(); heroLive(); }
+  function refreshAvailabilityUI() { updateAvailability(); }
   function loadAvailability() {
     if (!AVAILABILITY_URL) return;
     fetch(AVAILABILITY_URL)
