@@ -43,7 +43,9 @@ both wired to **GitHub auto-deploy** (push to `main` = auto-redeploy).
 
 ### Endpoints
 ```
-POST /api/paymongo/checkout   -> { url }           GCash via PayMongo
+POST /api/paymongo/qrph       -> { qr, intentId, amount, status }  in-site QR Ph (no redirect)
+GET  /api/paymongo/status/:id -> { status }         poll a PaymentIntent (pi_...)
+POST /api/paymongo/checkout   -> { url }            hosted checkout (legacy, unused by the site)
 POST /api/paymongo/webhook    (PayMongo -> us)      auto-confirm on paid
 GET  /api/availability        -> { booked:[...] }   confirmed bookings only
 POST /api/bookings            -> { reference }       creates a PENDING booking
@@ -51,6 +53,22 @@ GET  /api/admin/bookings      (X-Admin-Token)        list
 PATCH /api/admin/bookings/:id/confirm | /cancel
 GET  /admin                                           owner console (web page)
 ```
+
+### Payment gateway is in-site (no redirect) — 2026-12-02
+The GCash option in the booking summary shows a **QR Ph code on our own page**
+(no redirect to PayMongo's hosted checkout). Flow: `POST /api/paymongo/qrph`
+creates a PaymentIntent (qrph) + PaymentMethod and returns the QR image
+(`next_action.code.image_url`); the page shows it and polls
+`GET /api/paymongo/status/:id` until `succeeded`. The `payment.paid` webhook
+confirms the booking by `reference` (sent in the PaymentIntent metadata).
+- **Webhook must subscribe to `payment.paid`** (QR Ph fires this, not
+  `checkout_session.payment.paid`). Update the existing webhook (same secret):
+  `PUT https://api.paymongo.com/v1/webhooks/hook_mLJKvZuMupck2ieowJLoMekc` with
+  `data.attributes.events = ["checkout_session.payment.paid","payment.paid"]`.
+- QR expires after 30 min (single-use); "New QR code" re-generates it.
+- Still TEST mode — the QR is a test QR; real money needs the `sk_live` key.
+- Direct GCash e-wallet login cannot be in-site (it redirects to GCash); QR Ph
+  is the in-site method, and GCash/Maya scan it.
 
 ---
 

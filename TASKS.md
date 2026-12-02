@@ -79,6 +79,7 @@ blocked **without any manual click**. Applies to **PayMongo payments only**
 - [x] **Idempotency**: `processed_events` table; duplicate event id hits the PK and is skipped.
 - [x] Keep the manual **Confirm** in `/admin` as the fallback for QR-scan / offline payments.
 - [x] Checkout already sends the reference as `reference_number`.
+- [x] **In-site QR Ph gateway (no redirect)** (2026-12-02): GCash option shows a QR Ph on our own page via `POST /api/paymongo/qrph` (PaymentIntent + PaymentMethod attach → `next_action.code.image_url`), polling `GET /api/paymongo/status/:id`. Verified live: QR renders in the booking summary, "Pay PHP 500.00 deposit", waiting state polls. **Owner action:** add `payment.paid` to the webhook events (`PUT /v1/webhooks/hook_mLJKvZuMupck2ieowJLoMekc`) so QR payments auto-confirm. Still TEST mode.
 - [x] **Registered the webhook in PayMongo** (API only — no dashboard UI) for `checkout_session.payment.paid` at `https://top-aquamarine-boar-39.hostingersite.com/api/paymongo/webhook` (2026-12-02, TEST mode, `hook_mLJKvZuMupck2ieowJLoMekc`). `PAYMONGO_WEBHOOK_SECRET` set in the Web App env; redeployed. Verified: unsigned POST → `400 Bad signature header`. **Going live needs a fresh re-register with the `sk_live` key** (test webhook does not carry over).
 - [ ] (Optional) On confirm, auto-notify guest + owner by email/SMS.
 - [ ] (Optional) Auto-expire stale `pending` bookings after N hours.
