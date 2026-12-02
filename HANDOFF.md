@@ -105,12 +105,22 @@ task 2 — short, human-chosen). Rotate it:
 PayPal button is disabled until set. In `js/main.js` set
 `PAYPAL_LINK = "https://paypal.me/<name>"`, bump `?v=`, push `main`.
 
-### 4. Go-live PayMongo (GCash + live key)  (owner / when ready)
-- Individual account = QR Ph + test keys only. To enable the direct **GCash**
-  e-wallet, upgrade the PayMongo business type and submit documents. Keep
-  `PAYMONGO_METHODS=qrph` until approved, then add `gcash`.
-- When activated, swap `PAYMONGO_SECRET_KEY` to the `sk_live_...` key in the
-  Web App env and redeploy.
+### 4. Go-live PayMongo (live key)  (PARKED — blocked on owner/PayMongo)
+**Status (2026-12-02):** parked by owner decision. PayMongo cannot receive real
+money yet — the account is **Individual**, so only `sk_test` keys work, even for
+QR Ph. Live keys require a **business-type upgrade** (submit business
+registration documents + verification). The integration code + webhook are ready
+and verified in test; nothing to change on our side until the account is live.
+Also: PayMongo asks to **confirm business registration by 2027-01-29** or the
+account is deactivated.
+
+When the upgrade is approved:
+1. PayMongo → get the `sk_live_...` secret key.
+2. Web App env → swap `PAYMONGO_SECRET_KEY` to `sk_live_...`; redeploy.
+3. **Re-register the webhook with the live key** (test webhook does NOT carry
+   over) → put the new `whsk_...` in `PAYMONGO_WEBHOOK_SECRET`; redeploy.
+4. Keep `PAYMONGO_METHODS=qrph`; add `gcash` only after the direct GCash
+   e-wallet is approved for the account.
 
 ### 5. Static QR  (REMOVED 2026-12-02)
 The static-QR fallback (the "Or pay by QR instead" block + `payment-qr.svg`) was

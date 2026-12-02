@@ -56,7 +56,7 @@ Status legend: **[x]** done · **[ ]** to do · **[~]** needs owner action (conf
 
 ## Needs owner action — config / deploy (to go live)
 
-- [~] **PayMongo**: on an Individual account only **QR Ph** is active. To enable the direct **GCash** e-wallet, upgrade the business type and submit documents (keep `PAYMONGO_METHODS=qrph` until approved).
+- [~] **PayMongo go-live — PARKED (2026-12-02, owner).** Account is Individual = `sk_test` only, so **no real money yet, even via QR Ph**. Live keys need a business-type upgrade (business docs + verification). Integration + webhook are ready/verified in test. Resume when the account is upgraded: swap `sk_live` key, re-register the webhook with it, keep `qrph` (add `gcash` after direct-GCash approval). PayMongo also requires confirming business registration by 2027-01-29.
 - [x] **Static QR removed** (2026-12-02, owner request): dropped the "Or pay by QR instead" block + `payment-qr.svg`. QR Ph is served only via the PayMongo dynamic checkout (auto-confirm).
 - [x] **Deployed** the TypeScript backend on **Hostinger Premium → Web Apps** (GitHub auto-deploy, repo `sktle-niel/backend-guesth`, branch `main`, Node 18.x). Live at **`https://top-aquamarine-boar-39.hostingersite.com`**. MySQL DB `u966282511_guesthouse` on `srv1321.hstgr.io`. Verified: `/` ok, `/api/availability` → `{"booked":[]}`, `/admin` loads. Env set (PayMongo test key, DB, URLs); `bookings` table auto-created on boot.
   - DB access needed the Web App egress IP (`2a02:4780:6:1234::b`) whitelisted in the DB's External connections. **If a future redeploy changes that egress IP, DB access breaks** — re-add the new IP (or use "Any IP").
