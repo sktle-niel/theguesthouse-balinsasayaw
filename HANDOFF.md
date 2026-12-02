@@ -85,11 +85,21 @@ the matching booking on `checkout_session.payment.paid`.
   `sk_live` key, put the new `whsk_` in `PAYMONGO_WEBHOOK_SECRET`, redeploy.
 Manual **Confirm** in `/admin` stays as the fallback for QR-scan / offline pay.
 
-### 2. Rotate `ADMIN_TOKEN`  (security)
-Current `ADMIN_TOKEN` is weak and reused as `DB_PASSWORD`. Replace it with a
-long random string, distinct from the DB password:
-1. Web App → Environment variables → edit `ADMIN_TOKEN` → long random value.
-2. Redeploy. Use the new value to log into `/admin`.
+### 2. Rotate `ADMIN_TOKEN`  (security — DONE 2026-12-02)
+`ADMIN_TOKEN` was weak and reused as `DB_PASSWORD`. Replaced with a 32-byte
+random value (base64url), distinct from the DB password, in the Web App env;
+redeployed. Verified: new token → `200` on `/api/admin/bookings`, old token →
+`401`. The value lives only in the Web App env — not in any file or this repo.
+
+### 2b. Rotate `DB_PASSWORD`  (security — STILL TO DO)
+`DB_PASSWORD` is still the old weak value (it was the shared value before
+task 2 — short, human-chosen). Rotate it:
+1. hPanel → **Databases** → change the MySQL user's password to a long random
+   distinct value.
+2. Web App → Environment variables → edit `DB_PASSWORD` to match.
+3. Redeploy. **Watch the egress IP** — if the redeploy changes it, re-whitelist
+   in the DB's External connections or the site 503s.
+4. Verify `GET /api/availability` returns `{"booked":[...]}` (DB reachable).
 
 ### 3. Set `PAYPAL_LINK`  (optional)
 PayPal button is disabled until set. In `js/main.js` set
