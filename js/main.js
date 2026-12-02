@@ -256,18 +256,6 @@
       toast(was + " is booked for those dates. Please choose another room.");
     }
 
-    // badges on the room cards
-    $$(".room").forEach(function (card) {
-      var btn = card.querySelector("[data-room]");
-      if (!btn) return;
-      var name = btn.getAttribute("data-room");
-      var free = isFree(name, r.a, r.b);
-      var meta = card;
-      var badge = meta.querySelector(".room-status");
-      if (!badge) { badge = document.createElement("span"); meta.insertBefore(badge, meta.firstChild); }
-      badge.className = "room-status " + (free ? "is-free" : "is-booked");
-      badge.innerHTML = (free ? "Free" : "Booked") + '<span class="rs-when"> ' + (r.chosen ? "on your dates" : "tonight") + "</span>";
-    });
   }
 
   function heroLive() {
