@@ -10,6 +10,24 @@ Status legend: **[x]** done · **[ ]** to do · **[~]** needs owner action (conf
 
 ---
 
+## Next tasks (when you return)
+
+1. [~] **Add `payment.paid` to the PayMongo webhook** (owner curl) — required for in-site QR Ph auto-confirm. Exact command in [`HANDOFF.md`](HANDOFF.md) "NEXT SESSION".
+2. [ ] **Test the payment** — QR Ph is not safely testable in test mode (no `test_url`; never scan the test QR with a real wallet). Plumbing test via dashboard "Send test event"; full test only when live.
+3. [ ] **Rotate `DB_PASSWORD`** (security — still weak/shared value).
+4. [~] **PayMongo go-live** — business upgrade + docs → `sk_live` → re-register webhook with live key.
+5. [ ] Optional: set `PAYPAL_LINK`; email/SMS on confirm; auto-expire stale `pending`; finish design pass (color polish).
+
+## Done (as of 2026-12-02)
+
+### Booking flow + UI (2026-12-02)
+- [x] Booking is now a **4-step wizard in the sheet** — Dates → Details → Review → Pay, each with Back + Continue. Removed the separate summary modal and the Send-by-email / SMS / Copy-details buttons; the request is recorded via `POST /api/bookings` (pending) at Review and seen in `/admin`.
+- [x] **In-site QR Ph gateway (no redirect)**: Pay step → choose GCash → Continue → `POST /api/paymongo/qrph` shows the QR on our page with a loading spinner, amount, and live status poll (`GET /api/paymongo/status/:id`). `payment.paid` webhook confirms by `reference`.
+- [x] Booking sheet **reopens at the same step after a page refresh** (`sessionStorage` `tgb-sheet-state`).
+- [x] Font swapped **Geist → Hanken Grotesk**; floating **Book now** button (desktop/tablet) when the hero scrolls away.
+- [x] Removed: room-card availability badges, hero "N of 3 rooms free tonight" pill, static placeholder QR, the "Send a text" contact pill; cleaned the dead CSS/JS they left behind.
+- [x] Security: `ADMIN_TOKEN` rotated to a random value (verified new→200, old→401).
+
 ## Done (as of 2026-12-01)
 
 ### Content / copy

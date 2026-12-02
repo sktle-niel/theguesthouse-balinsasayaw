@@ -1,12 +1,50 @@
 # The Guesthouse — Session Handoff & Resume Flow
 
-Last updated: 2026-12-01.
+Last updated: 2026-12-02.
 
 This file is the entry point when resuming work. It records the current live
 state, the deploy flow, and the remaining tasks with exact steps, so a later
 session can pick up without re-discovering everything. For the full history see
 [`TASKS.md`](TASKS.md); backend details are in
 [`../backend-guesth/README.md`](../backend-guesth/README.md).
+
+---
+
+## NEXT SESSION — start here (priority order)
+
+1. **Add `payment.paid` to the PayMongo webhook** (if not done) — REQUIRED so
+   in-site QR Ph payments auto-confirm. One owner curl (replace `sk_test_KEY`):
+   `curl -X PUT https://api.paymongo.com/v1/webhooks/hook_mLJKvZuMupck2ieowJLoMekc -u sk_test_KEY: -H "Content-Type: application/json" -d '{"data":{"attributes":{"events":["checkout_session.payment.paid","payment.paid"]}}}'`
+   Verify: `GET /v1/webhooks/hook_mLJKvZuMupck2ieowJLoMekc` lists both events.
+2. **Test the payment.** QR Ph CANNOT be safely paid in test mode (PayMongo
+   returns no `test_url` for the QR code flow, and scanning the test QR with a
+   real GCash/Maya moves REAL money — do not). Options: (a) plumbing only —
+   PayMongo dashboard → Developers → Webhooks → Send test event `payment.paid`,
+   then check hPanel → Web App → Runtime logs; (b) full pay→confirm only once
+   live (`sk_live`) with a small real payment.
+3. **Rotate `DB_PASSWORD`** (security — still the old weak value). See task 2b.
+4. **PayMongo go-live** (parked): business-type upgrade + documents →
+   `sk_live` key → re-register webhook with the live key. See task 4.
+5. Optional: set `PAYPAL_LINK` in `js/main.js`; email/SMS notify on confirm;
+   auto-expire stale `pending` bookings; finish the design pass (color polish).
+
+### Booking + payment flow as it stands (2026-12-02)
+- Booking is a **4-step wizard inside the booking sheet** (`#book-sheet`):
+  **Dates → Details → Review → Pay**, each with Back + Continue. There is no
+  separate summary modal, and no Send-by-email / SMS / Copy-details buttons.
+- The request is recorded **only via the backend**: `POST /api/bookings`
+  creates a `pending` booking at the Review step; the owner sees it in `/admin`.
+  (The old mailto/SMS fallback was removed.)
+- **Pay step**: choose GCash or PayPal, then **Continue**. GCash generates an
+  **in-site QR Ph** (`POST /api/paymongo/qrph`) shown on our page with a loading
+  spinner, amount, and a live "Waiting for payment" poll (`GET
+  /api/paymongo/status/:id`); no redirect. PayPal opens `PAYPAL_LINK` if set.
+- The sheet **reopens at the same step after a page refresh** (state saved in
+  `sessionStorage` key `tgb-sheet-state`; cleared when the sheet is closed).
+- Other UI this session: font is **Hanken Grotesk**; a floating **Book now**
+  button appears when the hero scrolls away (desktop/tablet); removed the room
+  availability badges, the hero "N of 3 rooms free tonight" pill, the static QR,
+  and the "Send a text" contact pill.
 
 ---
 
