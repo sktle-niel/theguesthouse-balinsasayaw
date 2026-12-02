@@ -65,8 +65,8 @@ Deposits are optional; the booking request itself still goes by email or SMS.
   `js/main.js` to its checkout URL (e.g. `https://api.yourdomain.com/api/paymongo/checkout`).
   The PayMongo **secret key** lives only in the backend's `.env`, never in this static site.
 - **PayPal** — set `PAYPAL_LINK` in `js/main.js` to your PayPal.me link.
-- **QR fallback** — replace `assets/img/payment-qr.svg` with your real QR Ph image;
-  the GCash panel offers it under "Or pay by QR instead".
+- **QR Ph** — served via the PayMongo dynamic checkout (the GCash button). The
+  old static-QR fallback was removed on 2026-12-02.
 
 **Cache busting:** Hostinger's CDN caches CSS and JS for 7 days. After changing `css/style.css` or `js/main.js`, bump the `?v=` value on their `<link>` and `<script>` tags in `index.html` and upload `index.html` too. HTML is not cached, so visitors get the new files immediately.
 

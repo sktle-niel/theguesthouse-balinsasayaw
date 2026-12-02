@@ -57,7 +57,7 @@ Status legend: **[x]** done · **[ ]** to do · **[~]** needs owner action (conf
 ## Needs owner action — config / deploy (to go live)
 
 - [~] **PayMongo**: on an Individual account only **QR Ph** is active. To enable the direct **GCash** e-wallet, upgrade the business type and submit documents (keep `PAYMONGO_METHODS=qrph` until approved).
-- [~] Replace the placeholder QR at `assets/img/payment-qr.svg` with the real QR Ph image.
+- [x] **Static QR removed** (2026-12-02, owner request): dropped the "Or pay by QR instead" block + `payment-qr.svg`. QR Ph is served only via the PayMongo dynamic checkout (auto-confirm).
 - [x] **Deployed** the TypeScript backend on **Hostinger Premium → Web Apps** (GitHub auto-deploy, repo `sktle-niel/backend-guesth`, branch `main`, Node 18.x). Live at **`https://top-aquamarine-boar-39.hostingersite.com`**. MySQL DB `u966282511_guesthouse` on `srv1321.hstgr.io`. Verified: `/` ok, `/api/availability` → `{"booked":[]}`, `/admin` loads. Env set (PayMongo test key, DB, URLs); `bookings` table auto-created on boot.
   - DB access needed the Web App egress IP (`2a02:4780:6:1234::b`) whitelisted in the DB's External connections. **If a future redeploy changes that egress IP, DB access breaks** — re-add the new IP (or use "Any IP").
   - `PAYMONGO_WEBHOOK_SECRET` env is now **set** (webhook registered 2026-12-02, TEST mode); redeployed.
@@ -85,4 +85,4 @@ blocked **without any manual click**. Applies to **PayMongo payments only**
 
 ### Notes / constraints
 - The PayMongo **secret key** and **webhook secret** live only in the backend `.env` — never in the static site.
-- Static QR (`payment-qr.svg`) cannot be auto-verified; it remains a manual path.
+- Static QR was removed (2026-12-02). Only the PayMongo dynamic QR Ph path remains, which auto-confirms via the webhook.

@@ -112,9 +112,13 @@ PayPal button is disabled until set. In `js/main.js` set
 - When activated, swap `PAYMONGO_SECRET_KEY` to the `sk_live_...` key in the
   Web App env and redeploy.
 
-### 5. Replace the placeholder QR  (owner)
-Replace `assets/img/payment-qr.svg` with the real QR Ph image, bump `?v=`,
-push `main`.
+### 5. Static QR  (REMOVED 2026-12-02)
+The static-QR fallback (the "Or pay by QR instead" block + `payment-qr.svg`) was
+removed per owner request. QR Ph is served only through the **PayMongo dynamic
+checkout**: the guest taps "Pay with GCash", PayMongo's hosted page shows the
+QR Ph for the exact amount, and the webhook auto-confirms on payment. If a
+static on-site QR is ever wanted again, re-add an `<img>` under the GCash panel
+in `index.html`.
 
 ---
 
