@@ -60,7 +60,7 @@ Status legend: **[x]** done · **[ ]** to do · **[~]** needs owner action (conf
 - [~] Replace the placeholder QR at `assets/img/payment-qr.svg` with the real QR Ph image.
 - [x] **Deployed** the TypeScript backend on **Hostinger Premium → Web Apps** (GitHub auto-deploy, repo `sktle-niel/backend-guesth`, branch `main`, Node 18.x). Live at **`https://top-aquamarine-boar-39.hostingersite.com`**. MySQL DB `u966282511_guesthouse` on `srv1321.hstgr.io`. Verified: `/` ok, `/api/availability` → `{"booked":[]}`, `/admin` loads. Env set (PayMongo test key, DB, URLs); `bookings` table auto-created on boot.
   - DB access needed the Web App egress IP (`2a02:4780:6:1234::b`) whitelisted in the DB's External connections. **If a future redeploy changes that egress IP, DB access breaks** — re-add the new IP (or use "Any IP").
-  - `PAYMONGO_WEBHOOK_SECRET` env was **not** set (webhook not registered yet); add it after registering the webhook, then redeploy.
+  - `PAYMONGO_WEBHOOK_SECRET` env is now **set** (webhook registered 2026-12-02, TEST mode); redeployed.
   - **Security to fix:** `ADMIN_TOKEN` is weak and reused as `DB_PASSWORD` — change it to a long random distinct string in the Web App env.
 - [x] In `js/main.js` set `API_BASE = https://top-aquamarine-boar-39.hostingersite.com`; bumped `main.js?v=20261201.10`. `PAYPAL_LINK` still `""` (no PayPal.me link yet → PayPal button disabled).
 - [x] **Static site deployed** via **Hostinger Git auto-deploy** (repo `theguesthouse-balinsasayaw`, branch `main` → `public_html`). Merged `feat/dec-revisions-ui` → `main` and pushed. Live at `https://rhythmic-gold-leopard-75.hostingersite.com` serving `main.js?v=20261201.10`. **Future deploys: push to `main` = auto-deploy.**
@@ -79,7 +79,7 @@ blocked **without any manual click**. Applies to **PayMongo payments only**
 - [x] **Idempotency**: `processed_events` table; duplicate event id hits the PK and is skipped.
 - [x] Keep the manual **Confirm** in `/admin` as the fallback for QR-scan / offline payments.
 - [x] Checkout already sends the reference as `reference_number`.
-- [~] **Register the webhook in PayMongo** (dashboard/API) for `checkout_session.payment.paid` at `https://<backend>/api/paymongo/webhook`; put its signing secret in `.env` as `PAYMONGO_WEBHOOK_SECRET`. *(owner action)*
+- [x] **Registered the webhook in PayMongo** (API only — no dashboard UI) for `checkout_session.payment.paid` at `https://top-aquamarine-boar-39.hostingersite.com/api/paymongo/webhook` (2026-12-02, TEST mode, `hook_mLJKvZuMupck2ieowJLoMekc`). `PAYMONGO_WEBHOOK_SECRET` set in the Web App env; redeployed. Verified: unsigned POST → `400 Bad signature header`. **Going live needs a fresh re-register with the `sk_live` key** (test webhook does not carry over).
 - [ ] (Optional) On confirm, auto-notify guest + owner by email/SMS.
 - [ ] (Optional) Auto-expire stale `pending` bookings after N hours.
 

@@ -68,17 +68,22 @@ GET  /admin                                           owner console (web page)
 
 ## Remaining tasks (deferred — do later)
 
-### 1. PayMongo webhook — auto-confirm paid bookings  (code is DONE, needs config)
-The endpoint `POST /api/paymongo/webhook` already exists and verifies the
-`Paymongo-Signature` HMAC. To activate:
-1. PayMongo dashboard → **Developers → Webhooks** → add a webhook.
-2. URL: `https://top-aquamarine-boar-39.hostingersite.com/api/paymongo/webhook`
-3. Event: `checkout_session.payment.paid`.
-4. Copy its signing secret (`whsk_...`).
-5. Web App → Environment variables → add `PAYMONGO_WEBHOOK_SECRET=<whsk_...>`.
-6. Redeploy the Web App.
-Until this is done, paid bookings stay `pending` and must be confirmed manually
-in `/admin`.
+### 1. PayMongo webhook — auto-confirm paid bookings  (DONE in TEST mode)
+`POST /api/paymongo/webhook` verifies the `Paymongo-Signature` HMAC and confirms
+the matching booking on `checkout_session.payment.paid`.
+- **Registered 2026-12-02 (TEST):** webhook `hook_mLJKvZuMupck2ieowJLoMekc`,
+  `enabled`, `livemode:false`, URL
+  `https://top-aquamarine-boar-39.hostingersite.com/api/paymongo/webhook`,
+  event `checkout_session.payment.paid`.
+- `PAYMONGO_WEBHOOK_SECRET` is set in the Web App env; redeployed. Verified: an
+  unsigned POST returns `400 Bad signature header` (not `500` = secret loaded).
+- PayMongo has **no dashboard UI for webhooks** — register by API only:
+  `POST https://api.paymongo.com/v1/webhooks` with the `sk_test`/`sk_live` key
+  (Basic auth), body `{data:{attributes:{url,events:["checkout_session.payment.paid"]}}}`;
+  the response `data.attributes.secret_key` is the `whsk_...`.
+- **Going live:** the test webhook does NOT carry over. Re-register with the
+  `sk_live` key, put the new `whsk_` in `PAYMONGO_WEBHOOK_SECRET`, redeploy.
+Manual **Confirm** in `/admin` stays as the fallback for QR-scan / offline pay.
 
 ### 2. Rotate `ADMIN_TOKEN`  (security)
 Current `ADMIN_TOKEN` is weak and reused as `DB_PASSWORD`. Replace it with a
