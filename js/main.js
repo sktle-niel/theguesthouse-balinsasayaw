@@ -16,6 +16,7 @@
   var STATUS_URL = API_BASE ? API_BASE + "/api/paymongo/status/" : "";
   var AVAILABILITY_URL = API_BASE ? API_BASE + "/api/availability" : "";
   var BOOKINGS_URL = API_BASE ? API_BASE + "/api/bookings" : "";
+  var LOOKUP_URL = API_BASE ? API_BASE + "/api/bookings/lookup" : "";
 
   document.documentElement.classList.add("js");
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -1161,11 +1162,89 @@
   if (API_BASE) { BOOKED.length = 0; refreshAvailabilityUI(); }
   loadAvailability();
 
+  /* ---------- Booking lookup (guest status check) ---------- */
+  var lkForm = $("#lookup-form");
+  var lkRef = $("#lk-ref");
+  var lkEmail = $("#lk-email");
+  var lkError = $("#lk-error");
+  var lkResult = $("#lk-result");
+  var lkDetails = $("#lk-details");
+  var lkNote = $("#lk-note");
+
+  if (lkForm && LOOKUP_URL) {
+    lkForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      lkError.textContent = "";
+      lkResult.hidden = true;
+      lkDetails.innerHTML = "";
+
+      var ref = lkRef.value.trim().toUpperCase();
+      var email = lkEmail.value.trim().toLowerCase();
+      if (!ref || !email) {
+        lkError.textContent = "Both reference and email are required.";
+        return;
+      }
+
+      fetch(LOOKUP_URL + "?reference=" + encodeURIComponent(ref) + "&email=" + encodeURIComponent(email))
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (x) {
+          if (!x.ok) {
+            lkError.textContent = (x.j && x.j.error) || "Booking not found. Check your reference and email.";
+            return;
+          }
+          var b = x.j;
+          lkDetails.innerHTML = "";
+          var rows = [
+            ["Reference", b.reference],
+            ["Status", b.status.charAt(0).toUpperCase() + b.status.slice(1)],
+            ["Room", b.room],
+            ["Check-in", b.checkin],
+            ["Check-out", b.checkout],
+            ["Guests", b.adults + " adult" + (b.adults === 1 ? "" : "s") + (b.children ? ", " + b.children + " child" + (b.children === 1 ? "" : "ren") : "")],
+            ["Name", b.guest_name],
+            ["Mobile", b.phone],
+            ["Email", b.email],
+            ["Created", new Date(b.created_at).toLocaleDateString("en-PH", { weekday: "short", month: "short", day: "numeric", year: "numeric" })]
+          ];
+          if (b.notes) rows.push(["Requests", b.notes]);
+          rows.forEach(function (r) {
+            var wrap = document.createElement("div");
+            var dt = document.createElement("dt"); dt.textContent = r[0];
+            var dd = document.createElement("dd"); dd.textContent = r[1];
+            wrap.appendChild(dt); wrap.appendChild(dd); lkDetails.appendChild(wrap);
+          });
+          if (b.status === "pending") {
+            lkNote.textContent = "Your booking is pending. It will be confirmed once payment is received.";
+          } else if (b.status === "confirmed") {
+            lkNote.textContent = "Your booking is confirmed. We look forward to hosting you!";
+          } else if (b.status === "cancelled") {
+            lkNote.textContent = "This booking was cancelled. Contact us if you have questions.";
+          } else {
+            lkNote.textContent = "";
+          }
+          lkResult.hidden = false;
+          lkResult.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        })
+        .catch(function () {
+          lkError.textContent = "Could not reach the server. Please try again.";
+        });
+    });
+  }
+
+  /* ---------- Owner console direct link (in footer, nav) ---------- */
+  $$(".admin-link").forEach(function (link) {
+    if (lookupLimiter && "URL" in window && location.hostname === "localhost") {
+      link.href = "http://localhost:3000/admin";
+    } else if (lookupLimiter && "URL" in window && location.hostname === "top-aquamarine-boar-39.hostingersite.com") {
+      link.href = "https://top-aquamarine-boar-39.hostingersite.com/admin";
+    }
+  });
+
   /* ---------- Clean URLs (no #hash) ----------
      On the live site: yourdomain.com/rooms, /book, /gallery ...
      (.htaccess serves index.html for these paths).
      Opened from disk (file://): links scroll without adding #. */
-  var SECTIONS = ["about", "rooms", "dining", "gallery", "book", "location", "contact"];
+  var SECTIONS = ["about", "rooms", "dining", "gallery", "book", "lookup", "location", "contact"];
   var isHttp = /^https?:$/.test(location.protocol);
 
   function scrollToSection(id, smooth) {
