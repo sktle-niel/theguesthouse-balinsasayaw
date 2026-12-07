@@ -290,8 +290,6 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
 .property-card h3 { font-size: clamp(1.35rem, 2vw, 1.7rem); letter-spacing: .04em; text-transform: uppercase; }
 .property-address { color: var(--muted); font-size: .9rem; margin-top: 7px; }
 .property-summary { max-width: 45ch; margin-top: 20px; color: var(--ink-2); line-height: 1.65; }
-.property-explore { display: inline-block; margin-top: 24px; color: var(--ink); font-size: .8rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; text-decoration-color: var(--sky); text-decoration-thickness: 2px; }
-.property-explore:hover { color: var(--sky); }
 .kerusso-scenes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: clamp(55px, 7vw, 90px); }
 .kerusso-scenes figure { margin: 0; overflow: hidden; background: var(--sky-mist); }
 .kerusso-scenes img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
@@ -875,7 +873,7 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
   input::-webkit-date-and-time-value { text-align: left; }
 
   /* trim what repeats on a phone */
-  .tag, .rooms .link-arrow { display: none; }
+  .tag { display: none; }
   .stays-intro .tag { display: block; }
   .about { padding-top: 40px; }
   .hero-frame { min-height: 72svh; }

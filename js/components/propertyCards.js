@@ -20,13 +20,7 @@ export function renderPropertyCards(container, properties) {
     const summary = document.createElement("p");
     summary.className = "property-summary";
     summary.textContent = property.summary;
-    const explore = document.createElement("a");
-    explore.href = "#rooms";
-    explore.dataset.property = property.id;
-    explore.className = "property-explore";
-    explore.textContent = "Explore rooms";
-
-    body.append(title, address, summary, explore);
+    body.append(title, address, summary);
     card.append(photo, body);
     return card;
   });
