@@ -1,5 +1,8 @@
 # The Guesthouse — Tasks & Roadmap
 
+> **Update 2026-12-07:** The admin dashboard, owner links, and `/api/admin` routes were removed from the local repositories. Older completed tasks below are historical. Paid webhook delivery is required to confirm pending bookings; manual dashboard confirmation is no longer available.
+> The public booking status lookup was removed for guest privacy. The booking flow now waits for a stored booking before payment, and paid room conflicts are recorded for reconciliation.
+
 Tracker for the website (`theguesthouse/`) and the payment/booking backend
 (`../backend-guesth/`, TypeScript — Express + mysql2). Dates are absolute.
 

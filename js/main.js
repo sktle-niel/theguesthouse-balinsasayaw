@@ -1,87 +1,41 @@
-/* The Guesthouse by Balinsasayaw: front-end only, no server needed. */
+import { toISO, fromISO, addDays, nightsBetween, pretty } from "./lib/dates.js?v=20261207.6";
+import { createBookingApi } from "./lib/bookingApi.js?v=20261207.6";
+import { isFree as roomIsFree, isNightBooked as nightIsBooked, nextFree as nextFreeRange } from "./lib/availability.js?v=20261207.6";
+import { initGallery } from "./components/gallery.js?v=20261207.6";
+import { initFormControls } from "./components/formControls.js?v=20261207.6";
+import { initPayment } from "./components/payment.js?v=20261207.6";
+
+/* The Guesthouse booking site. Booking and payment state live in the API. */
 (function () {
   "use strict";
 
-  var CONTACT = {
-    email: "theguesthouse.balinsasayaw2026@gmail.com",
-    phone: "+639998846076",
-    name: "The Guesthouse by Balinsasayaw"
-  };
   var DRAFT_KEY = "tgb-booking-draft";
   var CONSENT_KEY = "tgb-consent";
   // Payment links (owner-supplied). GCash runs through PayMongo; never put a PayMongo secret key here.
-  var API_BASE = "https://top-aquamarine-boar-39.hostingersite.com"; // TypeScript backend origin. Leave "" to disable live availability + checkout.
-  var PAYPAL_LINK = "";   // e.g. "https://paypal.me/yourname"
-  var QRPH_URL = API_BASE ? API_BASE + "/api/paymongo/qrph" : "";
-  var STATUS_URL = API_BASE ? API_BASE + "/api/paymongo/status/" : "";
-  var AVAILABILITY_URL = API_BASE ? API_BASE + "/api/availability" : "";
-  var BOOKINGS_URL = API_BASE ? API_BASE + "/api/bookings" : "";
-  var LOOKUP_URL = API_BASE ? API_BASE + "/api/bookings/lookup" : "";
+  var API_BASE = "https://top-aquamarine-boar-39.hostingersite.com";
+  var PAYPAL_LINK = "";
+  var bookingApi = createBookingApi(API_BASE);
 
   document.documentElement.classList.add("js");
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
-  /* ---------- Dates ---------- */
-  function pad(n) { return (n < 10 ? "0" : "") + n; }
-  function toISO(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
-  function fromISO(s) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(s || "")) return null;
-    var p = s.split("-");
-    var d = new Date(+p[0], +p[1] - 1, +p[2]);
-    return isNaN(d) ? null : d;
-  }
-  function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
-  function nightsBetween(a, b) { return Math.round((b - a) / 86400000); }
-  function pretty(d) {
-    return d.toLocaleDateString("en-PH", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
-  }
-
   var today = new Date(); today.setHours(0, 0, 0, 0);
   var todayISO = toISO(today);
 
-  /* ---------- Room availability (SAMPLE DATA) ----------
-     Demo only: no backend. Bookings are offsets in days from today, so the
-     calendar always looks lived-in. Ranges are [check-in, check-out): the
-     check-out day itself is free. One room per type.
-     To use real data later, replace BOOKED with real dates, e.g.
-       { room: "Twin Room", from: "2026-12-20", to: "2026-12-27" } */
+  // The API is the only source of room availability.
   var ROOMS = [
     { name: "Twin Room", img: "assets/img/twin-room-sm.jpg" },
     { name: "Double Room", img: "assets/img/double-room-sm.jpg" },
     { name: "Queen Room", img: "assets/img/queen-room-sm.jpg" }
   ];
-  var BOOKED = [
-    { room: "Twin Room", from: 2, to: 5 },
-    { room: "Twin Room", from: 12, to: 15 },
-    { room: "Double Room", from: 0, to: 3 },
-    { room: "Double Room", from: 9, to: 11 },
-    { room: "Queen Room", from: 5, to: 8 },
-    { room: "Queen Room", from: 20, to: 24 }
-  ].map(function (b) {
-    var f = typeof b.from === "number" ? addDays(today, b.from) : fromISO(b.from);
-    var t = typeof b.to === "number" ? addDays(today, b.to) : fromISO(b.to);
-    return { room: b.room, from: f, to: t };
-  });
+  var BOOKED = [];
+  var availabilityReady = false;
+  var availabilityFailed = false;
 
-  function isNightBooked(room, day) {
-    for (var i = 0; i < BOOKED.length; i++) {
-      var b = BOOKED[i];
-      if (b.room === room && day >= b.from && day < b.to) return true;
-    }
-    return false;
-  }
-  function isFree(room, a, b) {
-    for (var d = new Date(a); d < b; d = addDays(d, 1)) if (isNightBooked(room, d)) return false;
-    return true;
-  }
-  function nextFree(room, a, nights) {
-    for (var i = 1; i <= 120; i++) {
-      var s = addDays(a, i);
-      if (isFree(room, s, addDays(s, nights))) return s;
-    }
-    return null;
-  }
+  function isNightBooked(room, day) { return nightIsBooked(BOOKED, room, day); }
+  function isFree(room, checkin, checkout) { return roomIsFree(BOOKED, room, checkin, checkout); }
+  function nextFree(room, checkin, nights) { return nextFreeRange(BOOKED, room, checkin, nights); }
   function short(d) { return d.toLocaleDateString("en-PH", { month: "short", day: "numeric" }); }
 
   var todayEl = $("#today");
@@ -210,6 +164,16 @@
   }
 
   function updateAvailability() {
+    if (!availabilityReady) {
+      availTitle.textContent = availabilityFailed ? "Availability unavailable" : "Checking availability";
+      availList.textContent = availabilityFailed
+        ? "We can't verify rooms right now. Please contact us or choose 'Not sure yet'."
+        : "Checking current room availability…";
+      $$("option", fRoom).forEach(function (option) {
+        if (ROOMS.some(function (room) { return room.name === option.value; })) option.disabled = true;
+      });
+      return;
+    }
     var r = stayRange(), n = nightsBetween(r.a, r.b);
     availTitle.textContent = r.chosen
       ? "Availability for " + short(r.a) + " to " + short(addDays(r.b, 0)) + " (" + n + " night" + (n === 1 ? "" : "s") + ")"
@@ -356,19 +320,25 @@
     return /^(\+?63|0)9\d{9}$/.test(digits) || /^\+\d{8,15}$/.test(digits);
   }
 
-  function validate() {
+  function validateStayFields() {
     var errs = [];
     var a = fromISO(fIn.value), b = fromISO(fOut.value);
-    $$("[aria-invalid]", form).forEach(function (el) { setError(el, ""); });
-
     if (!a) errs.push([fIn, "Choose a check-in date."]);
     else if (a < today) errs.push([fIn, "Check-in can't be in the past."]);
     if (!b) errs.push([fOut, "Choose a check-out date."]);
     else if (a && b <= a) errs.push([fOut, "Check-out must be after check-in."]);
     else if (a && nightsBetween(a, b) > 60) errs.push([fOut, "For stays over 60 nights, please call us."]);
-    if (!fRoom.value) errs.push([fRoom, "Choose a room, or pick “Not sure yet”."]);
-    else if (a && b && b > a && ROOMS.some(function (x) { return x.name === fRoom.value; }) && !isFree(fRoom.value, a, b))
+    if (!fRoom.value) errs.push([fRoom, "Choose a room, or pick ‘Not sure yet’."]);
+    else if (!availabilityReady && ROOMS.some(function (room) { return room.name === fRoom.value; }))
+      errs.push([fRoom, "Room availability is unavailable. Please contact us or choose 'Not sure yet'."]);
+    else if (a && b && b > a && ROOMS.some(function (room) { return room.name === fRoom.value; }) && !isFree(fRoom.value, a, b))
       errs.push([fRoom, fRoom.value + " is booked for these dates. Choose another room or change your dates."]);
+    return errs;
+  }
+
+  function validate() {
+    var errs = validateStayFields();
+    $$("[aria-invalid]", form).forEach(function (el) { setError(el, ""); });
     var ad = parseInt(fAdults.value, 10);
     if (!(ad >= 1 && ad <= 20)) errs.push([fAdults, "At least 1 adult."]);
     var kd = fKids.value === "" ? 0 : parseInt(fKids.value, 10);
@@ -383,12 +353,14 @@
 
   function makeRef(a) {
     var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", s = "";
-    var rnd = window.crypto && crypto.getRandomValues ? crypto.getRandomValues(new Uint32Array(4)) : [1, 2, 3, 4].map(function () { return Math.random() * 1e9; });
+    var rnd = crypto.getRandomValues(new Uint32Array(4));
     for (var i = 0; i < 4; i++) s += chars[rnd[i] % chars.length];
     return "TGB-" + toISO(a).replace(/-/g, "").slice(2) + "-" + s;
   }
 
   var current = null;
+  var lastBookingAttempt = null;
+  var bookingSavePending = false;
 
   function buildRequest() {
     var a = fromISO(fIn.value), b = fromISO(fOut.value);
@@ -406,33 +378,7 @@
     if (fEmail.value.trim()) rows.push(["Email", fEmail.value.trim()]);
     if (fArrival.value) rows.push(["Arrival time", fArrival.value]);
     if (fNotes.value.trim()) rows.push(["Requests", fNotes.value.trim()]);
-    return { ref: makeRef(a), rows: rows, checkin: a };
-  }
-
-  function requestText(req) {
-    var lines = [
-      "Hello " + CONTACT.name + ",",
-      "",
-      "I'd like to request a booking:",
-      "",
-      "Reference: " + req.ref
-    ];
-    req.rows.forEach(function (r) { lines.push(r[0] + ": " + r[1]); });
-    lines.push("", "Please confirm availability and the rate. Thank you!");
-    return lines.join("\n");
-  }
-
-  function smsText(req) {
-    var get = function (k) { for (var i = 0; i < req.rows.length; i++) if (req.rows[i][0] === k) return req.rows[i][1]; return ""; };
-    return "Booking request " + req.ref + ": " + get("Room") + ", " + get("Check-in") + " to " + get("Check-out") +
-      " (" + get("Nights") + " night/s), " + get("Guests") + ". Name: " + get("Name") + ", " + get("Mobile") + "." +
-      (get("Requests") ? " Notes: " + get("Requests") : "");
-  }
-
-  function smsHref(body) {
-    // iOS uses "&body=", most others "?body="
-    var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    return "sms:" + CONTACT.phone + (ios ? "&" : "?") + "body=" + encodeURIComponent(body);
+    return { ref: makeRef(a), rows: rows };
   }
 
   // Fill the Review step (step 3) with the request summary and reference.
@@ -498,396 +444,9 @@
       .then(function () { toast("Address copied"); }, function () { toast("Couldn't copy the address"); });
   });
 
-  /* ---------- Gallery + lightbox ---------- */
-  var PHOTOS = [
-    { src: "assets/img/rooftop-sunset.jpg", cap: "Rooftop dining at dusk" },
-    { src: "assets/img/twin-room.jpg", cap: "Twin Room" },
-    { src: "assets/img/double-room.jpg", cap: "Double Room" },
-    { src: "assets/img/queen-room.jpg", cap: "Queen Room" },
-    { src: "assets/img/twin-room-lamps.jpg", cap: "Twin Room with rattan lamps" },
-    { src: "assets/img/twin-room-2.jpg", cap: "Twin Room, side view" },
-    { src: "assets/img/rooftop-bar.jpg", cap: "Rooftop bar and lounge" },
-    { src: "assets/img/courtyard.jpg", cap: "Garden courtyard" },
-    { src: "assets/img/courtyard-2.jpg", cap: "Courtyard seating" },
-    { src: "assets/img/hero-balinsasayaw.jpg", cap: "Balinsasayaw huts, a short walk away" }
-  ];
-  var ROOM_SETS = { twin: [1, 4, 5], double: [2], queen: [3] };
+  var reduce = initGallery();
 
-  var lb = $("#lightbox"), lbImg = $("#lb-img"), lbCap = $("#lb-cap");
-  var set = [], pos = 0, lastFocus = null;
-
-  function render() {
-    var p = PHOTOS[set[pos]];
-    lbImg.src = p.src;
-    lbImg.alt = p.cap;
-    lbCap.textContent = p.cap + (set.length > 1 ? "  ·  " + (pos + 1) + " / " + set.length : "");
-    $(".lb-prev", lb).hidden = $(".lb-next", lb).hidden = set.length < 2;
-  }
-  function openLB(indices, start) {
-    set = indices; pos = start || 0; lastFocus = document.activeElement;
-    render();
-    if (typeof lb.showModal === "function") lb.showModal(); else lb.setAttribute("open", "");
-    document.body.style.overflow = "hidden";
-  }
-  function closeLB() {
-    if (lb.open && typeof lb.close === "function") lb.close(); else lb.removeAttribute("open");
-  }
-  lb.addEventListener("close", function () {
-    document.body.style.overflow = "";
-    if (lastFocus) lastFocus.focus();
-  });
-  function step(d) { pos = (pos + d + set.length) % set.length; render(); }
-
-  $(".lb-close", lb).addEventListener("click", closeLB);
-  $(".lb-prev", lb).addEventListener("click", function () { step(-1); });
-  $(".lb-next", lb).addEventListener("click", function () { step(1); });
-  lb.addEventListener("click", function (e) { if (e.target === lb || e.target.tagName === "FIGURE") closeLB(); });
-  lb.addEventListener("keydown", function (e) {
-    if (e.key === "ArrowRight") step(1);
-    if (e.key === "ArrowLeft") step(-1);
-  });
-  // swipe
-  var sx = null;
-  lb.addEventListener("touchstart", function (e) { sx = e.touches[0].clientX; }, { passive: true });
-  lb.addEventListener("touchend", function (e) {
-    if (sx == null) return;
-    var dx = e.changedTouches[0].clientX - sx;
-    if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
-    sx = null;
-  });
-
-  var all = PHOTOS.map(function (_, i) { return i; });
-  $$(".g-item").forEach(function (b) {
-    b.addEventListener("click", function () { openLB(all, +b.getAttribute("data-index")); });
-  });
-  $$("[data-gallery]").forEach(function (b) {
-    b.addEventListener("click", function () { openLB(ROOM_SETS[b.getAttribute("data-gallery")] || [0], 0); });
-  });
-
-  /* ---------- Gallery: scroll-driven strip ---------- */
-  var gallery = $("#gallery"), track = $("#gallery-track"), viewport = $("#gallery-viewport");
-  var gpNow = $("#gp-now"), gpFill = $("#gp-fill");
-  var items = $$(".g-item", track);
-  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-  var travel = 0, ticking = false;
-
-  function pinned() { return gallery.classList.contains("is-pinned"); }
-
-  function measure() {
-    if (reduce.matches || window.innerWidth < 720) {
-      gallery.classList.remove("is-pinned");
-      gallery.style.height = "";
-      track.style.transform = "";
-      return;
-    }
-    gallery.classList.add("is-pinned");
-    travel = Math.max(0, track.scrollWidth - window.innerWidth);
-    gallery.style.height = (window.innerHeight + travel) + "px";
-    update();
-  }
-
-  function update() {
-    ticking = false;
-    if (!pinned()) return;
-    var top = gallery.getBoundingClientRect().top;
-    var p = travel ? Math.min(1, Math.max(0, -top / travel)) : 0;
-    track.style.transform = "translate3d(" + (-p * travel).toFixed(1) + "px,0,0)";
-    gpFill.style.transform = "scaleX(" + p.toFixed(4) + ")";
-    var vw = window.innerWidth, best = 0, bestD = Infinity;
-    items.forEach(function (it, i) {
-      var r = it.getBoundingClientRect();
-      var c = (r.left + r.width / 2 - vw / 2) / vw; // distance from centre, about -1..1
-      var img = it.firstElementChild;
-      img.style.setProperty("--px", (c * -6).toFixed(2) + "%");
-      img.style.setProperty("--sc", (1 + Math.min(Math.abs(c), 1) * 0.06).toFixed(3));
-      if (Math.abs(c) < bestD) { bestD = Math.abs(c); best = i; }
-    });
-    gpNow.textContent = (best < 9 ? "0" : "") + (best + 1);
-  }
-
-  window.addEventListener("scroll", function () {
-    if (!ticking) { ticking = true; requestAnimationFrame(update); }
-  }, { passive: true });
-  viewport.addEventListener("scroll", function () {
-    var max = viewport.scrollWidth - viewport.clientWidth;
-    var p = max > 0 ? viewport.scrollLeft / max : 0;
-    gpFill.style.transform = "scaleX(" + p.toFixed(4) + ")";
-    gpNow.textContent = "0" + (Math.round(p * (items.length - 1)) + 1);
-  }, { passive: true });
-  window.addEventListener("resize", measure);
-  if (reduce.addEventListener) reduce.addEventListener("change", measure);
-  $$("img", track).forEach(function (im) { if (!im.complete) im.addEventListener("load", measure); });
-  measure();
-
-  // Keyboard: focusing a photo scrolls the page so that photo slides into view
-  items.forEach(function (it, i) {
-    it.addEventListener("focus", function () {
-      if (!pinned() || items.length < 2) return;
-      var y = gallery.offsetTop + travel * (i / (items.length - 1));
-      window.scrollTo({ top: y, behavior: "smooth" });
-    });
-  });
-
-  // Reduced-motion fallback: arrow buttons scroll the strip sideways
-  $$("[data-scroll]").forEach(function (b) {
-    b.addEventListener("click", function () {
-      viewport.scrollBy({ left: +b.getAttribute("data-scroll") * viewport.clientWidth * 0.8, behavior: "smooth" });
-    });
-  });
-
-  /* ---------- Custom select popup (desktop pointer only) ----------
-     Native closed control keeps its styling; this replaces only the
-     dated native option list for mouse users. Keyboard and touch users
-     keep the fully accessible native <select>. */
-  (function customSelects() {
-    var fine = window.matchMedia("(hover: hover) and (pointer: fine)");
-    if (!fine.matches) return;
-    var open = null;
-
-    function close(focusSel) {
-      if (!open) return;
-      var o = open; open = null;
-      o.panel.remove();
-      o.select.removeAttribute("aria-expanded");
-      document.removeEventListener("pointerdown", onDocDown, true);
-      window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
-      if (focusSel) o.select.focus();
-    }
-    function place() {
-      if (!open) return;
-      var r = open.select.getBoundingClientRect(), p = open.panel;
-      p.style.minWidth = r.width + "px";
-      p.style.left = Math.max(8, Math.min(r.left, window.innerWidth - p.offsetWidth - 8)) + "px";
-      var below = window.innerHeight - r.bottom;
-      p.style.top = (below < p.offsetHeight + 12 && r.top > p.offsetHeight + 12
-        ? r.top - p.offsetHeight - 6 : r.bottom + 6) + "px";
-    }
-    function onDocDown(e) {
-      if (open && !open.panel.contains(e.target) && e.target !== open.select) close(false);
-    }
-    function setActive(i) {
-      if (!open) return;
-      open.opts.forEach(function (el, j) { el.classList.toggle("is-active", j === i); });
-      open.active = i;
-      if (open.opts[i]) open.opts[i].scrollIntoView({ block: "nearest" });
-    }
-    function move(d) {
-      if (!open) return;
-      var n = open.opts.length, i = open.active;
-      for (var k = 0; k < n; k++) { i = (i + d + n) % n; if (!open.opts[i].classList.contains("is-disabled")) { setActive(i); return; } }
-    }
-    function commit(i) {
-      if (!open) return;
-      var el = open.opts[i], sel = open.select;
-      if (!el || el.classList.contains("is-disabled")) return;
-      if (sel.value !== el.getAttribute("data-value")) {
-        sel.value = el.getAttribute("data-value");
-        sel.dispatchEvent(new Event("change", { bubbles: true }));
-      }
-      close(true);
-    }
-    function openFor(sel) {
-      close(false);
-      var panel = document.createElement("ul");
-      panel.className = "cs-panel";
-      panel.setAttribute("aria-hidden", "true");
-      panel.addEventListener("mousedown", function (e) { e.preventDefault(); }); // keep focus on select
-      var opts = [], selIdx = 0;
-      Array.prototype.forEach.call(sel.options, function (o) {
-        var li = document.createElement("li");
-        li.className = "cs-opt";
-        if (o.disabled) li.classList.add("is-disabled");
-        if (o.selected) { li.classList.add("is-selected"); selIdx = opts.length; }
-        li.setAttribute("data-value", o.value);
-        li.textContent = o.textContent;
-        li.addEventListener("click", function () { commit(opts.indexOf(li)); });
-        li.addEventListener("mousemove", function () { setActive(opts.indexOf(li)); });
-        panel.appendChild(li);
-        opts.push(li);
-      });
-      (document.querySelector("dialog[open]") || document.body).appendChild(panel);
-      sel.setAttribute("aria-expanded", "true");
-      open = { select: sel, panel: panel, opts: opts, active: selIdx };
-      place(); setActive(selIdx);
-      document.addEventListener("pointerdown", onDocDown, true);
-      window.addEventListener("resize", place);
-      window.addEventListener("scroll", place, true);
-    }
-    function enhance(sel) {
-      sel.addEventListener("mousedown", function (e) {
-        if (!fine.matches) return;
-        e.preventDefault();
-        if (open && open.select === sel) close(true); else { sel.focus(); openFor(sel); }
-      });
-      sel.addEventListener("keydown", function (e) {
-        if (!(open && open.select === sel)) return;
-        if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
-        else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
-        else if (e.key === "Home") { e.preventDefault(); setActive(0); }
-        else if (e.key === "End") { e.preventDefault(); setActive(open.opts.length - 1); }
-        else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); commit(open.active); }
-        else if (e.key === "Escape") { e.preventDefault(); close(true); }
-      });
-      sel.addEventListener("blur", function () {
-        setTimeout(function () { if (open && open.select === sel && document.activeElement !== sel) close(false); }, 0);
-      });
-    }
-    ["#qb-guests", "#f-room"].forEach(function (s) { var el = $(s); if (el) enhance(el); });
-    if (fine.addEventListener) fine.addEventListener("change", function () { if (!fine.matches) close(false); });
-  })();
-
-  /* ---------- Custom date picker (desktop pointer only) ----------
-     Replaces only the dated native calendar popup for mouse users; the
-     native <input type="date"> stays the control for keyboard and touch
-     and remains the single source of truth (we set .value + fire change). */
-  (function customDates() {
-    var fine = window.matchMedia("(hover: hover) and (pointer: fine)");
-    if (!fine.matches) return;
-    var WD = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
-    var MON = ["January", "February", "March", "April", "May", "June",
-      "July", "August", "September", "October", "November", "December"];
-    var ARROW_L = "M13 5l-5 5 5 5", ARROW_R = "M8 5l5 5-5 5";
-    var open = null;
-
-    function svg(d) {
-      return '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="' + d + '"/></svg>';
-    }
-    function startOfMonth(d) { return new Date(d.getFullYear(), d.getMonth(), 1); }
-    function minOf(i) { return i.min ? fromISO(i.min) : null; }
-    function maxOf(i) { return i.max ? fromISO(i.max) : null; }
-    function disabled(d) {
-      var mn = minOf(open.input), mx = maxOf(open.input);
-      return (mn && d < mn) || (mx && d > mx);
-    }
-
-    function close(focus) {
-      if (!open) return;
-      var o = open; open = null;
-      o.panel.remove();
-      o.input.removeAttribute("aria-expanded");
-      document.removeEventListener("pointerdown", onDocDown, true);
-      window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
-      if (focus) o.input.focus();
-    }
-    function place() {
-      if (!open) return;
-      var r = open.input.getBoundingClientRect(), p = open.panel;
-      p.style.left = Math.max(8, Math.min(r.left, window.innerWidth - p.offsetWidth - 8)) + "px";
-      var below = window.innerHeight - r.bottom;
-      p.style.top = (below < p.offsetHeight + 12 && r.top > p.offsetHeight + 12
-        ? r.top - p.offsetHeight - 6 : r.bottom + 6) + "px";
-    }
-    function onDocDown(e) {
-      if (open && !open.panel.contains(e.target) && e.target !== open.input) close(false);
-    }
-    function pick(d) {
-      if (!open || disabled(d)) return;
-      var inp = open.input;
-      inp.value = toISO(d);
-      inp.dispatchEvent(new Event("change", { bubbles: true }));
-      close(true);
-    }
-    function moveActive(days) {
-      if (!open) return;
-      open.active = addDays(open.active, days);
-      if (open.active.getMonth() !== open.view.getMonth() || open.active.getFullYear() !== open.view.getFullYear()) {
-        open.view = startOfMonth(open.active);
-      }
-      build();
-    }
-    function setMonth(delta) {
-      if (!open) return;
-      open.view = new Date(open.view.getFullYear(), open.view.getMonth() + delta, 1);
-      build();
-    }
-    function build() {
-      var p = open.panel, view = open.view;
-      p.innerHTML = "";
-      var head = document.createElement("div");
-      head.className = "cd-head";
-      head.innerHTML = '<span class="cd-title">' + MON[view.getMonth()] + " " + view.getFullYear() + "</span>" +
-        '<span class="cd-nav"><button type="button" data-mv="-1" aria-label="Previous month">' + svg(ARROW_L) +
-        '</button><button type="button" data-mv="1" aria-label="Next month">' + svg(ARROW_R) + "</button></span>";
-      p.appendChild(head);
-
-      var grid = document.createElement("div");
-      grid.className = "cd-grid";
-      WD.forEach(function (w) { var c = document.createElement("div"); c.className = "cd-dow"; c.textContent = w; grid.appendChild(c); });
-      var first = startOfMonth(view);
-      var start = addDays(first, -first.getDay());
-      var selISO = open.input.value, activeISO = toISO(open.active);
-      for (var i = 0; i < 42; i++) {
-        var d = addDays(start, i);
-        var b = document.createElement("button");
-        b.type = "button"; b.className = "cd-day"; b.textContent = d.getDate();
-        if (d.getMonth() !== view.getMonth()) b.classList.add("is-out");
-        if (disabled(d)) b.disabled = true;
-        if (toISO(d) === todayISO) b.classList.add("is-today");
-        if (selISO && toISO(d) === selISO) b.classList.add("is-selected");
-        if (toISO(d) === activeISO) b.classList.add("is-active");
-        (function (dd) { b.addEventListener("click", function () { pick(dd); }); })(d);
-        grid.appendChild(b);
-      }
-      p.appendChild(grid);
-
-      var foot = document.createElement("div");
-      foot.className = "cd-foot";
-      foot.innerHTML = '<button type="button" data-act="clear">Clear</button><button type="button" data-act="today">Today</button>';
-      p.appendChild(foot);
-
-      head.querySelectorAll("[data-mv]").forEach(function (btn) {
-        btn.addEventListener("click", function () { setMonth(+btn.getAttribute("data-mv")); });
-      });
-      foot.querySelector('[data-act="clear"]').addEventListener("click", function () {
-        open.input.value = ""; open.input.dispatchEvent(new Event("change", { bubbles: true })); close(true);
-      });
-      foot.querySelector('[data-act="today"]').addEventListener("click", function () {
-        if (disabled(today)) return; pick(today);
-      });
-      place();
-    }
-    function openFor(input) {
-      close(false);
-      var panel = document.createElement("div");
-      panel.className = "cd-panel";
-      panel.setAttribute("aria-hidden", "true");
-      panel.addEventListener("mousedown", function (e) { e.preventDefault(); });
-      (document.querySelector("dialog[open]") || document.body).appendChild(panel);
-      var val = fromISO(input.value), mn = minOf(input);
-      var active = val || (mn && mn > today ? mn : today);
-      open = { input: input, panel: panel, view: startOfMonth(active), active: active };
-      input.setAttribute("aria-expanded", "true");
-      build();
-      document.addEventListener("pointerdown", onDocDown, true);
-      window.addEventListener("resize", place);
-      window.addEventListener("scroll", place, true);
-    }
-    function enhance(input) {
-      input.addEventListener("mousedown", function (e) {
-        if (!fine.matches) return;
-        e.preventDefault();
-        if (open && open.input === input) close(true); else { input.focus(); openFor(input); }
-      });
-      input.addEventListener("keydown", function (e) {
-        if (!(open && open.input === input)) return;
-        if (e.key === "ArrowLeft") { e.preventDefault(); moveActive(-1); }
-        else if (e.key === "ArrowRight") { e.preventDefault(); moveActive(1); }
-        else if (e.key === "ArrowUp") { e.preventDefault(); moveActive(-7); }
-        else if (e.key === "ArrowDown") { e.preventDefault(); moveActive(7); }
-        else if (e.key === "PageUp") { e.preventDefault(); setMonth(-1); }
-        else if (e.key === "PageDown") { e.preventDefault(); setMonth(1); }
-        else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(open.active); }
-        else if (e.key === "Escape") { e.preventDefault(); close(true); }
-      });
-      input.addEventListener("blur", function () {
-        setTimeout(function () { if (open && open.input === input && document.activeElement !== input) close(false); }, 0);
-      });
-    }
-    ["#qb-in", "#qb-out", "#f-in", "#f-out"].forEach(function (s) { var el = $(s); if (el) enhance(el); });
-    if (fine.addEventListener) fine.addEventListener("change", function () { if (!fine.matches) close(false); });
-  })();
+  initFormControls(today, todayISO);
 
   /* ---------- Booking modal (desktop) / bottom sheet (phone) ----------
      One dialog hosts the booking card: moved in on open, returned on close.
@@ -964,7 +523,7 @@
     }
   }
 
-  /* ---------- Booking wizard: Dates -> Details -> Payment ---------- */
+  /* ---------- Booking wizard: Dates -> Details -> Review -> Pay ---------- */
   var wizSteps = $$(".wiz-step", form);
   var wizTabs = $$(".wiz-steps li", form);
   var err1 = $("#form-error-1");
@@ -989,16 +548,8 @@
     wizShow(1);
   }
   function validateStep1() {
-    var errs = [];
-    var a = fromISO(fIn.value), b = fromISO(fOut.value);
+    var errs = validateStayFields();
     $$("[aria-invalid]", wizSteps[0]).forEach(function (el) { setError(el, ""); });
-    if (!a) errs.push([fIn, "Choose a check-in date."]);
-    else if (a < today) errs.push([fIn, "Check-in can't be in the past."]);
-    if (!b) errs.push([fOut, "Choose a check-out date."]);
-    else if (a && b <= a) errs.push([fOut, "Check-out must be after check-in."]);
-    if (!fRoom.value) errs.push([fRoom, "Choose a room, or pick “Not sure yet”."]);
-    else if (a && b && b > a && ROOMS.some(function (x) { return x.name === fRoom.value; }) && !isFree(fRoom.value, a, b))
-      errs.push([fRoom, fRoom.value + " is booked for these dates. Choose another room or change your dates."]);
     errs.forEach(function (e) { setError(e[0], e[1]); });
     if (err1) err1.textContent = errs.length ? (errs.length === 1 ? "Please fix the highlighted field." : "Please fix the " + errs.length + " highlighted fields.") : "";
     if (errs.length) errs[0][0].focus();
@@ -1018,11 +569,30 @@
             errs[0][0].focus();
             return;
           }
+          if (bookingSavePending) return;
           formError.textContent = "";
           var req = buildRequest();
-          populateReview(req);
-          postBooking(req);
-          wizShow(3);
+          var payload = bookingPayload();
+          var fingerprint = JSON.stringify(payload);
+          if (lastBookingAttempt && lastBookingAttempt.fingerprint === fingerprint) req.ref = lastBookingAttempt.ref;
+          lastBookingAttempt = { fingerprint: fingerprint, ref: req.ref };
+          bookingSavePending = true;
+          nx.disabled = true;
+          var originalLabel = nx.textContent;
+          nx.textContent = "Saving booking…";
+          postBooking(req).then(function (saved) {
+            req.ref = saved.reference;
+            populateReview(req);
+            wizShow(3);
+          }).catch(function (err) {
+            if (err.status === 409) lastBookingAttempt = null;
+            formError.textContent = err.status === 429 ? "Too many attempts. Please wait a minute and try again." :
+              "We couldn't save your booking. Please try again before payment.";
+          }).finally(function () {
+            bookingSavePending = false;
+            nx.disabled = false;
+            nx.textContent = originalLabel;
+          });
           return;
         }
         if (to === 4) { wizShow(4); return; }
@@ -1030,221 +600,66 @@
     });
   }
 
-  /* ---------- Payment step (GCash QR Ph / PayPal), driven by Continue ---------- */
-  (function paymentChoice() {
-    var opts = $$(".pay-opt");
-    if (!opts.length) return;
-    var panels = { gcash: $("#pay-gcash"), paypal: $("#pay-paypal") };
-    // In-site QR Ph: fetch a QR from our backend, show it here, poll until paid.
-    var qrPoll = null;
-    function stopPoll() { if (qrPoll) { clearInterval(qrPoll); qrPoll = null; } }
-    function setQrStatus(text, cls) {
-      var s = $("#qr-status"); if (!s) return;
-      s.textContent = text;
-      s.classList.toggle("is-paid", cls === "paid");
-      s.classList.toggle("is-expired", cls === "expired");
-    }
-    function resetQr() {
-      stopPoll();
-      var box = $("#qr-box"); if (box) { box.hidden = true; box.classList.remove("is-loading"); }
-      var img = $("#qr-img"); if (img) img.removeAttribute("src");
-      var hint = $("#gcash-hint"); if (hint) hint.hidden = false;
-      setQrStatus("Waiting for your payment\u2026", "");
-    }
-    function pollStatus(intentId) {
-      stopPoll();
-      qrPoll = setInterval(function () {
-        fetch(STATUS_URL + encodeURIComponent(intentId))
-          .then(function (r) { return r.json(); })
-          .then(function (j) {
-            if (j.status === "succeeded") {
-              stopPoll();
-              setQrStatus("Paid \u2014 your booking is confirmed.", "paid");
-              toast("Payment received. Booking confirmed!");
-            } else if (j.status === "awaiting_payment_method") {
-              stopPoll();
-              setQrStatus("QR expired. Tap Continue for a new code.", "expired");
-            }
-          })
-          .catch(function () { /* transient: keep polling */ });
-      }, 4000);
-    }
-    function startQrph() {
-      if (!QRPH_URL) { toast("Online payment is being set up. Please contact us to pay."); return; }
-      var ref = current ? current.ref : "";
-      var room = (fRoom && fRoom.value) ? fRoom.value : "";
-      stopPoll();
-      var box = $("#qr-box"); if (box) { box.hidden = false; box.classList.add("is-loading"); }
-      var img = $("#qr-img"); if (img) img.removeAttribute("src");
-      var hint = $("#gcash-hint"); if (hint) hint.hidden = true;
-      setQrStatus("Generating QR\u2026", "");
-      fetch(QRPH_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reference: ref, room: room })
-      }).then(function (r) {
-        return r.json().then(function (j) { return { ok: r.ok, j: j }; });
-      }).then(function (x) {
-        if (!x.ok || !x.j || !x.j.qr) throw new Error((x.j && x.j.error) || "Could not generate the QR code.");
-        if (img) {
-          img.onload = function () { if (box) box.classList.remove("is-loading"); };
-          img.src = x.j.qr;
-        } else if (box) { box.classList.remove("is-loading"); }
-        var amt = $("#qr-amount");
-        if (amt && typeof x.j.amount === "number") amt.textContent = "Pay " + (x.j.currency || "PHP") + " " + (x.j.amount / 100).toFixed(2) + " deposit";
-        setQrStatus("Waiting for your payment\u2026", "");
-        if (x.j.intentId) pollStatus(x.j.intentId);
-      }).catch(function (err) {
-        if (box) { box.classList.remove("is-loading"); box.hidden = true; }
-        toast(err.message || "Online payment is unavailable right now. Please contact us to pay.");
-      });
-    }
-    if (bookSheet) bookSheet.addEventListener("close", resetQr);
-    var payContinue = $("#pay-continue");
-    if (payContinue) payContinue.addEventListener("click", function () {
-      var sel = $(".pay-opt[aria-pressed='true']");
-      var method = sel ? sel.getAttribute("data-pay") : "";
-      if (!method) { toast("Choose GCash or PayPal first."); return; }
-      if (method === "gcash") startQrph();
-      else if (method === "paypal") {
-        if (PAYPAL_LINK) window.open(PAYPAL_LINK, "_blank", "noopener");
-        else toast("PayPal is being set up. Please choose GCash.");
-      }
-    });
-    opts.forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var key = btn.getAttribute("data-pay");
-        resetQr();
-        opts.forEach(function (o) { o.setAttribute("aria-pressed", String(o === btn)); });
-        Object.keys(panels).forEach(function (k) { if (panels[k]) panels[k].hidden = (k !== key); });
-      });
-    });
-  })();
+  initPayment({ bookingApi: bookingApi, bookSheet: bookSheet, roomInput: fRoom,
+    getCurrent: function () { return current; }, paypalLink: PAYPAL_LINK, toast: toast });
 
-  /* ---------- Live availability + pending booking (backend) ----------
-     Confirmed bookings from the backend block a room for everyone. With no
-     API_BASE the page keeps its built-in sample data (demo only). */
+  // Confirmed bookings from the API block rooms for all visitors.
   function refreshAvailabilityUI() { updateAvailability(); }
   function loadAvailability() {
-    if (!AVAILABILITY_URL) return;
-    fetch(AVAILABILITY_URL)
-      .then(function (r) { return r.ok ? r.json() : null; })
+    if (!bookingApi.enabled) {
+      availabilityFailed = true;
+      refreshAvailabilityUI();
+      return;
+    }
+    bookingApi.availability()
       .then(function (d) {
-        if (!d || !d.booked) return;
-        BOOKED.length = 0;
-        d.booked.forEach(function (b) {
+        if (!d || !Array.isArray(d.booked)) throw new Error("Invalid availability response");
+        var ranges = d.booked.map(function (b) {
           var f = fromISO(b.checkin), t = fromISO(b.checkout);
-          if (f && t) BOOKED.push({ room: b.room, from: f, to: t });
+          if (!f || !t || t <= f || !ROOMS.some(function (room) { return room.name === b.room; }))
+            throw new Error("Invalid availability range");
+          return { room: b.room, from: f, to: t };
         });
+        BOOKED.length = 0;
+        ranges.forEach(function (range) { BOOKED.push(range); });
+        availabilityReady = true;
+        availabilityFailed = false;
         refreshAvailabilityUI();
       })
-      .catch(function () { /* offline: leave current availability */ });
+      .catch(function () { availabilityReady = false; availabilityFailed = true; refreshAvailabilityUI(); });
+  }
+  function bookingPayload() {
+    var notes = [
+      fArrival.value ? "Arrival time: " + fArrival.value : "",
+      fNotes.value.trim()
+    ].filter(Boolean).join("\n");
+    return {
+      room: fRoom.value,
+      checkin: fIn.value,
+      checkout: fOut.value,
+      guest_name: fName.value.trim(),
+      phone: fPhone.value.trim(),
+      email: fEmail.value.trim() || null,
+      adults: parseInt(fAdults.value, 10) || 1,
+      children: fKids.value === "" ? 0 : (parseInt(fKids.value, 10) || 0),
+      notes: notes || null
+    };
   }
   function postBooking(req) {
-    if (!BOOKINGS_URL) return;
-    fetch(BOOKINGS_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        reference: req.ref,
-        room: fRoom.value,
-        checkin: fIn.value,
-        checkout: fOut.value,
-        guest_name: fName.value.trim(),
-        phone: fPhone.value.trim(),
-        email: fEmail.value.trim() || null,
-        adults: parseInt(fAdults.value, 10) || 1,
-        children: fKids.value === "" ? 0 : (parseInt(fKids.value, 10) || 0),
-        notes: fNotes.value.trim() || null
-      })
-    }).catch(function () { /* request still goes by email/SMS */ });
-  }
-  if (API_BASE) { BOOKED.length = 0; refreshAvailabilityUI(); }
-  loadAvailability();
-
-  /* ---------- Booking lookup (guest status check) ---------- */
-  var lkForm = $("#lookup-form");
-  var lkRef = $("#lk-ref");
-  var lkEmail = $("#lk-email");
-  var lkError = $("#lk-error");
-  var lkResult = $("#lk-result");
-  var lkDetails = $("#lk-details");
-  var lkNote = $("#lk-note");
-
-  if (lkForm && LOOKUP_URL) {
-    lkForm.addEventListener("submit", function (e) {
-      e.preventDefault();
-      lkError.textContent = "";
-      lkResult.hidden = true;
-      lkDetails.innerHTML = "";
-
-      var ref = lkRef.value.trim().toUpperCase();
-      var email = lkEmail.value.trim().toLowerCase();
-      if (!ref || !email) {
-        lkError.textContent = "Both reference and email are required.";
-        return;
-      }
-
-      fetch(LOOKUP_URL + "?reference=" + encodeURIComponent(ref) + "&email=" + encodeURIComponent(email))
-        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-        .then(function (x) {
-          if (!x.ok) {
-            lkError.textContent = (x.j && x.j.error) || "Booking not found. Check your reference and email.";
-            return;
-          }
-          var b = x.j;
-          lkDetails.innerHTML = "";
-          var rows = [
-            ["Reference", b.reference],
-            ["Status", b.status.charAt(0).toUpperCase() + b.status.slice(1)],
-            ["Room", b.room],
-            ["Check-in", b.checkin],
-            ["Check-out", b.checkout],
-            ["Guests", b.adults + " adult" + (b.adults === 1 ? "" : "s") + (b.children ? ", " + b.children + " child" + (b.children === 1 ? "" : "ren") : "")],
-            ["Name", b.guest_name],
-            ["Mobile", b.phone],
-            ["Email", b.email],
-            ["Created", new Date(b.created_at).toLocaleDateString("en-PH", { weekday: "short", month: "short", day: "numeric", year: "numeric" })]
-          ];
-          if (b.notes) rows.push(["Requests", b.notes]);
-          rows.forEach(function (r) {
-            var wrap = document.createElement("div");
-            var dt = document.createElement("dt"); dt.textContent = r[0];
-            var dd = document.createElement("dd"); dd.textContent = r[1];
-            wrap.appendChild(dt); wrap.appendChild(dd); lkDetails.appendChild(wrap);
-          });
-          if (b.status === "pending") {
-            lkNote.textContent = "Your booking is pending. It will be confirmed once payment is received.";
-          } else if (b.status === "confirmed") {
-            lkNote.textContent = "Your booking is confirmed. We look forward to hosting you!";
-          } else if (b.status === "cancelled") {
-            lkNote.textContent = "This booking was cancelled. Contact us if you have questions.";
-          } else {
-            lkNote.textContent = "";
-          }
-          lkResult.hidden = false;
-          lkResult.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        })
-        .catch(function () {
-          lkError.textContent = "Could not reach the server. Please try again.";
-        });
+    if (!bookingApi.enabled) return Promise.reject(new Error("Booking API unavailable"));
+    return bookingApi.createBooking(Object.assign({ reference: req.ref }, bookingPayload())).then(function (data) {
+      if (!data.reference) throw new Error("Booking response was incomplete.");
+      return data;
     });
   }
-
-  /* ---------- Owner console direct link (in footer, nav) ---------- */
-  $$(".admin-link").forEach(function (link) {
-    if (lookupLimiter && "URL" in window && location.hostname === "localhost") {
-      link.href = "http://localhost:3000/admin";
-    } else if (lookupLimiter && "URL" in window && location.hostname === "top-aquamarine-boar-39.hostingersite.com") {
-      link.href = "https://top-aquamarine-boar-39.hostingersite.com/admin";
-    }
-  });
+  refreshAvailabilityUI();
+  loadAvailability();
 
   /* ---------- Clean URLs (no #hash) ----------
      On the live site: yourdomain.com/rooms, /book, /gallery ...
      (.htaccess serves index.html for these paths).
      Opened from disk (file://): links scroll without adding #. */
-  var SECTIONS = ["about", "rooms", "dining", "gallery", "book", "lookup", "location", "contact"];
+  var SECTIONS = ["about", "rooms", "dining", "gallery", "book", "location", "contact"];
   var isHttp = /^https?:$/.test(location.protocol);
 
   function scrollToSection(id, smooth) {

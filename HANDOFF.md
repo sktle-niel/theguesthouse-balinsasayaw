@@ -1,5 +1,9 @@
 # The Guesthouse — Session Handoff & Resume Flow
 
+> **Update 2026-12-07:** The admin dashboard and `/api/admin` routes have been removed from the local frontend and backend repositories. The older admin instructions below describe historical behavior. Pending bookings can now be confirmed only by the PayMongo paid webhook; there is no manual dashboard fallback.
+> The public booking status form and guest detail lookup API were also removed. Frontend booking save now completes before payment can start. Payment exceptions are recorded in the backend `payment_issues` table for reconciliation.
+> **Refactor:** Frontend JavaScript now uses native modules in `js/lib/` and `js/components/`; serve the folder over HTTP for local preview. Backend code is grouped under `src/db/`, `src/domain/`, and `src/services/`. Live availability has no sample fallback. See each repository's README for the current layout.
+
 Last updated: 2026-12-02.
 
 This file is the entry point when resuming work. It records the current live

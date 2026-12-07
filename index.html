@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300..700&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="assets/img/rooftop-sunset.jpg">
-  <link rel="stylesheet" href="css/style.css?v=20261202.7">
+  <link rel="stylesheet" href="css/style.css?v=20261207.6">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -49,12 +49,10 @@
         <ul>
           <li><a href="#rooms">Rooms</a></li>
           <li class="nav-book"><a href="#book">Book a stay</a></li>
-          <li><a href="#lookup">Check status</a></li>
           <li><a href="#dining">Dining</a></li>
           <li><a href="#gallery">Gallery</a></li>
           <li><a href="#location">Location</a></li>
           <li><a href="#contact">Contact</a></li>
-          <li><a class="admin-nav" href="https://top-aquamarine-boar-39.hostingersite.com/admin" target="_blank" rel="noopener">Owner console</a></li>
         </ul>
       </nav>
 
@@ -261,7 +259,7 @@
                 </div>
                 <div class="field"><label for="f-email">Email <span class="opt">(optional)</span></label><input type="email" id="f-email" name="email" autocomplete="email"></div>
                 <div class="field"><label for="f-arrival">Estimated arrival time <span class="opt">(optional)</span></label><input type="time" id="f-arrival" name="arrival"></div>
-                <div class="field"><label for="f-notes">Requests <span class="opt">(optional)</span></label><textarea id="f-notes" name="notes" rows="3" placeholder="Airport pickup question, extra towels, late arrival…"></textarea></div>
+                <div class="field"><label for="f-notes">Requests <span class="opt">(optional)</span></label><textarea id="f-notes" name="notes" rows="3" maxlength="950" placeholder="Airport pickup question, extra towels, late arrival…"></textarea></div>
                 <p class="form-error" id="form-error" role="alert" tabindex="-1"></p>
                 <div class="wiz-nav">
                   <button class="btn btn-line" type="button" data-back="1">Back</button>
@@ -394,32 +392,6 @@
       </div>
     </section>
 
-    <!-- BOOKING LOOKUP -->
-    <section class="lookup" id="lookup" aria-labelledby="lookup-title">
-      <div class="container">
-        <h2 id="lookup-title">Check your booking status</h2>
-        <p>Enter your reference code and the email you used to see the current status.</p>
-        <form class="lookup-form" id="lookup-form" novalidate aria-label="Booking lookup">
-          <label class="field">
-            <span>Reference code</span>
-            <input type="text" name="reference" id="lk-ref" placeholder="TGB-261202-ABCD" required pattern="TGB-\d{6}-[A-Z0-9]{4}" autocomplete="off">
-            <span class="field-hint">Format: TGB-YYMMDD-XXXX</span>
-          </label>
-          <label class="field">
-            <span>Email</span>
-            <input type="email" name="email" id="lk-email" placeholder="you@example.com" required autocomplete="email">
-          </label>
-          <button class="btn btn-ink" type="submit">Check status</button>
-          <p class="lookup-error" id="lk-error" role="alert" aria-live="polite"></p>
-        </form>
-        <div class="lookup-result" id="lk-result" hidden aria-live="polite">
-          <h3>Booking details</h3>
-          <dl class="lookup-details" id="lk-details"></dl>
-          <p class="lookup-note" id="lk-note"></p>
-        </div>
-      </div>
-    </section>
-
     <!-- CONTACT -->
     <section class="contact" id="contact" aria-labelledby="contact-title">
       <div class="container">
@@ -456,7 +428,6 @@
       <p>PEO Road, Bancao-Bancao, Puerto Princesa City, Palawan 5300</p>
       <p>© <span id="year">2026</span> The Guesthouse by Balinsasayaw</p>
       <a class="to-top" href="#top">Back to top</a>
-      <a class="admin-link" href="https://top-aquamarine-boar-39.hostingersite.com/admin" target="_blank" rel="noopener">Owner console</a>
     </div>
   </footer>
 
@@ -494,6 +465,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/main.js?v=20261202.7" defer></script>
+  <script type="module" src="js/main.js?v=20261207.6"></script>
 </body>
 </html>
