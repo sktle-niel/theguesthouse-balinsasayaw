@@ -53,7 +53,7 @@ session can pick up without re-discovering everything. For the full history see
   /api/paymongo/status/:id`); no redirect. PayPal opens `PAYPAL_LINK` if set.
 - The sheet **reopens at the same step after a page refresh** (state saved in
   `sessionStorage` key `tgb-sheet-state`; cleared when the sheet is closed).
-- Other UI this session: font is **Hanken Grotesk**; a floating **Book now**
+- Other UI this session: current fonts are **Cormorant Garamond** for headings and **DM Sans** for body text; a floating **Book now**
   button appears when the hero scrolls away (desktop/tablet); removed the room
   availability badges, the hero "N of 3 rooms free tonight" pill, the static QR,
   and the "Send a text" contact pill.
