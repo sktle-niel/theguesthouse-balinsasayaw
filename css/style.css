@@ -136,7 +136,6 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
 .nav { grid-area: nav; border-top: 1px solid rgba(255, 255, 255, .5); }
 .site-header.is-solid .nav { border-color: var(--line); }
 .nav ul { display: flex; justify-content: center; gap: clamp(12px, 3vw, 34px); list-style: none; margin: 0; padding: 0; }
-.nav-book { display: none; }
 .nav a, .site-header.is-solid .nav a {
   display: inline-flex; align-items: center; height: 40px;
   background: none; border: 0; border-bottom: 2px solid transparent;
@@ -674,7 +673,6 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
 /* ---------- Contact ---------- */
 .contact { padding: calc(var(--section) / 2) 0 var(--section); text-align: center; }
 .contact p { margin: 14px auto 0; color: var(--muted); max-width: 44ch; }
-.contact-book { margin-top: 28px; min-height: 52px; padding: 0 28px; }
 .contact-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 32px; }
 .contact-pill {
   display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 22px;
@@ -690,17 +688,6 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
 .site-footer { border-top: 1px solid var(--line); padding: 32px 0 40px; font-size: .88rem; color: var(--muted); }
 .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; }
 .brand-footer { color: var(--ink); }
-
-/* ---------- Mobile book bar ---------- */
-.mobile-book {
-  display: none;
-  position: fixed; left: 16px; right: 16px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 40;
-  min-height: 52px; align-items: center; justify-content: center;
-  border-radius: 999px; background: var(--ink); color: #fff; font-weight: 500; text-decoration: none;
-  box-shadow: 0 14px 30px -12px rgba(15, 34, 51, .6);
-  transform: translateY(160%); transition: transform .45s var(--ease);
-}
-.mobile-book.is-on { transform: none; }
 
 .book-fab {
   position: fixed; z-index: 40;
@@ -781,13 +768,10 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
   .nav ul { flex-direction: column; gap: 2px; }
   .nav a, .site-header.is-solid .nav a { display: flex; height: 48px; font-size: .86rem; background: none; border: 0; padding: 0 16px; }
   .nav a:hover { background: var(--sky-mist); }
-  .nav-book { display: block; margin-top: 6px; }
-  .nav .nav-book a, .site-header.is-solid .nav .nav-book a { background: var(--ink); color: #fff; justify-content: center; }
 
   .about-grid { grid-template-columns: 1fr; gap: 24px; }
   .dining-grid, .booking-grid, .loc-grid { grid-template-columns: 1fr; }
   .booking-intro { position: static; }
-  .mobile-book { display: flex; }
   .book-fab { display: none; }
 }
 
@@ -835,7 +819,6 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
   .avail-item .btn { min-height: 36px; padding: 0 12px; font-size: .8rem; }
   .ai-days { gap: 2px; }
   .ai-days span { width: 24px; height: 24px; font-size: .72rem; border-radius: 6px; }
-  .site-footer { padding-bottom: 96px; }
 }
 
 @media (max-width: 560px) {

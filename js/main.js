@@ -1,12 +1,12 @@
-﻿import { toISO, fromISO, addDays, nightsBetween, pretty } from "./lib/dates.js?v=20261207.10";
-import { createBookingApi } from "./lib/bookingApi.js?v=20261207.10";
-import { isFree as roomIsFree, isNightBooked as nightIsBooked, nextFree as nextFreeRange } from "./lib/availability.js?v=20261207.10";
-import { initGallery } from "./components/gallery.js?v=20261207.10";
-import { initFormControls } from "./components/formControls.js?v=20261207.10";
-import { initPayment } from "./components/payment.js?v=20261207.10";
-import { initQuickBooking } from "./components/quickBooking.js?v=20261207.10";
-import { renderPropertyCards } from "./components/propertyCards.js?v=20261207.10";
-import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyById } from "./lib/catalog.js?v=20261207.10";
+﻿import { toISO, fromISO, addDays, nightsBetween, pretty } from "./lib/dates.js?v=20261207.11";
+import { createBookingApi } from "./lib/bookingApi.js?v=20261207.11";
+import { isFree as roomIsFree, isNightBooked as nightIsBooked, nextFree as nextFreeRange } from "./lib/availability.js?v=20261207.11";
+import { initGallery } from "./components/gallery.js?v=20261207.11";
+import { initFormControls } from "./components/formControls.js?v=20261207.11";
+import { initPayment } from "./components/payment.js?v=20261207.11";
+import { initQuickBooking } from "./components/quickBooking.js?v=20261207.11";
+import { renderPropertyCards } from "./components/propertyCards.js?v=20261207.11";
+import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyById } from "./lib/catalog.js?v=20261207.11";
 
 /* Balinsasayaw Stays booking page. Booking and payment state live in the API. */
 (function () {
@@ -71,16 +71,10 @@ import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyByI
 
   /* ---------- Header ---------- */
   var header = $(".site-header");
-  var mobileBook = $(".mobile-book");
   var bookSection = $("#book");
   function onScroll() {
     var y = window.scrollY;
     header.classList.toggle("is-solid", y > 40 || nav.classList.contains("is-open"));
-    if (mobileBook && bookSection) {
-      var r = bookSection.getBoundingClientRect();
-      var inBooking = r.top < window.innerHeight && r.bottom > 0;
-      mobileBook.classList.toggle("is-on", y > window.innerHeight * 0.55 && !inBooking);
-    }
   }
 
   var nav = $("#site-nav");
@@ -558,7 +552,7 @@ import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyByI
     } catch (e) { /* Storage may be unavailable in private browsing. */ }
   }
 
-  // The inline booking section is hidden, so every "Book a stay" link opens the sheet.
+  // Booking links open the sheet because the inline booking section is hidden.
   $$('a[href="#book"]').forEach(function (a) {
     a.addEventListener("click", function (e) { e.preventDefault(); openBookSheet(); });
   });
