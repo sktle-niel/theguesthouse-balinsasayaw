@@ -1,5 +1,5 @@
-﻿import { addDays } from "./dates.js?v=20261207.7";
-import { roomById, bookingBlocksRoom } from "./catalog.js?v=20261207.7";
+﻿import { addDays } from "./dates.js?v=20261207.8";
+import { roomById, bookingBlocksRoom } from "./catalog.js?v=20261207.8";
 
 // Check-in is occupied and check-out is free: [checkin, checkout).
 export function isFree(bookings, room, checkin, checkout) {

@@ -11,8 +11,7 @@ export function initGallery() {
     { src: "assets/img/twin-room-2.jpg", cap: "Twin Room, side view" },
     { src: "assets/img/rooftop-bar.jpg", cap: "Rooftop bar and lounge" },
     { src: "assets/img/courtyard.jpg", cap: "Garden courtyard" },
-    { src: "assets/img/courtyard-2.jpg", cap: "Courtyard seating" },
-    { src: "assets/img/hero-balinsasayaw.jpg", cap: "Balinsasayaw huts, a short walk away" }
+    { src: "assets/img/courtyard-2.jpg", cap: "Courtyard seating" }
   ];
   var ROOM_SETS = { twin: [1, 4, 5], double: [2], queen: [3] };
 

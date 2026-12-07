@@ -1,10 +1,10 @@
-﻿import { toISO, fromISO, addDays, nightsBetween, pretty } from "./lib/dates.js?v=20261207.7";
-import { createBookingApi } from "./lib/bookingApi.js?v=20261207.7";
-import { isFree as roomIsFree, isNightBooked as nightIsBooked, nextFree as nextFreeRange } from "./lib/availability.js?v=20261207.7";
-import { initGallery } from "./components/gallery.js?v=20261207.7";
-import { initFormControls } from "./components/formControls.js?v=20261207.7";
-import { initPayment } from "./components/payment.js?v=20261207.7";
-import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyById } from "./lib/catalog.js?v=20261207.7";
+﻿import { toISO, fromISO, addDays, nightsBetween, pretty } from "./lib/dates.js?v=20261207.8";
+import { createBookingApi } from "./lib/bookingApi.js?v=20261207.8";
+import { isFree as roomIsFree, isNightBooked as nightIsBooked, nextFree as nextFreeRange } from "./lib/availability.js?v=20261207.8";
+import { initGallery } from "./components/gallery.js?v=20261207.8";
+import { initFormControls } from "./components/formControls.js?v=20261207.8";
+import { initPayment } from "./components/payment.js?v=20261207.8";
+import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyById } from "./lib/catalog.js?v=20261207.8";
 
 /* Balinsasayaw Stays booking page. Booking and payment state live in the API. */
 (function () {
