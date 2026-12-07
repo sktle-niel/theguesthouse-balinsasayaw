@@ -28,7 +28,7 @@ Client message supplied 2026-12-07. Currency interpreted as Philippine pesos.
 
 Breakfast was stated with the Guesthouse rates. Kerusso breakfast inclusion needs client confirmation, so the site makes no claim about it. Room capacities follow the room names and client labels; confirm actual occupancy rules before production. Exact physical unit counts were not supplied; the backend currently treats each room type as one bookable unit. This deliberately avoids overselling but may hide additional rooms. Old Guesthouse bookings cannot be mapped reliably to the new room categories and conservatively block new Guesthouse categories for overlapping dates.
 
-Kerusso photos in `assets/img/kerusso/` came from `C:/Users/user/Downloads/imgk` and match the client's screenshots. Guesthouse Deluxe Triple and Quadruple room photos have not been supplied; those cards show property photos and say room photo to follow. Do not label property photos as exact room photos.
+Kerusso photos in `assets/img/kerusso/` came from `C:/Users/user/Downloads/imgk` and match the client's screenshots. Content photos fit entirely inside fixed frames without upscaling; gallery and Guesthouse room cards use the largest supplied files. The Kerusso building original is only 549×1191 pixels, so more detail requires a higher-resolution source from the client. The header, footer, and favicon use the client's Black Swallow logo from `C:/Users/user/Downloads/Black Swallow Silhouette.png`. Guesthouse Deluxe Triple and Quadruple room photos have not been supplied; those cards show property photos and say room photo to follow. Do not label property photos as exact room photos.
 
 ## Booking and payment
 

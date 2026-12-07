@@ -99,9 +99,6 @@ export function initGallery() {
     items.forEach(function (it, i) {
       var r = it.getBoundingClientRect();
       var c = (r.left + r.width / 2 - vw / 2) / vw; // distance from centre, about -1..1
-      var img = it.firstElementChild;
-      img.style.setProperty("--px", (c * -6).toFixed(2) + "%");
-      img.style.setProperty("--sc", (1 + Math.min(Math.abs(c), 1) * 0.06).toFixed(3));
       if (Math.abs(c) < bestD) { bestD = Math.abs(c); best = i; }
     });
     gpNow.textContent = (best < 9 ? "0" : "") + (best + 1);

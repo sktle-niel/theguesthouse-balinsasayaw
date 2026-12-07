@@ -1,12 +1,12 @@
-﻿import { toISO, fromISO, addDays, nightsBetween, pretty } from "./lib/dates.js?v=20261207.11";
-import { createBookingApi } from "./lib/bookingApi.js?v=20261207.11";
-import { isFree as roomIsFree, isNightBooked as nightIsBooked, nextFree as nextFreeRange } from "./lib/availability.js?v=20261207.11";
-import { initGallery } from "./components/gallery.js?v=20261207.11";
-import { initFormControls } from "./components/formControls.js?v=20261207.11";
-import { initPayment } from "./components/payment.js?v=20261207.11";
-import { initQuickBooking } from "./components/quickBooking.js?v=20261207.11";
-import { renderPropertyCards } from "./components/propertyCards.js?v=20261207.11";
-import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyById } from "./lib/catalog.js?v=20261207.11";
+﻿import { toISO, fromISO, addDays, nightsBetween, pretty } from "./lib/dates.js?v=20261207.13";
+import { createBookingApi } from "./lib/bookingApi.js?v=20261207.13";
+import { isFree as roomIsFree, isNightBooked as nightIsBooked, nextFree as nextFreeRange } from "./lib/availability.js?v=20261207.13";
+import { initGallery } from "./components/gallery.js?v=20261207.13";
+import { initFormControls } from "./components/formControls.js?v=20261207.13";
+import { initPayment } from "./components/payment.js?v=20261207.13";
+import { initQuickBooking } from "./components/quickBooking.js?v=20261207.13";
+import { renderPropertyCards } from "./components/propertyCards.js?v=20261207.13";
+import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyById } from "./lib/catalog.js?v=20261207.13";
 
 /* Balinsasayaw Stays booking page. Booking and payment state live in the API. */
 (function () {

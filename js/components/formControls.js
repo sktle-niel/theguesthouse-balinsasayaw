@@ -1,4 +1,4 @@
-﻿import { toISO, fromISO, addDays } from "../lib/dates.js?v=20261207.11";
+﻿import { toISO, fromISO, addDays } from "../lib/dates.js?v=20261207.13";
 
 export function initFormControls(today, todayISO) {
   var $ = function (selector) { return document.querySelector(selector); };
@@ -23,8 +23,9 @@ export function initFormControls(today, todayISO) {
     }
     function place() {
       if (!open) return;
-      var r = open.select.getBoundingClientRect(), p = open.panel;
-      p.style.minWidth = r.width + "px";
+      var anchor = open.select.closest(".qb-property") || open.select;
+      var r = anchor.getBoundingClientRect(), p = open.panel;
+      p.style.width = r.width + "px";
       p.style.left = Math.max(8, Math.min(r.left, window.innerWidth - p.offsetWidth - 8)) + "px";
       var below = window.innerHeight - r.bottom;
       p.style.top = (below < p.offsetHeight + 12 && r.top > p.offsetHeight + 12
@@ -57,7 +58,7 @@ export function initFormControls(today, todayISO) {
     function openFor(sel) {
       close(false);
       var panel = document.createElement("ul");
-      panel.className = "cs-panel";
+      panel.className = "cs-panel" + (sel.id === "qb-property" ? " cs-panel-quickbook" : "");
       panel.setAttribute("aria-hidden", "true");
       panel.addEventListener("mousedown", function (e) { e.preventDefault(); }); // keep focus on select
       var opts = [], selIdx = 0;
@@ -100,7 +101,7 @@ export function initFormControls(today, todayISO) {
         setTimeout(function () { if (open && open.select === sel && document.activeElement !== sel) close(false); }, 0);
       });
     }
-    ["#qb-guests", "#f-room"].forEach(function (s) { var el = $(s); if (el) enhance(el); });
+    ["#qb-property", "#f-room"].forEach(function (s) { var el = $(s); if (el) enhance(el); });
     if (fine.addEventListener) fine.addEventListener("change", function () { if (!fine.matches) close(false); });
   })();
 

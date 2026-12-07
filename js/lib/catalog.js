@@ -4,10 +4,10 @@ export const PROPERTIES = [
 ];
 
 export const ROOMS = [
-  { id: "guesthouse-standard", property: "guesthouse", name: "Standard Room", capacity: 2, nightlyRate: 1500, image: "assets/img/twin-room-sm.jpg", description: "A simple, comfortable room for two." },
-  { id: "guesthouse-deluxe-double", property: "guesthouse", name: "Deluxe Double", capacity: 2, nightlyRate: 2000, image: "assets/img/double-room-sm.jpg", description: "A double bed and space to settle in." },
-  { id: "guesthouse-deluxe-triple", property: "guesthouse", name: "Deluxe Triple", capacity: 3, nightlyRate: 2300, image: "assets/img/courtyard-sm.jpg", imageAlt: "The Guesthouse courtyard; exact room photo to follow", description: "For up to three guests. Room photo to follow." },
-  { id: "guesthouse-deluxe-quadruple", property: "guesthouse", name: "Deluxe Quadruple", capacity: 4, nightlyRate: 2500, image: "assets/img/rooftop-sunset-sm.jpg", imageAlt: "The Guesthouse rooftop; exact room photo to follow", description: "For up to four guests. Room photo to follow." },
+  { id: "guesthouse-standard", property: "guesthouse", name: "Standard Room", capacity: 2, nightlyRate: 1500, image: "assets/img/twin-room.jpg", description: "A simple, comfortable room for two." },
+  { id: "guesthouse-deluxe-double", property: "guesthouse", name: "Deluxe Double", capacity: 2, nightlyRate: 2000, image: "assets/img/double-room.jpg", description: "A double bed and space to settle in." },
+  { id: "guesthouse-deluxe-triple", property: "guesthouse", name: "Deluxe Triple", capacity: 3, nightlyRate: 2300, image: "assets/img/courtyard.jpg", imageAlt: "The Guesthouse courtyard; exact room photo to follow", description: "For up to three guests. Room photo to follow." },
+  { id: "guesthouse-deluxe-quadruple", property: "guesthouse", name: "Deluxe Quadruple", capacity: 4, nightlyRate: 2500, image: "assets/img/rooftop-sunset.jpg", imageAlt: "The Guesthouse rooftop; exact room photo to follow", description: "For up to four guests. Room photo to follow." },
   { id: "kerusso-deluxe-double", property: "kerusso", name: "Deluxe Double", capacity: 2, nightlyRate: 2300, image: "assets/img/kerusso/deluxe-double.jpg", description: "A light-filled double room with rattan accents." },
   { id: "kerusso-attic", property: "kerusso", name: "Attic Room", capacity: 2, nightlyRate: 2200, image: "assets/img/kerusso/attic.jpg", description: "A cozy room beneath the pitched roof." },
   { id: "kerusso-cottage", property: "kerusso", name: "Cottage by the Mangrove", capacity: 2, nightlyRate: 2300, image: "assets/img/kerusso/cottage.jpg", description: "A private cottage by the mangrove garden." },

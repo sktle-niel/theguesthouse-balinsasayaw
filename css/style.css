@@ -124,8 +124,9 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
 .header-contact a { text-decoration: none; }
 .header-contact a:hover, .nav a:hover { text-decoration: underline; }
 .brand { grid-area: brand; display: inline-flex; align-items: center; gap: 10px; text-decoration: none; padding: 14px 0; }
-.brand-mark { width: 30px; height: 30px; }
-.brand-mark path { stroke-width: 1.8; }
+.brand-mark { display: block; width: 44px; height: 37px; object-fit: contain; }
+.site-header .brand-mark { filter: brightness(0) invert(1); }
+.site-header.is-solid .brand-mark { filter: none; }
 .brand-text { display: grid; line-height: 1.06; }
 .brand-text strong { font-weight: 600; font-size: 1.12rem; letter-spacing: -.02em; }
 .brand-text small { font-size: .7rem; letter-spacing: .07em; opacity: .88; }
@@ -279,14 +280,14 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
 .intro-arrow { display: inline-block; margin-top: 22px; color: var(--ink); font-size: 2rem; text-decoration: none; line-height: 1; }
 .property-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(28px, 4vw, 58px); }
 .property-card { min-width: 0; }
-.property-card > img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.property-card > img { width: 100%; aspect-ratio: 4 / 3; object-fit: scale-down; background: var(--ice-soft); }
 .property-card-body { display: flex; flex-direction: column; align-items: flex-start; padding: 20px 2px 0; }
 .property-card h3 { font-size: clamp(1.85rem, 2.6vw, 2.5rem); letter-spacing: .01em; text-transform: uppercase; }
 .property-address { color: var(--muted); font-size: .9rem; margin-top: 7px; }
 .property-summary { max-width: 45ch; margin-top: 20px; color: var(--ink-2); line-height: 1.65; }
 .kerusso-scenes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: clamp(55px, 7vw, 90px); }
 .kerusso-scenes figure { margin: 0; overflow: hidden; background: var(--ice-soft); }
-.kerusso-scenes img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+.kerusso-scenes img { width: 100%; aspect-ratio: 16 / 10; object-fit: scale-down; background: var(--ice-soft); }
 .kerusso-scenes figcaption { padding: 10px 14px; color: var(--muted); font-size: .85rem; }
 .second-location { margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--line); }
 .second-location h3 { font-size: 1.7rem; margin-bottom: 10px; }
@@ -294,7 +295,7 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
 .room-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .stay-room-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .stay-room { border: 1px solid var(--line); overflow: hidden; background: #fff; box-shadow: var(--shadow); }
-.stay-room > img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.stay-room > img { width: 100%; aspect-ratio: 4 / 3; object-fit: scale-down; background: var(--ice-soft); }
 .stay-room-info { padding: 20px; display: flex; flex-direction: column; align-items: flex-start; min-height: 240px; }
 .stay-room-info h3 { font-size: 1.7rem; line-height: 1.1; }
 .stay-room-info > p { color: var(--muted); margin-top: 8px; line-height: 1.4; }
@@ -313,9 +314,10 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
   width: 100%;
   max-width: 500px;
   justify-self: center;
+  background: var(--ink);
   box-shadow: 0 30px 60px -36px rgba(61, 61, 61, .45);
 }
-.dining-photo img { width: 100%; height: 100%; object-fit: cover; }
+.dining-photo img { width: 100%; height: 100%; object-fit: scale-down; }
 .dining-photo::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(to top, rgba(24, 24, 24, .6), rgba(24, 24, 24, 0) 42%);
@@ -348,11 +350,10 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
 .g-item {
   flex: none; position: relative; scroll-snap-align: center;
   height: clamp(240px, 50vh, 460px); aspect-ratio: 1 / 1;
-  padding: 0; border: 0; overflow: hidden; background: var(--accent-soft);
+  padding: 0; border: 0; overflow: hidden; background: var(--ink);
 }
 .g-item img {
-  position: absolute; top: 0; left: -8%; width: 116%; max-width: none; height: 100%; object-fit: cover;
-  transform: translate3d(var(--px, 0px), 0, 0) scale(var(--sc, 1));
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: scale-down;
   transition: filter .5s var(--ease);
 }
 .g-item::after {
@@ -451,6 +452,9 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
 }
 .cs-opt.is-disabled { color: var(--muted); cursor: not-allowed; opacity: .55; }
 .cs-opt.is-disabled.is-active { background: none; }
+.cs-panel-quickbook { padding: 4px; }
+.cs-panel-quickbook .cs-opt { border-radius: 0; padding: 12px 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-panel-quickbook .cs-opt.is-active { background: var(--accent-soft); }
 @media (prefers-reduced-motion: reduce) { .cs-panel { animation: none; } }
 
 /* Custom date picker (desktop pointer only; enhances native date inputs) */
@@ -623,7 +627,7 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
 }
 .avail-item.is-picked { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
 .avail-item.is-booked { background: #fbf4f3; }
-.avail-item img { grid-area: img; width: 56px; height: 56px; object-fit: cover; }
+.avail-item img { grid-area: img; width: 56px; height: 56px; object-fit: scale-down; background: var(--ice-soft); }
 .avail-item.is-booked img { filter: grayscale(.7); opacity: .75; }
 .ai-main { grid-area: main; min-width: 0; display: grid; gap: 4px; }
 .avail-item .btn { grid-area: btn; }
@@ -771,6 +775,8 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
   .nav ul { flex-direction: column; gap: 2px; }
   .nav a, .site-header.is-solid .nav a { display: flex; height: 48px; font-size: .86rem; background: none; border: 0; padding: 0 16px; }
   .nav a:hover { background: var(--ice-soft); }
+  .quickbook { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .qb-calendar { left: auto; right: 0; width: min(700px, calc(100vw - 48px)); }
 
   .about-grid { grid-template-columns: 1fr; gap: 24px; }
   .dining-grid, .booking-grid, .loc-grid { grid-template-columns: 1fr; }
@@ -808,7 +814,7 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
   .qb-field { min-height: 54px; padding: 6px 12px; }
   .qb-submit { min-height: 52px; }
   .qb-error { left: 8px; right: 8px; }
-  .qb-calendar { left: 0; width: 100%; padding: 12px; }
+  .qb-calendar { left: 0; right: auto; width: 100%; padding: 12px; }
   .qb-months { grid-template-columns: 1fr; }
   .qb-month:nth-child(2) { display: none; }
   .qb-guest-panel { width: min(290px, 100%); }
@@ -879,7 +885,7 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
 
 @media (max-width: 360px) {
   .brand-text strong { font-size: .92rem; }
-  .brand-mark { width: 24px; height: 24px; }
+  .brand-mark { width: 34px; height: 29px; }
   .quickbook { padding: 6px; }
   .qb-field { padding: 6px 10px; }
   .ai-days span { width: 22px; height: 22px; }

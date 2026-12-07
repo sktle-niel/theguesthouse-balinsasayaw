@@ -23,7 +23,7 @@ The frontend is static HTML, CSS, and native JavaScript modules. Booking data an
 | `js/lib/catalog.js` | Property details, room copy, photos, and initial rates; the API owns the payable quote |
 | `js/lib/bookingApi.js` | JSON API calls and HTTP errors |
 | `js/components/` | Reusable property cards, quick booking controls, gallery, form controls, payment panel |
-| `assets/` | Photos and favicon |
+| `assets/` | Client photos and Black Swallow logo |
 | `.htaccess` | HTTPS, clean URLs, compression, cache rules |
 | `AGENTS.md` | Engineering rules for future changes |
 
