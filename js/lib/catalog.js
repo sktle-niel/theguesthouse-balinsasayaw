@@ -1,0 +1,25 @@
+export const PROPERTIES = [
+  { id: "guesthouse", name: "The Guesthouse by Balinsasayaw", shortName: "The Guesthouse", address: "PEO Road, Bancao-Bancao, Puerto Princesa City", email: "theguesthouse.balinsasayaw2026@gmail.com", image: "assets/img/rooftop-sunset.jpg", breakfastIncluded: true },
+  { id: "kerusso", name: "Kerusso Haven by Balinsasayaw", shortName: "Kerusso Haven", address: "Balinsasayaw Seaside, Bancao-Bancao, Puerto Princesa City", email: "kerussohaven@gmail.com", image: "assets/img/kerusso/building.jpg", breakfastIncluded: null }
+];
+
+export const ROOMS = [
+  { id: "guesthouse-standard", property: "guesthouse", name: "Standard Room", capacity: 2, nightlyRate: 1500, image: "assets/img/twin-room-sm.jpg", description: "A simple, comfortable room for two." },
+  { id: "guesthouse-deluxe-double", property: "guesthouse", name: "Deluxe Double", capacity: 2, nightlyRate: 2000, image: "assets/img/double-room-sm.jpg", description: "A double bed and space to settle in." },
+  { id: "guesthouse-deluxe-triple", property: "guesthouse", name: "Deluxe Triple", capacity: 3, nightlyRate: 2300, image: "assets/img/courtyard-sm.jpg", imageAlt: "The Guesthouse courtyard; exact room photo to follow", description: "For up to three guests. Room photo to follow." },
+  { id: "guesthouse-deluxe-quadruple", property: "guesthouse", name: "Deluxe Quadruple", capacity: 4, nightlyRate: 2500, image: "assets/img/rooftop-sunset-sm.jpg", imageAlt: "The Guesthouse rooftop; exact room photo to follow", description: "For up to four guests. Room photo to follow." },
+  { id: "kerusso-deluxe-double", property: "kerusso", name: "Deluxe Double", capacity: 2, nightlyRate: 2300, image: "assets/img/kerusso/deluxe-double.jpg", description: "A light-filled double room with rattan accents." },
+  { id: "kerusso-attic", property: "kerusso", name: "Attic Room", capacity: 2, nightlyRate: 2200, image: "assets/img/kerusso/attic.jpg", description: "A cozy room beneath the pitched roof." },
+  { id: "kerusso-cottage", property: "kerusso", name: "Cottage by the Mangrove", capacity: 2, nightlyRate: 2300, image: "assets/img/kerusso/cottage.jpg", description: "A private cottage by the mangrove garden." },
+  { id: "kerusso-family", property: "kerusso", name: "Family Room", capacity: 4, nightlyRate: 2600, image: "assets/img/kerusso/family-twin.jpg", description: "A stay for up to four guests." }
+];
+
+export const LEGACY_GUESTHOUSE_ROOMS = ["Twin Room", "Double Room", "Queen Room"];
+export const peso = (amount) => "₱" + Number(amount).toLocaleString("en-PH");
+export const roomById = (id) => ROOMS.find((room) => room.id === id);
+export const propertyById = (id) => PROPERTIES.find((property) => property.id === id);
+
+export function bookingBlocksRoom(booking, room) {
+  return booking.room === room.id ||
+    (room.property === "guesthouse" && LEGACY_GUESTHOUSE_ROOMS.includes(booking.room));
+}

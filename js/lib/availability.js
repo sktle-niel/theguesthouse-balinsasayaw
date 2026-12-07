@@ -1,9 +1,12 @@
-import { addDays } from "./dates.js?v=20261207.6";
+﻿import { addDays } from "./dates.js?v=20261207.7";
+import { roomById, bookingBlocksRoom } from "./catalog.js?v=20261207.7";
 
 // Check-in is occupied and check-out is free: [checkin, checkout).
 export function isFree(bookings, room, checkin, checkout) {
+  const listing = roomById(room);
   return !bookings.some((booking) =>
-    booking.room === room && checkin < booking.to && booking.from < checkout
+    (listing ? bookingBlocksRoom(booking, listing) : booking.room === room) &&
+    checkin < booking.to && booking.from < checkout
   );
 }
 

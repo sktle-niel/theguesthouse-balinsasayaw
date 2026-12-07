@@ -19,3 +19,13 @@ test("checkout day is free and overlapping nights are booked", () => {
   assert.equal(isFree(bookings, "Queen Room", checkin, checkout), true);
   assert.equal(nightsBetween(checkin, checkout), 2);
 });
+
+test("property rooms stay separate and legacy Guesthouse bookings remain blocking", () => {
+  const checkin = fromISO("2026-12-10"), checkout = addDays(checkin, 2);
+  const legacy = [{ room: "Twin Room", from: checkin, to: checkout }];
+  assert.equal(isFree(legacy, "guesthouse-standard", checkin, checkout), false);
+  assert.equal(isFree(legacy, "kerusso-attic", checkin, checkout), true);
+  const modern = [{ room: "kerusso-attic", from: checkin, to: checkout }];
+  assert.equal(isFree(modern, "kerusso-attic", checkin, checkout), false);
+  assert.equal(isFree(modern, "kerusso-cottage", checkin, checkout), true);
+});

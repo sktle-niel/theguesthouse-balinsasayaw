@@ -13,6 +13,7 @@ export function createBookingApi(origin) {
   const base = origin.replace(/\/$/, "");
   return {
     enabled: Boolean(base),
+    catalog() { return requestJson(base + "/api/catalog"); },
     availability() { return requestJson(base + "/api/availability"); },
     createBooking(payload) {
       return requestJson(base + "/api/bookings", {

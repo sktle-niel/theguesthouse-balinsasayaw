@@ -1,4 +1,4 @@
-/* The Guesthouse by Balinsasayaw */
+/* Balinsasayaw Stays */
 
 :root {
   --sky: #6aabe4;
@@ -211,8 +211,8 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
 
 .quickbook {
   margin-top: clamp(28px, 5vh, 48px);
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 6px;
-  width: min(820px, 100%);
+  display: grid; grid-template-columns: 1.3fr repeat(3, minmax(0, 1fr)) auto; gap: 6px;
+  width: min(1050px, 100%);
   padding: 8px;
   background: rgba(255, 255, 255, .92);
   -webkit-backdrop-filter: blur(16px) saturate(1.3);
@@ -300,8 +300,31 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
 .section-head.split { display: flex; align-items: end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
 
 /* ---------- Rooms ---------- */
+.stays { padding: var(--section) 0; }
+.property-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.property-card { overflow: hidden; border: 1px solid var(--line); border-radius: 28px; background: #fff; box-shadow: var(--shadow); }
+.property-card > img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.property-card > div { padding: clamp(20px, 3vw, 32px); }
+.property-card h3 { font-size: clamp(1.4rem, 2.6vw, 2rem); margin: 8px 0; }
+.property-card p:not(.tag) { color: var(--muted); margin-bottom: 22px; }
+.property-card .btn { display: inline-flex; }
+.kerusso-scenes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
+.kerusso-scenes figure { margin: 0; overflow: hidden; border-radius: 18px; background: var(--sky-mist); }
+.kerusso-scenes img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+.kerusso-scenes figcaption { padding: 10px 14px; color: var(--muted); font-size: .85rem; }
+.second-location { margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--line); }
+.second-location h3 { font-size: 1.25rem; margin-bottom: 10px; }
+.second-location .link-arrow { display: inline-flex; margin-top: 14px; }
 .rooms { padding: 0 0 var(--section); }
 .room-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.stay-room-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.stay-room { border: 1px solid var(--line); border-radius: 24px; overflow: hidden; background: #fff; box-shadow: var(--shadow); }
+.stay-room > img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.stay-room-info { padding: 20px; display: flex; flex-direction: column; align-items: flex-start; min-height: 240px; }
+.stay-room-info h3 { font-size: 1.35rem; line-height: 1.2; }
+.stay-room-info > p { color: var(--muted); margin-top: 8px; line-height: 1.4; }
+.stay-room-info .stay-room-facts { font-size: .8rem; }
+.stay-room-info .stay-room-rate { color: var(--ink); font-size: 1.12rem; font-weight: 700; margin-top: auto; margin-bottom: 14px; }
 .room {
   position: relative; aspect-ratio: 3 / 4; overflow: hidden;
   border-radius: 26px; background: var(--sky-soft); isolation: isolate;
@@ -803,6 +826,7 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
 @media (max-width: 1100px) {
   .today { display: none; }
   .room-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stay-room-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .amenities { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 32px; }
 }
 
@@ -861,9 +885,11 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
   .quickbook {
     grid-template-columns: 1fr 1fr; border-radius: 26px; padding: 8px; gap: 4px;
   }
+  .property-grid { grid-template-columns: 1fr; }
+  .kerusso-scenes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .qb-field { border-radius: 18px; padding: 8px 14px; }
   .qb-field + .qb-field { box-shadow: none; }
-  .qb-field:nth-child(3) { grid-column: 1 / -1; }
+  .qb-field:first-child, .qb-field:nth-child(4) { grid-column: 1 / -1; }
   .qb-submit { grid-column: 1 / -1; min-height: 52px; }
   .qb-error { left: 50%; transform: translateX(-50%); white-space: nowrap; }
   .hero-frame { min-height: 100svh; }

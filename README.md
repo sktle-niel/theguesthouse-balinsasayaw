@@ -1,11 +1,11 @@
-# The Guesthouse by Balinsasayaw
+# Balinsasayaw Stays
 
-Static guest-facing site for a guesthouse in Puerto Princesa, Palawan. The live site is https://rhythmic-gold-leopard-75.hostingersite.com/. Product facts and copy constraints are in [PRODUCT.md](PRODUCT.md).
+Static booking site for The Guesthouse and Kerusso Haven by Balinsasayaw in Puerto Princesa, Palawan. The live site is https://rhythmic-gold-leopard-75.hostingersite.com/. Product facts, rates, assumptions, and release checks are in [PRODUCT.md](PRODUCT.md). The two-property work is local until deployed.
 
 ## How booking works
 
-1. A guest chooses dates and a room. Availability comes from the backend; the site does not invent free rooms when the API is unavailable.
-2. The four-step booking sheet validates details, saves a pending booking, and receives its reference before enabling payment.
+1. A guest chooses a property and dates, then compares that property's room types and nightly rates. Availability comes from the backend; the site does not invent free rooms when the API is unavailable.
+2. The four-step booking sheet validates room capacity and details, saves a pending booking, and receives its reference and server price quote before enabling payment.
 3. The guest can generate an in-page PayMongo QR Ph code. The backend webhook confirms a paid booking if the room is still free. Payment issues are kept for owner reconciliation.
 4. Guests can contact the guesthouse with their reference. The public status form and admin dashboard were removed.
 
@@ -20,6 +20,7 @@ The frontend is static HTML, CSS, and native JavaScript modules. Booking data an
 | `js/main.js` | Page wiring and booking state transitions |
 | `js/lib/dates.js` | Date parsing and formatting |
 | `js/lib/availability.js` | Room interval checks |
+| `js/lib/catalog.js` | Property details, room copy, photos, and initial rates; the API owns the payable quote |
 | `js/lib/bookingApi.js` | JSON API calls and HTTP errors |
 | `js/components/` | Gallery, form controls, payment panel |
 | `assets/` | Photos and favicon |
@@ -36,7 +37,7 @@ python -m http.server 8080
 
 Open `http://localhost:8080/`. The production API only allows the live frontend origin, so booking requests from this local preview are blocked by CORS. Configure a development origin on the backend to test the complete flow locally.
 
-Run the date and availability checks with `node --test tests/bookingDates.test.mjs`.
+Run the date, property, and availability checks with `node --test tests/bookingDates.test.mjs`.
 
 ## Deployment
 
@@ -46,6 +47,5 @@ Hostinger caches CSS and JS. When changing JavaScript, bump the `?v=` query in t
 
 ## Contact
 
-- Phone: 0999 884 6076
-- Email: theguesthouse.balinsasayaw2026@gmail.com
-- Address: PEO Road, Bancao-Bancao, Puerto Princesa City, Palawan 5300
+- The Guesthouse: 0999 884 6076; theguesthouse.balinsasayaw2026@gmail.com; PEO Road, Bancao-Bancao, Puerto Princesa City, Palawan 5300.
+- Kerusso Haven: kerussohaven@gmail.com; Balinsasayaw Seaside, Bancao-Bancao, Puerto Princesa City, Palawan.
