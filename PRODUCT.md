@@ -1,63 +1,45 @@
-# Product
+﻿# Balinsasayaw Stays — product facts
 
-<!-- impeccable:product-schema 1 -->
+## Properties
 
-## Platform
+The site books two distinct properties in Puerto Princesa:
 
-web
+| Property | Address | Contact |
+| --- | --- | --- |
+| The Guesthouse by Balinsasayaw | PEO Road, Bancao-Bancao, Puerto Princesa City, Palawan 5300 | 0999 884 6076; theguesthouse.balinsasayaw2026@gmail.com |
+| Kerusso Haven by Balinsasayaw | Balinsasayaw Seaside, Bancao-Bancao, Puerto Princesa City, Palawan | kerussohaven@gmail.com |
 
-## Stack
+The Guesthouse is a city guesthouse. Its HAPAG restaurant, rooftop, and garden courtyard are on site; the Balinsasayaw nipa huts are a separate nearby restaurant. Do not present The Guesthouse as a waterfront property. Kerusso Haven has separate rooms and a mangrove cottage. Do not use one property's photos to imply they depict the other.
 
-Static HTML and CSS (plus small vanilla JavaScript for the booking form and gallery), no build step, no database, no backend. Deployed by uploading files to Hostinger shared hosting (`public_html`).
+## Room catalog and published nightly rates
 
-## Users
+Client message supplied 2026-12-07. Currency interpreted as Philippine pesos.
 
-Travellers to Puerto Princesa, Palawan, mostly on a phone, looking for a clean, affordable, air-conditioned room in the city before or after island tours. They want to see the rooms, know where it is, and reserve dates quickly.
+| Property | Room | Max guests | Nightly rate |
+| --- | --- | ---: | ---: |
+| Guesthouse | Standard Room | 2 | ₱1,500 |
+| Guesthouse | Deluxe Double | 2 | ₱2,000 |
+| Guesthouse | Deluxe Triple | 3 | ₱2,300 |
+| Guesthouse | Deluxe Quadruple | 4 | ₱2,500 |
+| Kerusso Haven | Deluxe Double | 2 | ₱2,300 |
+| Kerusso Haven | Attic Room | 2 | ₱2,200 |
+| Kerusso Haven | Cottage by the Mangrove | 2 | ₱2,300 |
+| Kerusso Haven | Family Room | 4 | ₱2,600 |
 
-## Product Purpose
+Breakfast was stated with the Guesthouse rates. Kerusso breakfast inclusion needs client confirmation, so the site makes no claim about it. Room capacities follow the room names and client labels; confirm actual occupancy rules before production. Exact physical unit counts were not supplied; the backend currently treats each room type as one bookable unit. This deliberately avoids overselling but may hide additional rooms. Old Guesthouse bookings cannot be mapped reliably to the new room categories and conservatively block new Guesthouse categories for overlapping dates.
 
-Marketing and reservation site for The Guesthouse by Balinsasayaw. Success: a visitor sees the real rooms, trusts the place, and sends a booking request (dates, guests, room type, contact) to the guesthouse by email or SMS.
+Kerusso photos in `assets/img/kerusso/` came from `C:/Users/user/Downloads/imgk` and match the client's screenshots. Content photos fit entirely inside fixed frames without upscaling; gallery and Guesthouse room cards use the largest supplied files. The Kerusso building original is only 549×1191 pixels, so more detail requires a higher-resolution source from the client. The header, footer, and favicon use the client's Black Swallow logo from `C:/Users/user/Downloads/Black Swallow Silhouette.png`. Guesthouse Deluxe Triple and Quadruple room photos have not been supplied; those cards show property photos and say room photo to follow. Do not label property photos as exact room photos.
 
-## Positioning
+## Booking and payment
 
-A small guesthouse in a residential part of Bancao-Bancao, connected to Balinsasayaw. The guesthouse itself is NOT on the water: its own HAPAG restaurant (ground floor, by the lobby), a rooftop and a garden courtyard are on site, and the Balinsasayaw over-the-water nipa-hut restaurant is about 1.5 km away (a short walk). Rooms are simple, clean and homey: white linens, hardwood furniture, local art. Room windows are permanently closed, so do not promise a view.
+Guests choose a property, check-in/out, guests, and room; the API is authoritative for availability, eligibility, room capacity, and price quote. The frontend sends a stable booking reference and waits for a successful pending booking write before payment. The review displays the server quote. A fixed server-configured PayMongo deposit is collected via QR Ph. A signed paid webhook confirms the booking only if the room is still free. A paid conflict is recorded for staff reconciliation; a successful payment poll alone does not prove booking confirmation.
 
-## Operating Context
+The site has no public guest lookup form or admin dashboard. PayPal is disabled until the owner supplies a link. The PayMongo account and webhook subscription must be verified before accepting live payments.
 
-- Address: PEO Road, Bancao-Bancao, Puerto Princesa City, Palawan 5300.
-- Phone / SMS: 09998846076 (international: +63 999 884 6076).
-- Email: theguesthouse.balinsasayaw2026@gmail.com.
-- No server. Booking requests are composed in the browser and handed to the guest's email app (mailto) or SMS app (sms:), prefilled. The guesthouse confirms manually.
+## UX and design
 
-## Capabilities and Constraints
+The booking entry follows the multi-property pattern of Two Seasons Resorts: choose the property, dates, and guests on the home page, then open a dedicated room page. That page switches hotels, shows all room types for the selected hotel, and labels each room available, booked, unsuitable for the guest count, or unverified when the API fails. An available room opens a dedicated checkout with a stay summary, guest details, deposit payment, and confirmation. The room selection is transferred through per-tab session storage. Guest details stay out of URLs and browser storage. Availability is informational until the backend confirms the booking. The visual direction uses a photo hero, transparent navigation, a compact booking bar, and editorial property cards with client-provided photos. The client-selected palette is volcanic slag `#3D3D3D`, alpine ice `#EBECEE`, lichen green `#C4E326`, and summit stone `#8A8C8F`; display headings use Cormorant Garamond and body text uses DM Sans. There are no promo fields or offers. The guest picker supports one room per booking because the backend creates one room booking at a time. Keep the mobile flow fast, accessible, and truthful. Never invent ratings, testimonials, amenities, or cancellation policies.
 
-- Room types offered: Twin rooms (two single beds), Double and Queen rooms. No single room (removed per owner). Official room names are not confirmed.
-- No prices on the site (owner decision). Rates are given on inquiry.
-- Amenities visible in photos: air-conditioning, fresh linens and towels, bottled water, mini fridge and kettle in some rooms, wardrobe, bedside lamps. Do not claim Wi-Fi, parking, pool, breakfast or check-in times. These are unconfirmed.
-- Booking form must work with no backend: validate inputs, compute nights, show a summary, then open email or SMS.
+## Release checks
 
-## Brand Commitments
-
-- Name: "The Guesthouse by Balinsasayaw".
-- Visual reference pinned by the owner: the "Horizon Bay Resort" landing-page concept (airy sky-blue hero fading to white, clean sans display, pill navigation, rounded arch-shaped room cards, circular amenity icons, centered section headings).
-- Hero image: the on-site rooftop dining deck at dusk (the guesthouse itself, not the water).
-
-## Evidence on Hand
-
-- Hero: `assets/img/rooftop-sunset.jpg` (on-site rooftop dining deck at dusk).
-- Rooftop and courtyard photos (real, owner-supplied Dec 2026): two rooftop shots (sunset deck, boho bar/lounge), two garden-courtyard atrium shots.
-- Room photos (real): twin room with lamps and art, queen room with dresser, double room with teal curtains, two twin rooms with patterned pillows.
-- Balinsasayaw nipa huts over the water kept only as a nearby sister-restaurant photo (`hero-balinsasayaw.jpg`), not as the guesthouse itself.
-- Excluded by owner: a photo with a staff member in frame, and a light-wood room photo that may not be the property.
-- No testimonials, ratings, awards, or prices exist. Never fabricate them.
-
-## Product Principles
-
-1. Show the real rooms honestly; no photo or claim that sets a wrong expectation.
-2. Booking in under a minute on a phone.
-3. Contact details always one tap away.
-4. Light pages: fast on mobile data in Palawan.
-
-## Accessibility & Inclusion
-
-Mobile-first. Readable contrast over photos, labelled form fields, keyboard-usable gallery and form.
+Before a production push, verify actual room inventory, Kerusso breakfast, Guesthouse room-photo mapping, PayMongo deposit policy, and the paid webhook subscription. Push the backend before the frontend because `main` auto-deploys both Hostinger projects.

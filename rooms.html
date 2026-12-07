@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rooms and Availability · Balinsasayaw Stays</title>
+  <meta name="description" content="Compare rooms and check availability at The Guesthouse and Kerusso Haven by Balinsasayaw in Puerto Princesa.">
+  <meta name="theme-color" content="#3d3d3d">
+  <link rel="icon" href="assets/black-swallow.png?v=20261207.1" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=20261207.20">
+  <script type="module" src="js/rooms.js?v=20261207.20"></script>
+</head>
+<body>
+  <a class="skip" href="#room-results">Skip to rooms</a>
+  <header class="results-header">
+    <div class="container results-header-inner">
+      <a class="brand" href="./" aria-label="Balinsasayaw Stays, home">
+        <img class="brand-mark" src="assets/black-swallow.png" width="44" height="37" alt="">
+        <span class="brand-text"><strong>Balinsasayaw Stays</strong><small>Puerto Princesa · Palawan</small></span>
+      </a>
+      <a class="results-home" href="./">Back to home</a>
+    </div>
+  </header>
+
+  <main class="results-main">
+    <div class="container">
+      <div class="results-intro">
+        <p class="results-kicker">Stay with Balinsasayaw</p>
+        <h1>Find your room</h1>
+        <p>Choose a hotel and dates to see the availability of every room type.</p>
+      </div>
+
+      <form class="results-search" id="results-search" novalidate aria-label="Search room availability">
+        <label class="results-field results-property"><span>Hotel</span>
+          <select id="results-property" name="property">
+            <option value="guesthouse">The Guesthouse</option>
+            <option value="kerusso">Kerusso Haven</option>
+          </select>
+        </label>
+        <div class="results-date-range">
+          <div class="results-date-fields">
+            <label class="results-field"><span>Check-in</span><input id="results-in" name="checkin" type="date" required></label>
+            <label class="results-field"><span>Check-out</span><input id="results-out" name="checkout" type="date" required></label>
+          </div>
+          <button class="results-field results-date-trigger" type="button" aria-expanded="false" aria-controls="results-calendar" hidden>
+            <span>Stay dates</span>
+            <strong id="results-date-label">Select your dates</strong>
+          </button>
+          <div class="qb-popover qb-calendar results-calendar" id="results-calendar" hidden></div>
+        </div>
+        <label class="results-field results-guest"><span>Adults</span><input id="results-adults" name="adults" type="number" min="1" max="4" value="2" required></label>
+        <label class="results-field results-guest"><span>Children</span><input id="results-children" name="children" type="number" min="0" max="3" value="0" required></label>
+        <button class="btn btn-ink results-submit" type="submit">Check rooms</button>
+      </form>
+      <p class="results-error" id="results-error" role="alert"></p>
+
+      <section id="room-results" aria-labelledby="results-title">
+        <div class="results-heading">
+          <div><p class="results-kicker" id="results-property-name">The Guesthouse</p><h2 id="results-title">Rooms &amp; availability</h2></div>
+          <p id="results-summary" role="status" aria-live="polite">Checking availability…</p>
+        </div>
+        <div class="room-list stay-room-list results-grid" id="results-list"></div>
+        <p class="results-note">Availability can change before a booking is confirmed. The final price is verified during booking.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="brand brand-footer">
+        <img class="brand-mark" src="assets/black-swallow.png" width="44" height="37" alt="">
+        <span class="brand-text"><strong>Balinsasayaw Stays</strong><small>Puerto Princesa · Palawan</small></span>
+      </div>
+      <p>The Guesthouse &amp; Kerusso Haven · Bancao-Bancao, Puerto Princesa City</p>
+    </div>
+  </footer>
+  <noscript><p class="container">Enable JavaScript to check live room availability.</p></noscript>
+</body>
+</html>

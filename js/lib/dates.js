@@ -1,5 +1,17 @@
+export const MAX_STAY_NIGHTS = 60;
+
+export function isStayLengthValid(checkin, checkout) {
+  if (!checkin || !checkout) return false;
+  const nights = nightsBetween(checkin, checkout);
+  return nights >= 1 && nights <= MAX_STAY_NIGHTS;
+}
+
 export function toISO(date) {
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+}
+
+export function todayInPalawanISO() {
+  return new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
 export function fromISO(value) {

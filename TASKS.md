@@ -1,4 +1,14 @@
-# The Guesthouse — Tasks & Roadmap
+# Balinsasayaw Stays — Tasks & Roadmap
+
+## Current two-property release work (2026-12-07)
+
+- [x] Add The Guesthouse and Kerusso Haven room catalogs, client rates, property selection, Kerusso photos, and server price quotes.
+- [x] Keep legacy Guesthouse bookings blocking until their room types are reconciled; isolate Kerusso availability and payment confirmation.
+- [ ] Confirm physical unit counts per room type, Kerusso breakfast inclusion, and Guesthouse Triple/Quadruple room photos with the owner.
+- [ ] Verify the PayMongo `payment.paid` webhook, deposit policy, and full MySQL/payment flow in the configured environment.
+- [ ] Release the backend before the frontend, then verify both live deployments.
+
+Older tasks below are historical and may refer to removed admin routes or the one-property catalog.
 
 > **Update 2026-12-07:** The admin dashboard, owner links, and `/api/admin` routes were removed from the local repositories. Older completed tasks below are historical. Paid webhook delivery is required to confirm pending bookings; manual dashboard confirmation is no longer available.
 > The public booking status lookup was removed for guest privacy. The booking flow now waits for a stored booking before payment, and paid room conflicts are recorded for reconciliation.

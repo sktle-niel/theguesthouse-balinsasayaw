@@ -1,0 +1,145 @@
+import { createBookingApi } from "./lib/bookingApi.js?v=20261207.14";
+import { API_BASE } from "./lib/siteConfig.js?v=20261207.19";
+import { PROPERTIES, ROOMS, propertyById, applyServerCatalog } from "./lib/catalog.js?v=20261207.14";
+import { addDays, fromISO, isStayLengthValid, MAX_STAY_NIGHTS, nightsBetween, pretty, toISO, todayInPalawanISO } from "./lib/dates.js?v=20261207.18";
+import { parseAvailabilityResponse } from "./lib/availability.js?v=20261207.18";
+import { readRoomSearch, saveRoomSearch } from "./lib/roomSearch.js?v=20261207.20";
+import { initCustomSelects } from "./components/customSelects.js?v=20261207.14";
+import { initDateRangePicker } from "./components/dateRangePicker.js?v=20261207.18";
+import { renderRoomResults } from "./components/roomResults.js?v=20261207.18";
+
+const api = createBookingApi(API_BASE);
+const form = document.querySelector("#results-search");
+const propertyInput = document.querySelector("#results-property");
+const checkinInput = document.querySelector("#results-in");
+const checkoutInput = document.querySelector("#results-out");
+const adultsInput = document.querySelector("#results-adults");
+const childrenInput = document.querySelector("#results-children");
+const list = document.querySelector("#results-list");
+const summary = document.querySelector("#results-summary");
+const error = document.querySelector("#results-error");
+const submit = form.querySelector(".results-submit");
+const today = fromISO(todayInPalawanISO());
+let booked = [];
+let state = "loading";
+let checkedAt = 0;
+let requestId = 0;
+
+const saved = readRoomSearch();
+const initial = saved && fromISO(saved.checkin) >= today ? saved : {
+  property: PROPERTIES[0].id, checkin: toISO(today), checkout: toISO(addDays(today, 1)), adults: 2, children: 0
+};
+propertyInput.value = initial.property;
+checkinInput.value = initial.checkin;
+checkoutInput.value = initial.checkout;
+adultsInput.value = String(initial.adults);
+childrenInput.value = String(initial.children);
+checkinInput.min = toISO(today);
+checkoutInput.min = toISO(addDays(fromISO(checkinInput.value), 1));
+
+function currentSearch() {
+  const start = fromISO(checkinInput.value), end = fromISO(checkoutInput.value);
+  const adults = Number(adultsInput.value), children = Number(childrenInput.value);
+  if (!propertyById(propertyInput.value)) throw new Error("Choose a hotel.");
+  if (!start || start < today) throw new Error("Choose a check-in date from today onward.");
+  if (!isStayLengthValid(start, end)) {
+    throw new Error("Choose a check-out date 1 to " + MAX_STAY_NIGHTS + " nights after check-in.");
+  }
+  if (!Number.isInteger(adults) || !Number.isInteger(children) || adults < 1 || children < 0 || adults + children > 4) {
+    throw new Error("Choose 1 to 4 guests, including at least one adult.");
+  }
+  return { property: propertyInput.value, checkin: checkinInput.value, checkout: checkoutInput.value, adults, children };
+}
+
+function render(search) {
+  const property = propertyById(search.property);
+  document.querySelector("#results-property-name").textContent = property.name;
+  const nights = nightsBetween(fromISO(search.checkin), fromISO(search.checkout));
+  const guests = search.adults + search.children;
+  const stay = pretty(fromISO(search.checkin)) + " to " + pretty(fromISO(search.checkout)) +
+    " · " + nights + " night" + (nights === 1 ? "" : "s") +
+    " · " + guests + " guest" + (guests === 1 ? "" : "s");
+  summary.textContent = (state === "loading" ? "Checking · " : state === "error" ? "Unverified · " : "") + stay;
+  renderRoomResults(list, property, ROOMS, search, booked, state,
+    (roomId) => bookRoom(roomId, search));
+}
+
+function bookRoom(roomId, checkedSearch) {
+  let search;
+  try { search = currentSearch(); } catch (issue) { error.textContent = issue.message; return; }
+  if (state !== "ready" || Object.keys(search).some((key) => search[key] !== checkedSearch[key])) {
+    error.textContent = "Your search changed. Check rooms again before booking.";
+    return;
+  }
+  if (!saveRoomSearch({ ...search, room: roomId })) {
+    error.textContent = "Your room selection could not be carried to booking. Please enable session storage and try again.";
+    return;
+  }
+  window.location.assign("booking.html");
+}
+
+async function checkRooms(forceRefresh = false) {
+  let search;
+  try { search = currentSearch(); } catch (issue) {
+    requestId++;
+    submit.disabled = false;
+    error.textContent = issue.message;
+    summary.textContent = "Choose valid dates and guests to check rooms.";
+    list.replaceChildren();
+    return;
+  }
+  error.textContent = "";
+  saveRoomSearch(search);
+  if (!forceRefresh && state === "ready" && Date.now() - checkedAt < 30_000) { render(search); return; }
+  const thisRequest = ++requestId;
+  state = "loading";
+  submit.disabled = true;
+  render(search);
+  try {
+    const response = await api.availability();
+    const ranges = parseAvailabilityResponse(response);
+    if (thisRequest !== requestId) return;
+    booked = ranges;
+    checkedAt = Date.now();
+    state = "ready";
+  } catch (issue) {
+    if (thisRequest !== requestId) return;
+    state = "error";
+    error.textContent = issue.status === 429
+      ? "Too many checks right now. Please wait a minute and try again."
+      : "We cannot verify availability right now. Please try again shortly.";
+  } finally {
+    if (thisRequest === requestId) { submit.disabled = false; render(search); }
+  }
+}
+
+checkinInput.addEventListener("change", () => {
+  const start = fromISO(checkinInput.value);
+  if (start) {
+    checkoutInput.min = toISO(addDays(start, 1));
+    if (!fromISO(checkoutInput.value) || fromISO(checkoutInput.value) <= start) checkoutInput.value = checkoutInput.min;
+  }
+  checkRooms();
+});
+checkoutInput.addEventListener("change", () => checkRooms());
+propertyInput.addEventListener("change", () => checkRooms());
+adultsInput.addEventListener("change", () => checkRooms());
+childrenInput.addEventListener("change", () => checkRooms());
+form.addEventListener("submit", (event) => { event.preventDefault(); checkRooms(true); });
+initCustomSelects(["#results-property"]);
+initDateRangePicker({
+  trigger: form.querySelector(".results-date-trigger"),
+  label: document.querySelector("#results-date-label"),
+  calendar: document.querySelector("#results-calendar"),
+  nativeFields: form.querySelector(".results-date-fields"),
+  today,
+  checkinInput,
+  checkoutInput,
+  onSelect: checkRooms
+});
+checkRooms();
+api.catalog().then((catalog) => {
+  if (applyServerCatalog(catalog)) {
+    try { render(currentSearch()); } catch (_issue) { /* Search form shows its validation error. */ }
+  }
+}).catch(() => { /* Published rates remain visible; the server supplies the final quote. */ });

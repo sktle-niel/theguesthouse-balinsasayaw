@@ -17,6 +17,8 @@ Apply these rules to every change in this repository. Read `PRODUCT.md` and the 
 - Do not assume the availability view reserves a room. Recheck on the server before a state change. Confirmed booking ranges use `[check-in, check-out)` so checkout day is free.
 - Use a stable request reference for retries. Avoid creating duplicate bookings or payment intents on repeated clicks.
 - Keep booking, payment, and status messages truthful. A successful payment poll alone is not proof that a booking was confirmed in the database.
+- Keep property, room ID, rate, capacity, and contact details aligned with the backend catalog. The server quote is authoritative before payment. Never use one hotel's photos or amenities to describe the other.
+- If exact physical room counts are unknown, use conservative availability and ask the owner before increasing bookable inventory.
 
 ## Maintainability and performance
 

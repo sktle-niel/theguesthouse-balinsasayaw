@@ -11,8 +11,7 @@ export function initGallery() {
     { src: "assets/img/twin-room-2.jpg", cap: "Twin Room, side view" },
     { src: "assets/img/rooftop-bar.jpg", cap: "Rooftop bar and lounge" },
     { src: "assets/img/courtyard.jpg", cap: "Garden courtyard" },
-    { src: "assets/img/courtyard-2.jpg", cap: "Courtyard seating" },
-    { src: "assets/img/hero-balinsasayaw.jpg", cap: "Balinsasayaw huts, a short walk away" }
+    { src: "assets/img/courtyard-2.jpg", cap: "Courtyard seating" }
   ];
   var ROOM_SETS = { twin: [1, 4, 5], double: [2], queen: [3] };
 
@@ -100,9 +99,6 @@ export function initGallery() {
     items.forEach(function (it, i) {
       var r = it.getBoundingClientRect();
       var c = (r.left + r.width / 2 - vw / 2) / vw; // distance from centre, about -1..1
-      var img = it.firstElementChild;
-      img.style.setProperty("--px", (c * -6).toFixed(2) + "%");
-      img.style.setProperty("--sc", (1 + Math.min(Math.abs(c), 1) * 0.06).toFixed(3));
       if (Math.abs(c) < bestD) { bestD = Math.abs(c); best = i; }
     });
     gpNow.textContent = (best < 9 ? "0" : "") + (best + 1);

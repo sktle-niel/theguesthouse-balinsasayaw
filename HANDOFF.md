@@ -1,4 +1,12 @@
-# The Guesthouse — Session Handoff & Resume Flow
+# Balinsasayaw Stays — Current handoff and historical notes
+
+## Current local work (2026-12-07)
+
+The `feat/two-property-booking` branches support The Guesthouse and Kerusso Haven on one site. The backend exposes `/api/catalog`, recognizes eight property-specific room IDs, returns a server price quote, enforces room capacity, and serializes paid confirmations by property. The frontend has a property selector, four room cards per property, the client-supplied Kerusso photos, and a property-aware booking sheet. Browser and local API smoke checks passed. This two-property work is **not deployed to `main`**; the live deployments still need release verification.
+
+Before pushing, confirm the actual number of physical units for each room type, whether Kerusso rates include breakfast, and the Guesthouse Triple/Quadruple photo mapping. The current algorithm permits one confirmed booking per new room type and overlapping date range. Existing Guesthouse bookings with old room names conservatively block new Guesthouse categories. See `PRODUCT.md` and both READMEs for the current contract. Push backend first, then frontend; `main` triggers Hostinger auto-deploy.
+
+The notes below are historical and may mention deleted admin routes, old room names, or the old one-property flow. Use the current README and source code for implementation details.
 
 > **Update 2026-12-07:** The admin dashboard and `/api/admin` routes have been removed from the local frontend and backend repositories. The older admin instructions below describe historical behavior. Pending bookings can now be confirmed only by the PayMongo paid webhook; there is no manual dashboard fallback.
 > The public booking status form and guest detail lookup API were also removed. Frontend booking save now completes before payment can start. Payment exceptions are recorded in the backend `payment_issues` table for reconciliation.
@@ -45,7 +53,7 @@ session can pick up without re-discovering everything. For the full history see
   /api/paymongo/status/:id`); no redirect. PayPal opens `PAYPAL_LINK` if set.
 - The sheet **reopens at the same step after a page refresh** (state saved in
   `sessionStorage` key `tgb-sheet-state`; cleared when the sheet is closed).
-- Other UI this session: font is **Hanken Grotesk**; a floating **Book now**
+- Other UI this session: current fonts are **Cormorant Garamond** for headings and **DM Sans** for body text; a floating **Book now**
   button appears when the hero scrolls away (desktop/tablet); removed the room
   availability badges, the hero "N of 3 rooms free tonight" pill, the static QR,
   and the "Send a text" contact pill.

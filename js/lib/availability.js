@@ -1,9 +1,23 @@
-import { addDays } from "./dates.js?v=20261207.6";
+﻿import { addDays, fromISO } from "./dates.js?v=20261207.18";
+import { roomById, bookingBlocksRoom, LEGACY_GUESTHOUSE_ROOMS } from "./catalog.js?v=20261207.14";
+
+export function parseAvailabilityResponse(data) {
+  if (!data || !Array.isArray(data.booked)) throw new Error("Invalid availability response");
+  return data.booked.map((booking) => {
+    const from = fromISO(booking.checkin), to = fromISO(booking.checkout);
+    if (!from || !to || to <= from || !(roomById(booking.room) || LEGACY_GUESTHOUSE_ROOMS.includes(booking.room))) {
+      throw new Error("Invalid availability range");
+    }
+    return { room: booking.room, from, to };
+  });
+}
 
 // Check-in is occupied and check-out is free: [checkin, checkout).
 export function isFree(bookings, room, checkin, checkout) {
+  const listing = roomById(room);
   return !bookings.some((booking) =>
-    booking.room === room && checkin < booking.to && booking.from < checkout
+    (listing ? bookingBlocksRoom(booking, listing) : booking.room === room) &&
+    checkin < booking.to && booking.from < checkout
   );
 }
 

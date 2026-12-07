@@ -11,8 +11,10 @@
   # /rooms/ -> /rooms
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule ^(.+)/$ /$1 [L,R=301]
-  # Section pages are served by the one-page site
-  RewriteRule ^(about|rooms|dining|gallery|book|location|contact)$ /index.html [L]
+  # Dedicated room search; the other section aliases stay on the home page.
+  RewriteRule ^(rooms|book)$ /rooms.html [L]
+  RewriteRule ^booking$ /booking.html [L]
+  RewriteRule ^(about|dining|gallery|location|contact)$ /index.html [L]
 </IfModule>
 
 # Hostinger (Apache/LiteSpeed): compression and caching for static files
