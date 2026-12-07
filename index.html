@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300..700&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="assets/img/rooftop-sunset.jpg">
-  <link rel="stylesheet" href="css/style.css?v=20261207.7">
+  <link rel="stylesheet" href="css/style.css?v=20261207.8">
   <script type="application/ld+json">
   [{
     "@context": "https://schema.org",
@@ -49,33 +49,33 @@
   </script>
 </head>
 <body>
-  <a class="skip" href="#book">Skip to booking</a>
+  <a class="skip" href="#quickbook">Skip to booking</a>
 
   <header class="site-header" id="top">
     <div class="header-inner">
+      <div class="header-contact" aria-label="Contact The Guesthouse">
+        <a href="tel:+639998846076" aria-label="Call The Guesthouse">Call</a>
+        <a href="mailto:theguesthouse.balinsasayaw2026@gmail.com" aria-label="Email The Guesthouse">Email</a>
+      </div>
       <a class="brand" href="#top" aria-label="Balinsasayaw Stays, home">
         <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 16 16 5l13 11" /><path d="M7 14v12h18V14" /><path d="M13 26v-6h6v6" /></svg>
         <span class="brand-text"><strong>Balinsasayaw Stays</strong><small>Puerto Princesa · Palawan</small></span>
       </a>
-
+      <div class="header-actions">
+        <a class="btn btn-ink btn-sm header-book" href="#book">Check availability</a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu"><span></span><span></span></button>
+      </div>
       <nav class="nav" id="site-nav" aria-label="Main">
         <ul>
-          <li><a href="#stays">Our stays</a></li><li><a href="#rooms">Rooms</a></li>
+          <li><a href="#stays" data-property="guesthouse">The Guesthouse</a></li>
+          <li><a href="#stays" data-property="kerusso">Kerusso Haven</a></li>
+          <li><a href="#rooms">Rooms</a></li>
           <li class="nav-book"><a href="#book">Book a stay</a></li>
           <li><a href="#dining">Dining</a></li>
           <li><a href="#gallery">Gallery</a></li>
-          <li><a href="#location">Location</a></li>
           <li><a href="#contact">Contact</a></li>
         </ul>
       </nav>
-
-      <div class="header-actions">
-        <time class="today" id="today" datetime=""></time>
-        <a class="btn btn-ink btn-sm header-book" href="#book">Book a stay</a>
-        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
-          <span></span><span></span>
-        </button>
-      </div>
     </div>
   </header>
 
@@ -85,62 +85,48 @@
       <div class="hero-frame">
         <img class="hero-img" src="assets/img/rooftop-sunset.jpg" width="1448" height="1086"
              alt="Rooftop dining deck at dusk with timber tables, a steel canopy and greenery beyond the railing">
-        <div class="hero-copy">
-          <h1 id="hero-title">Two ways to stay in Puerto Princesa</h1>
-          <p>Choose The Guesthouse in the city or Kerusso Haven at Balinsasayaw Seaside. Explore rooms and book directly.</p>
-        </div>
+        <h1 id="hero-title" class="visually-hidden">Balinsasayaw Stays in Puerto Princesa</h1>
 
         <form class="quickbook" id="quickbook" novalidate aria-label="Check dates">
-          <label class="qb-field"><span>Hotel</span><select id="qb-property" name="property"><option value="guesthouse">The Guesthouse</option><option value="kerusso">Kerusso Haven</option></select></label>
-          <label class="qb-field">
-            <span>Check-in</span>
-            <input type="date" name="checkin" id="qb-in" required>
-          </label>
-          <label class="qb-field">
-            <span>Check-out</span>
-            <input type="date" name="checkout" id="qb-out" required>
-          </label>
-          <label class="qb-field">
+          <label class="qb-field qb-property"><span>Choose your hotel</span><select id="qb-property" name="property"><option value="guesthouse">The Guesthouse</option><option value="kerusso">Kerusso Haven</option></select></label>
+          <div class="qb-field qb-dates">
+            <span>Travel dates</span>
+            <button id="qb-dates-trigger" class="qb-control" type="button" aria-expanded="false" aria-controls="qb-calendar">Select your dates</button>
+            <div class="qb-native-dates">
+              <label>Check-in <input type="date" name="checkin" id="qb-in" required></label>
+              <label>Check-out <input type="date" name="checkout" id="qb-out" required></label>
+            </div>
+            <div class="qb-calendar qb-popover" id="qb-calendar" hidden></div>
+          </div>
+          <div class="qb-field qb-guests">
             <span>Guests</span>
-            <select name="guests" id="qb-guests">
-              <option value="1">1 guest</option>
-              <option value="2" selected>2 guests</option>
-              <option value="3">3 guests</option>
-              <option value="4">4 guests</option>
-            </select>
-          </label>
+            <button id="qb-guests" class="qb-control" type="button" aria-expanded="false" aria-controls="qb-guest-panel">1 room · 2 adults</button>
+            <div class="qb-guest-panel qb-popover" id="qb-guest-panel" hidden>
+              <p>One room per booking</p>
+              <div class="qb-guest-row"><span>Adults</span><div><button type="button" data-guest="adults" data-delta="-1" aria-label="Remove adult">−</button><output id="qb-adults">2</output><button type="button" data-guest="adults" data-delta="1" aria-label="Add adult">+</button></div></div>
+              <div class="qb-guest-row"><span>Children</span><div><button type="button" data-guest="children" data-delta="-1" aria-label="Remove child">−</button><output id="qb-children">0</output><button type="button" data-guest="children" data-delta="1" aria-label="Add child">+</button></div></div>
+              <small>For groups over four, please contact the hotel.</small>
+            </div>
+          </div>
           <button class="btn btn-ink qb-submit" type="submit">
             Check availability
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" /></svg>
           </button>
           <p class="qb-error" id="qb-error" role="alert"></p>
         </form>
-
-        <a class="explore" href="#about">
-          <span>Explore</span>
-          <span class="explore-dot"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M5 11l5 5 5-5" /></svg></span>
-        </a>
       </div>
     </section>
 
     <!-- PROPERTIES AND ROOMS -->
     <section class="stays" id="stays" aria-labelledby="stays-title">
       <div class="container">
-        <div class="section-head">
-          <p class="tag">Two places to stay</p>
-          <h2 id="stays-title">Find your place in Puerto Princesa</h2>
-          <p>Choose a stay, check your dates, and book directly with Balinsasayaw.</p>
+        <div class="section-head stays-intro">
+          <p class="tag">Stay with Balinsasayaw</p>
+          <h2 id="stays-title">Two places. One warm welcome.</h2>
+          <p>Find the stay that fits your Palawan plans, then book directly with us.</p>
+          <a class="intro-arrow" href="#property-grid" aria-label="Explore our two hotels">↓</a>
         </div>
-        <div class="property-grid" id="property-grid">
-          <article class="property-card">
-            <img src="assets/img/rooftop-sunset.jpg" alt="The Guesthouse rooftop at dusk" loading="lazy">
-            <div><p class="tag">City stay</p><h3>The Guesthouse</h3><p>PEO Road, Bancao-Bancao</p><a class="btn btn-ink" href="#book" data-property="guesthouse">Explore rooms</a></div>
-          </article>
-          <article class="property-card">
-            <img src="assets/img/kerusso/building.jpg" alt="Kerusso Haven building" loading="lazy">
-            <div><p class="tag">Seaside setting</p><h3>Kerusso Haven</h3><p>Balinsasayaw Seaside, Bancao-Bancao</p><a class="btn btn-ink" href="#book" data-property="kerusso">Explore rooms</a></div>
-          </article>
-        </div>
+        <div class="property-grid" id="property-grid"></div>
         <div class="kerusso-scenes" aria-label="Kerusso Haven photos">
           <figure><img src="assets/img/kerusso/lobby.jpg" alt="Kerusso Haven open-air reception and seating" loading="lazy"><figcaption>Welcome area</figcaption></figure>
           <figure><img src="assets/img/kerusso/mangrove-walk.jpg" alt="Wooden walkway through the mangroves" loading="lazy"><figcaption>Mangrove walkway</figcaption></figure>
@@ -457,6 +443,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=20261207.8"></script>
+  <script type="module" src="js/main.js?v=20261207.9"></script>
 </body>
 </html>

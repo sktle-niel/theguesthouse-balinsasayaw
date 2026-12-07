@@ -1,4 +1,4 @@
-﻿import { toISO, fromISO, addDays } from "../lib/dates.js?v=20261207.8";
+﻿import { toISO, fromISO, addDays } from "../lib/dates.js?v=20261207.9";
 
 export function initFormControls(today, todayISO) {
   var $ = function (selector) { return document.querySelector(selector); };

@@ -1,10 +1,12 @@
-﻿import { toISO, fromISO, addDays, nightsBetween, pretty } from "./lib/dates.js?v=20261207.8";
-import { createBookingApi } from "./lib/bookingApi.js?v=20261207.8";
-import { isFree as roomIsFree, isNightBooked as nightIsBooked, nextFree as nextFreeRange } from "./lib/availability.js?v=20261207.8";
-import { initGallery } from "./components/gallery.js?v=20261207.8";
-import { initFormControls } from "./components/formControls.js?v=20261207.8";
-import { initPayment } from "./components/payment.js?v=20261207.8";
-import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyById } from "./lib/catalog.js?v=20261207.8";
+﻿import { toISO, fromISO, addDays, nightsBetween, pretty } from "./lib/dates.js?v=20261207.9";
+import { createBookingApi } from "./lib/bookingApi.js?v=20261207.9";
+import { isFree as roomIsFree, isNightBooked as nightIsBooked, nextFree as nextFreeRange } from "./lib/availability.js?v=20261207.9";
+import { initGallery } from "./components/gallery.js?v=20261207.9";
+import { initFormControls } from "./components/formControls.js?v=20261207.9";
+import { initPayment } from "./components/payment.js?v=20261207.9";
+import { initQuickBooking } from "./components/quickBooking.js?v=20261207.9";
+import { renderPropertyCards } from "./components/propertyCards.js?v=20261207.9";
+import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyById } from "./lib/catalog.js?v=20261207.9";
 
 /* Balinsasayaw Stays booking page. Booking and payment state live in the API. */
 (function () {
@@ -116,7 +118,7 @@ import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyByI
   }
 
   /* ---------- Reveal on scroll ---------- */
-  var revealTargets = $$(".statement, .amenities li, .room, .dining-photo, .dining-copy, .map, .contact-links");
+  var revealTargets = $$(".statement, .amenities li, .dining-photo, .dining-copy, .map, .contact-links");
   if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     var ro = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
@@ -154,6 +156,7 @@ import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyByI
 
   var availTitle = $("#avail-title"), availList = $("#avail-list");
   var roomList = $("#room-list");
+  renderPropertyCards($("#property-grid"), PROPERTIES);
   ROOMS.forEach(function (room) {
     var option = document.createElement("option"); option.value = room.id;
     option.textContent = room.name;
@@ -448,25 +451,28 @@ import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyByI
 
   /* ---------- Quick book (hero) ---------- */
   var qb = $("#quickbook"), qbIn = $("#qb-in"), qbOut = $("#qb-out"), qbErr = $("#qb-error");
-  qbIn.addEventListener("change", function () { syncOutMin(qbIn, qbOut); qbErr.textContent = ""; });
-  qbOut.addEventListener("change", function () { qbErr.textContent = ""; });
   // Carry any saved draft dates into the hero bar
   if (fIn.value) qbIn.value = fIn.value;
   if (fOut.value) qbOut.value = fOut.value;
+  var guestPicker = initQuickBooking({ today: today, checkinInput: qbIn, checkoutInput: qbOut,
+    adultsInput: fAdults, childrenInput: fKids });
+  qbIn.addEventListener("change", function () { syncOutMin(qbIn, qbOut); qbErr.textContent = ""; });
+  qbOut.addEventListener("change", function () { qbErr.textContent = ""; });
 
   qb.addEventListener("submit", function (e) {
     e.preventDefault();
     var a = fromISO(qbIn.value), b = fromISO(qbOut.value);
-    if (!a) { qbErr.textContent = "Choose a check-in date."; qbIn.focus(); return; }
-    if (a < today) { qbErr.textContent = "Check-in can't be in the past."; qbIn.focus(); return; }
-    if (!b || b <= a) { qbErr.textContent = "Check-out must be after check-in."; qbOut.focus(); return; }
+    if (!a) { qbErr.textContent = "Choose a check-in date."; guestPicker.showDates(); return; }
+    if (a < today) { qbErr.textContent = "Check-in can't be in the past."; guestPicker.showDates(); return; }
+    if (!b || b <= a) { qbErr.textContent = "Check-out must be after check-in."; guestPicker.showDates(); return; }
     qbErr.textContent = "";
     setProperty($("#qb-property").value);
     fIn.value = qbIn.value;
     fOut.min = toISO(addDays(a, 1));
     fOut.value = qbOut.value;
-    var g = parseInt($("#qb-guests").value, 10);
-    fAdults.value = String(g);
+    var guests = guestPicker.getGuests();
+    fAdults.value = String(guests.adults);
+    fKids.value = String(guests.children);
     updateNights(); saveDraft();
     openBookSheet();
     setTimeout(function () { (fRoom.value ? fName : fRoom).focus({ preventScroll: true }); }, 350);
@@ -500,7 +506,7 @@ import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyByI
 
   /* ---------- Booking modal (desktop) / bottom sheet (phone) ----------
      One dialog hosts the booking card: moved in on open, returned on close.
-     Opened by Check availability, the room buttons, and once per session. */
+     Opened by Check availability and the room buttons. */
   var bookSheet = $("#book-sheet");
   var sheetBody = $("#book-sheet-body");
   var bookingCard = $(".booking-card");
@@ -549,7 +555,7 @@ import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyByI
           wizShow(step);
         });
       }
-    } catch (e) { /* storage blocked: skip auto-open */ }
+    } catch (e) { /* Storage may be unavailable in private browsing. */ }
   }
 
   // The inline booking section is hidden, so every "Book a stay" link opens the sheet.

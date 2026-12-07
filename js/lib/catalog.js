@@ -1,6 +1,6 @@
 export const PROPERTIES = [
-  { id: "guesthouse", name: "The Guesthouse by Balinsasayaw", shortName: "The Guesthouse", address: "PEO Road, Bancao-Bancao, Puerto Princesa City", email: "theguesthouse.balinsasayaw2026@gmail.com", image: "assets/img/rooftop-sunset.jpg", breakfastIncluded: true },
-  { id: "kerusso", name: "Kerusso Haven by Balinsasayaw", shortName: "Kerusso Haven", address: "Balinsasayaw Seaside, Bancao-Bancao, Puerto Princesa City", email: "kerussohaven@gmail.com", image: "assets/img/kerusso/building.jpg", breakfastIncluded: null }
+  { id: "guesthouse", name: "The Guesthouse by Balinsasayaw", shortName: "The Guesthouse", address: "PEO Road, Bancao-Bancao, Puerto Princesa City", email: "theguesthouse.balinsasayaw2026@gmail.com", image: "assets/img/rooftop-sunset.jpg", imageAlt: "The Guesthouse rooftop dining deck at dusk", summary: "A relaxed city stay with HAPAG dining, a rooftop and a garden courtyard on site.", breakfastIncluded: true },
+  { id: "kerusso", name: "Kerusso Haven by Balinsasayaw", shortName: "Kerusso Haven", address: "Balinsasayaw Seaside, Bancao-Bancao, Puerto Princesa City", email: "kerussohaven@gmail.com", image: "assets/img/kerusso/building.jpg", imageAlt: "Kerusso Haven building surrounded by plants", summary: "A quieter setting near the mangroves, with rooms and a cottage by the garden.", breakfastIncluded: null }
 ];
 
 export const ROOMS = [
