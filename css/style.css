@@ -93,14 +93,6 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
 .round-btn:disabled { opacity: .35; cursor: default; }
 
 
-.link-arrow {
-  display: inline-flex; align-items: center; gap: .5em;
-  font-weight: 500; text-decoration: none; padding: 10px 4px 10px 18px;
-  border: 1px solid var(--line-strong); border-radius: 999px;
-}
-.link-arrow svg { width: 32px; height: 32px; padding: 7px; border-radius: 50%; background: var(--ink); color: #fff; transition: transform .3s var(--ease); }
-.link-arrow:hover svg { transform: translateX(3px); }
-
 /* ---------- Header and hero booking ---------- */
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -296,7 +288,6 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
 .kerusso-scenes figcaption { padding: 10px 14px; color: var(--muted); font-size: .85rem; }
 .second-location { margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--line); }
 .second-location h3 { font-size: 1.25rem; margin-bottom: 10px; }
-.second-location .link-arrow { display: inline-flex; margin-top: 14px; }
 .rooms { padding: 0 0 var(--section); }
 .room-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .stay-room-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -699,7 +690,6 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
 .site-footer { border-top: 1px solid var(--line); padding: 32px 0 40px; font-size: .88rem; color: var(--muted); }
 .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; }
 .brand-footer { color: var(--ink); }
-.to-top { font-weight: 500; color: var(--ink); }
 
 /* ---------- Mobile book bar ---------- */
 .mobile-book {
@@ -899,7 +889,6 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
   /* contact */
   .email-text { font-size: .78rem; overflow-wrap: normal; word-break: normal; }
   .contact-pill { min-height: 48px; }
-  .to-top { display: inline-block; padding: 10px 0; }
 }
 
 @media (max-width: 360px) {
