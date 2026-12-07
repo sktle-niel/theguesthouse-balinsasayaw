@@ -2,6 +2,10 @@ export function toISO(date) {
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
 }
 
+export function todayInPalawanISO() {
+  return new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
 export function fromISO(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return null;
   const [year, month, day] = value.split("-").map(Number);

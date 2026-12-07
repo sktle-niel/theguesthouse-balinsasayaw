@@ -1,12 +1,14 @@
-﻿import { toISO, fromISO, addDays, nightsBetween, pretty } from "./lib/dates.js?v=20261207.13";
-import { createBookingApi } from "./lib/bookingApi.js?v=20261207.13";
-import { isFree as roomIsFree, isNightBooked as nightIsBooked, nextFree as nextFreeRange } from "./lib/availability.js?v=20261207.13";
-import { initGallery } from "./components/gallery.js?v=20261207.13";
-import { initFormControls } from "./components/formControls.js?v=20261207.13";
-import { initPayment } from "./components/payment.js?v=20261207.13";
-import { initQuickBooking } from "./components/quickBooking.js?v=20261207.13";
-import { renderPropertyCards } from "./components/propertyCards.js?v=20261207.13";
-import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyById } from "./lib/catalog.js?v=20261207.13";
+﻿import { toISO, fromISO, addDays, nightsBetween, pretty, todayInPalawanISO } from "./lib/dates.js?v=20261207.14";
+import { createBookingApi } from "./lib/bookingApi.js?v=20261207.14";
+import { API_BASE } from "./lib/siteConfig.js?v=20261207.14";
+import { saveRoomSearch, takeSelectedRoom } from "./lib/roomSearch.js?v=20261207.14";
+import { isFree as roomIsFree, isNightBooked as nightIsBooked, nextFree as nextFreeRange, parseAvailabilityResponse } from "./lib/availability.js?v=20261207.14";
+import { initGallery } from "./components/gallery.js?v=20261207.14";
+import { initFormControls } from "./components/formControls.js?v=20261207.14";
+import { initPayment } from "./components/payment.js?v=20261207.14";
+import { initQuickBooking } from "./components/quickBooking.js?v=20261207.14";
+import { renderPropertyCards } from "./components/propertyCards.js?v=20261207.14";
+import { PROPERTIES, ROOMS, peso, roomById, propertyById, applyServerCatalog } from "./lib/catalog.js?v=20261207.14";
 
 /* Balinsasayaw Stays booking page. Booking and payment state live in the API. */
 (function () {
@@ -15,7 +17,6 @@ import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyByI
   var DRAFT_KEY = "tgb-booking-draft";
   var CONSENT_KEY = "tgb-consent";
   // Payment links (owner-supplied). GCash runs through PayMongo; never put a PayMongo secret key here.
-  var API_BASE = "https://top-aquamarine-boar-39.hostingersite.com";
   var PAYPAL_LINK = "";
   var bookingApi = createBookingApi(API_BASE);
 
@@ -24,7 +25,7 @@ import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyByI
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
   // The hotel and API use Palawan dates, regardless of the visitor's timezone.
-  var todayISO = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  var todayISO = todayInPalawanISO();
   var today = fromISO(todayISO);
 
   // The API is the only source of room availability and payable rates.
@@ -149,7 +150,6 @@ import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyByI
   }
 
   var availTitle = $("#avail-title"), availList = $("#avail-list");
-  var roomList = $("#room-list");
   renderPropertyCards($("#property-grid"), PROPERTIES);
   ROOMS.forEach(function (room) {
     var option = document.createElement("option"); option.value = room.id;
@@ -157,36 +157,11 @@ import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyByI
     fRoom.appendChild(option);
   });
 
-  function renderRooms() {
-    roomList.replaceChildren();
-    var property = propertyById(fProperty.value);
-    $("#rooms-property-label").textContent = property.shortName;
-    $("#rooms-description").textContent = "Rates are per night. " +
-      (property.breakfastIncluded === true ? "Breakfast included. " : "Ask the hotel about breakfast. ") +
-      "Room photos and layouts may vary; confirm details before payment.";
-    ROOMS.filter(function (room) { return room.property === fProperty.value; }).forEach(function (room) {
-      var card = document.createElement("article"); card.className = "stay-room";
-      var img = document.createElement("img"); img.src = room.image;
-      img.alt = room.imageAlt || room.name + " at " + property.shortName; img.loading = "lazy";
-      var info = document.createElement("div"); info.className = "stay-room-info";
-      var title = document.createElement("h3"); title.textContent = room.name;
-      var desc = document.createElement("p"); desc.textContent = room.description;
-      var facts = document.createElement("p"); facts.className = "stay-room-facts";
-      facts.textContent = "Up to " + room.capacity + " guests" + (property.breakfastIncluded ? " · Breakfast included" : "");
-      var rate = document.createElement("p"); rate.className = "stay-room-rate";
-      rate.textContent = peso(room.nightlyRate) + " / night";
-      var button = document.createElement("button"); button.type = "button"; button.className = "btn btn-ink";
-      button.dataset.room = room.id; button.textContent = "Check dates";
-      info.append(title, desc, facts, rate, button); card.append(img, info); roomList.appendChild(card);
-    });
-  }
-
   function setProperty(id) {
     if (!propertyById(id)) return;
     fProperty.value = id;
     $("#qb-property").value = id;
     if (!roomById(fRoom.value) || roomById(fRoom.value).property !== id) fRoom.value = "";
-    renderRooms();
     updateAvailability();
     saveDraft();
   }
@@ -306,8 +281,17 @@ import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyByI
     } catch (e) { /* ignore */ }
   }
   loadDraft();
+  var selectedRoom = takeSelectedRoom();
+  if (selectedRoom && fromISO(selectedRoom.checkin) >= today) {
+    fProperty.value = selectedRoom.property;
+    fRoom.value = selectedRoom.room;
+    fIn.value = selectedRoom.checkin;
+    fOut.value = selectedRoom.checkout;
+    fOut.min = toISO(addDays(fromISO(selectedRoom.checkin), 1));
+    fAdults.value = String(selectedRoom.adults);
+    fKids.value = String(selectedRoom.children);
+  } else { selectedRoom = null; }
   $("#qb-property").value = fProperty.value;
-  renderRooms();
   updateNights();
   form.addEventListener("input", saveDraft);
 
@@ -453,37 +437,26 @@ import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyByI
   qbIn.addEventListener("change", function () { syncOutMin(qbIn, qbOut); qbErr.textContent = ""; });
   qbOut.addEventListener("change", function () { qbErr.textContent = ""; });
 
+  function rememberHeroSearch() {
+    var a = fromISO(qbIn.value), b = fromISO(qbOut.value);
+    if (!a || a < today || !b || nightsBetween(a, b) < 1 || nightsBetween(a, b) > 60) return false;
+    var guests = guestPicker.getGuests();
+    return saveRoomSearch({ property: $("#qb-property").value, checkin: qbIn.value,
+      checkout: qbOut.value, adults: guests.adults, children: guests.children });
+  }
+
   qb.addEventListener("submit", function (e) {
     e.preventDefault();
     var a = fromISO(qbIn.value), b = fromISO(qbOut.value);
     if (!a) { qbErr.textContent = "Choose a check-in date."; guestPicker.showDates(); return; }
     if (a < today) { qbErr.textContent = "Check-in can't be in the past."; guestPicker.showDates(); return; }
-    if (!b || b <= a) { qbErr.textContent = "Check-out must be after check-in."; guestPicker.showDates(); return; }
+    if (!b || b <= a || nightsBetween(a, b) > 60) { qbErr.textContent = "Choose a check-out 1 to 60 nights after check-in."; guestPicker.showDates(); return; }
     qbErr.textContent = "";
-    setProperty($("#qb-property").value);
-    fIn.value = qbIn.value;
-    fOut.min = toISO(addDays(a, 1));
-    fOut.value = qbOut.value;
-    var guests = guestPicker.getGuests();
-    fAdults.value = String(guests.adults);
-    fKids.value = String(guests.children);
-    updateNights(); saveDraft();
-    openBookSheet();
-    setTimeout(function () { (fRoom.value ? fName : fRoom).focus({ preventScroll: true }); }, 350);
+    if (!rememberHeroSearch()) { qbErr.textContent = "Your dates could not be carried to the room page. Please enable session storage and try again."; return; }
+    window.location.assign("rooms.html");
   });
+  $(".header-book").addEventListener("click", rememberHeroSearch);
 
-  /* ---------- "Book this room" buttons ---------- */
-  roomList.addEventListener("click", function (e) {
-    var btn = e.target.closest("[data-room]");
-    if (!btn) return;
-    fRoom.value = btn.getAttribute("data-room");
-    setError(fRoom, "");
-    updateAvailability();
-    saveDraft();
-    openBookSheet();
-    setTimeout(function () { (fIn.value ? fName : fIn).focus({ preventScroll: true }); }, 350);
-    if (fRoom.value) toast(roomById(fRoom.value).name + " selected");
-  });
   $$("[data-property]").forEach(function (link) {
     link.addEventListener("click", function () { setProperty(link.dataset.property); });
   });
@@ -527,6 +500,7 @@ import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyByI
     if (bookSheet.open && typeof bookSheet.close === "function") bookSheet.close(); else bookSheet.removeAttribute("open");
   }
   if (bookSheet) {
+    if (selectedRoom) clearSheetState();
     bookSheet.addEventListener("close", function () {
       if (cardHome && bookingCard && bookingCard.parentNode !== cardHome) cardHome.appendChild(bookingCard);
       document.body.style.overflow = "";
@@ -550,6 +524,10 @@ import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyByI
         });
       }
     } catch (e) { /* Storage may be unavailable in private browsing. */ }
+    if (selectedRoom) window.addEventListener("load", function () {
+      openBookSheet();
+      setTimeout(function () { fName.focus({ preventScroll: true }); }, 100);
+    });
   }
 
   // Booking links open the sheet because the inline booking section is hidden.
@@ -557,11 +535,11 @@ import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyByI
     a.addEventListener("click", function (e) { e.preventDefault(); openBookSheet(); });
   });
 
-  // Floating "Book now" button: show once the hero's Check availability button scrolls out of view.
+  // Floating entry to the same room search after the hero scrolls away.
   var bookFab = $(".book-fab");
   var qbBtn = $(".qb-submit");
   if (bookFab) {
-    bookFab.addEventListener("click", function () { openBookSheet(); });
+    bookFab.addEventListener("click", function () { rememberHeroSearch(); window.location.assign("rooms.html"); });
     if (qbBtn && "IntersectionObserver" in window) {
       var fabIo = new IntersectionObserver(function (entries) {
         entries.forEach(function (en) { bookFab.classList.toggle("is-shown", !en.isIntersecting); });
@@ -676,13 +654,7 @@ import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyByI
     }
     bookingApi.availability()
       .then(function (d) {
-        if (!d || !Array.isArray(d.booked)) throw new Error("Invalid availability response");
-        var ranges = d.booked.map(function (b) {
-          var f = fromISO(b.checkin), t = fromISO(b.checkout);
-          if (!f || !t || t <= f || !(roomById(b.room) || LEGACY_GUESTHOUSE_ROOMS.includes(b.room)))
-            throw new Error("Invalid availability range");
-          return { room: b.room, from: f, to: t };
-        });
+        var ranges = parseAvailabilityResponse(d);
         BOOKED.length = 0;
         ranges.forEach(function (range) { BOOKED.push(range); });
         availabilityReady = true;
@@ -717,31 +689,16 @@ import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyByI
   }
   refreshAvailabilityUI();
   bookingApi.catalog().then(function (catalog) {
-    if (!catalog || !Array.isArray(catalog.rooms)) return;
-    PROPERTIES.forEach(function (property) {
-      var serverProperty = catalog.properties && catalog.properties[property.id];
-      if (serverProperty && (serverProperty.breakfastIncluded === true || serverProperty.breakfastIncluded === false || serverProperty.breakfastIncluded === null))
-        property.breakfastIncluded = serverProperty.breakfastIncluded;
-    });
-    catalog.rooms.forEach(function (serverRoom) {
-      var localRoom = roomById(serverRoom.id);
-      if (localRoom && localRoom.property === serverRoom.property &&
-          Number.isSafeInteger(serverRoom.nightlyRate) && serverRoom.nightlyRate > 0 &&
-          Number.isSafeInteger(serverRoom.capacity) && serverRoom.capacity > 0) {
-        localRoom.nightlyRate = serverRoom.nightlyRate;
-        localRoom.capacity = serverRoom.capacity;
-      }
-    });
-    renderRooms();
+    if (!applyServerCatalog(catalog)) return;
     updateAvailability();
   }).catch(function () { /* availability request supplies the booking failure state */ });
   loadAvailability();
 
   /* ---------- Clean URLs (no #hash) ----------
-     On the live site: yourdomain.com/rooms, /book, /gallery ...
+     On the live site: yourdomain.com/book, /gallery ...
      (.htaccess serves index.html for these paths).
      Opened from disk (file://): links scroll without adding #. */
-  var SECTIONS = ["about", "stays", "rooms", "dining", "gallery", "book", "location", "contact"];
+  var SECTIONS = ["about", "stays", "dining", "gallery", "book", "location", "contact"];
   var isHttp = /^https?:$/.test(location.protocol);
 
   function scrollToSection(id, smooth) {
@@ -784,7 +741,7 @@ import { PROPERTIES, ROOMS, LEGACY_GUESTHOUSE_ROOMS, peso, roomById, propertyByI
     scrollToSection(idFromLocation() || "top", true);
   });
 
-  // Deep link on first load (/rooms, /book, or an old #hash link)
+  // Deep link on first load (/book or an old #hash link)
   var startId = idFromLocation();
   if (startId) {
     setUrl(startId, false);

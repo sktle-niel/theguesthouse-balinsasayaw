@@ -19,6 +19,26 @@ export const peso = (amount) => "₱" + Number(amount).toLocaleString("en-PH");
 export const roomById = (id) => ROOMS.find((room) => room.id === id);
 export const propertyById = (id) => PROPERTIES.find((property) => property.id === id);
 
+export function applyServerCatalog(catalog) {
+  if (!catalog || !Array.isArray(catalog.rooms)) return false;
+  PROPERTIES.forEach((property) => {
+    const serverProperty = catalog.properties && catalog.properties[property.id];
+    if (serverProperty && [true, false, null].includes(serverProperty.breakfastIncluded)) {
+      property.breakfastIncluded = serverProperty.breakfastIncluded;
+    }
+  });
+  catalog.rooms.forEach((serverRoom) => {
+    const localRoom = roomById(serverRoom.id);
+    if (localRoom && localRoom.property === serverRoom.property &&
+        Number.isSafeInteger(serverRoom.nightlyRate) && serverRoom.nightlyRate > 0 &&
+        Number.isSafeInteger(serverRoom.capacity) && serverRoom.capacity > 0) {
+      localRoom.nightlyRate = serverRoom.nightlyRate;
+      localRoom.capacity = serverRoom.capacity;
+    }
+  });
+  return true;
+}
+
 export function bookingBlocksRoom(booking, room) {
   return booking.room === room.id ||
     (room.property === "guesthouse" && LEGACY_GUESTHOUSE_ROOMS.includes(booking.room));

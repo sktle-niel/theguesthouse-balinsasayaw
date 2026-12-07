@@ -4,8 +4,8 @@ Static booking site for The Guesthouse and Kerusso Haven by Balinsasayaw in Puer
 
 ## How booking works
 
-1. A guest chooses a property and dates, then compares that property's room types and nightly rates. Availability comes from the backend; the site does not invent free rooms when the API is unavailable.
-2. The four-step booking sheet validates room capacity and details, saves a pending booking, and receives its reference and server price quote before enabling payment.
+1. A guest chooses a property, dates, and guests on the home page, then moves to `rooms.html`. The room page can switch hotels and shows availability for every room type from the backend. It does not invent free rooms when the API is unavailable.
+2. Selecting an available room returns to the four-step booking sheet with the search and room prefilled. The sheet validates room capacity and details, saves a pending booking, and receives its reference and server price quote before enabling payment.
 3. The guest can generate an in-page PayMongo QR Ph code. The backend webhook confirms a paid booking if the room is still free. Payment issues are kept for owner reconciliation.
 4. Guests can contact the guesthouse with their reference. The public status form and admin dashboard were removed.
 
@@ -16,13 +16,16 @@ The frontend is static HTML, CSS, and native JavaScript modules. Booking data an
 | Path | Responsibility |
 | --- | --- |
 | `index.html` | Guest-facing sections and booking sheet |
+| `rooms.html` | Hotel filter, search controls, and room availability |
 | `css/style.css` | Design tokens, layout, components, responsive rules |
 | `js/main.js` | Page wiring and booking state transitions |
+| `js/rooms.js` | Room search state, API refresh, and booking handoff |
 | `js/lib/dates.js` | Date parsing and formatting |
 | `js/lib/availability.js` | Room interval checks |
+| `js/lib/roomSearch.js` | Per-tab search and selected-room handoff |
 | `js/lib/catalog.js` | Property details, room copy, photos, and initial rates; the API owns the payable quote |
 | `js/lib/bookingApi.js` | JSON API calls and HTTP errors |
-| `js/components/` | Reusable property cards, quick booking controls, gallery, form controls, payment panel |
+| `js/components/` | Reusable property and room cards, select controls, gallery, form controls, payment panel |
 | `assets/` | Client photos and Black Swallow logo |
 | `.htaccess` | HTTPS, clean URLs, compression, cache rules |
 | `AGENTS.md` | Engineering rules for future changes |
