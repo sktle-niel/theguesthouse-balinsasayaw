@@ -1,4 +1,4 @@
-import { fromISO, nightsBetween } from "./dates.js?v=20261207.14";
+import { fromISO, isStayLengthValid } from "./dates.js?v=20261207.18";
 import { propertyById, roomById } from "./catalog.js?v=20261207.14";
 
 const KEY = "tgb-room-search";
@@ -6,7 +6,7 @@ const KEY = "tgb-room-search";
 function validSearch(value) {
   if (!value || !propertyById(value.property)) return null;
   const start = fromISO(value.checkin), end = fromISO(value.checkout);
-  if (!start || !end || nightsBetween(start, end) < 1 || nightsBetween(start, end) > 60) return null;
+  if (!isStayLengthValid(start, end)) return null;
   const adults = Number(value.adults), children = Number(value.children);
   if (!Number.isInteger(adults) || !Number.isInteger(children) || adults < 1 || children < 0 || adults + children > 4) return null;
   const room = value.room ? roomById(value.room) : null;
@@ -25,11 +25,4 @@ export function saveRoomSearch(value) {
   if (!search) return false;
   try { sessionStorage.setItem(KEY, JSON.stringify(search)); return true; }
   catch (_error) { return false; }
-}
-
-export function takeSelectedRoom() {
-  const search = readRoomSearch();
-  if (!search?.room) return null;
-  saveRoomSearch({ ...search, room: undefined });
-  return search;
 }

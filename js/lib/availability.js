@@ -1,4 +1,4 @@
-﻿import { addDays, fromISO } from "./dates.js?v=20261207.14";
+﻿import { addDays, fromISO } from "./dates.js?v=20261207.18";
 import { roomById, bookingBlocksRoom, LEGACY_GUESTHOUSE_ROOMS } from "./catalog.js?v=20261207.14";
 
 export function parseAvailabilityResponse(data) {

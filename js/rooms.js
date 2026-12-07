@@ -1,11 +1,12 @@
 import { createBookingApi } from "./lib/bookingApi.js?v=20261207.14";
-import { API_BASE } from "./lib/siteConfig.js?v=20261207.14";
+import { API_BASE } from "./lib/siteConfig.js?v=20261207.19";
 import { PROPERTIES, ROOMS, propertyById, applyServerCatalog } from "./lib/catalog.js?v=20261207.14";
-import { addDays, fromISO, nightsBetween, pretty, toISO, todayInPalawanISO } from "./lib/dates.js?v=20261207.14";
-import { parseAvailabilityResponse } from "./lib/availability.js?v=20261207.14";
-import { readRoomSearch, saveRoomSearch } from "./lib/roomSearch.js?v=20261207.14";
+import { addDays, fromISO, isStayLengthValid, MAX_STAY_NIGHTS, nightsBetween, pretty, toISO, todayInPalawanISO } from "./lib/dates.js?v=20261207.18";
+import { parseAvailabilityResponse } from "./lib/availability.js?v=20261207.18";
+import { readRoomSearch, saveRoomSearch } from "./lib/roomSearch.js?v=20261207.20";
 import { initCustomSelects } from "./components/customSelects.js?v=20261207.14";
-import { renderRoomResults } from "./components/roomResults.js?v=20261207.14";
+import { initDateRangePicker } from "./components/dateRangePicker.js?v=20261207.18";
+import { renderRoomResults } from "./components/roomResults.js?v=20261207.18";
 
 const api = createBookingApi(API_BASE);
 const form = document.querySelector("#results-search");
@@ -41,8 +42,8 @@ function currentSearch() {
   const adults = Number(adultsInput.value), children = Number(childrenInput.value);
   if (!propertyById(propertyInput.value)) throw new Error("Choose a hotel.");
   if (!start || start < today) throw new Error("Choose a check-in date from today onward.");
-  if (!end || nightsBetween(start, end) < 1 || nightsBetween(start, end) > 60) {
-    throw new Error("Choose a check-out date 1 to 60 nights after check-in.");
+  if (!isStayLengthValid(start, end)) {
+    throw new Error("Choose a check-out date 1 to " + MAX_STAY_NIGHTS + " nights after check-in.");
   }
   if (!Number.isInteger(adults) || !Number.isInteger(children) || adults < 1 || children < 0 || adults + children > 4) {
     throw new Error("Choose 1 to 4 guests, including at least one adult.");
@@ -74,8 +75,7 @@ function bookRoom(roomId, checkedSearch) {
     error.textContent = "Your room selection could not be carried to booking. Please enable session storage and try again.";
     return;
   }
-  try { sessionStorage.removeItem("tgb-sheet-state"); } catch (_issue) { /* No saved sheet state. */ }
-  window.location.assign("./");
+  window.location.assign("booking.html");
 }
 
 async function checkRooms(forceRefresh = false) {
@@ -127,6 +127,16 @@ adultsInput.addEventListener("change", () => checkRooms());
 childrenInput.addEventListener("change", () => checkRooms());
 form.addEventListener("submit", (event) => { event.preventDefault(); checkRooms(true); });
 initCustomSelects(["#results-property"]);
+initDateRangePicker({
+  trigger: form.querySelector(".results-date-trigger"),
+  label: document.querySelector("#results-date-label"),
+  calendar: document.querySelector("#results-calendar"),
+  nativeFields: form.querySelector(".results-date-fields"),
+  today,
+  checkinInput,
+  checkoutInput,
+  onSelect: checkRooms
+});
 checkRooms();
 api.catalog().then((catalog) => {
   if (applyServerCatalog(catalog)) {

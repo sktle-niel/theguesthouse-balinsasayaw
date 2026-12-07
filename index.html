@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="assets/img/rooftop-sunset.jpg">
-  <link rel="stylesheet" href="css/style.css?v=20261207.16">
+  <link rel="stylesheet" href="css/style.css?v=20261207.20">
   <script type="application/ld+json">
   [{
     "@context": "https://schema.org",
@@ -89,8 +89,8 @@
         <form class="quickbook" id="quickbook" novalidate aria-label="Check dates">
           <label class="qb-field qb-property"><span>Choose your hotel</span><select id="qb-property" name="property"><option value="guesthouse">The Guesthouse</option><option value="kerusso">Kerusso Haven</option></select></label>
           <div class="qb-field qb-dates">
-            <span>Travel dates</span>
-            <button id="qb-dates-trigger" class="qb-control" type="button" aria-expanded="false" aria-controls="qb-calendar">Select your dates</button>
+            <span>Stay dates</span>
+            <button id="qb-dates-trigger" class="qb-control" type="button" aria-expanded="false" aria-controls="qb-calendar" hidden>Select your dates</button>
             <div class="qb-native-dates">
               <label>Check-in <input type="date" name="checkin" id="qb-in" required></label>
               <label>Check-out <input type="date" name="checkout" id="qb-out" required></label>
@@ -102,8 +102,8 @@
             <button id="qb-guests" class="qb-control" type="button" aria-expanded="false" aria-controls="qb-guest-panel">1 room · 2 adults</button>
             <div class="qb-guest-panel qb-popover" id="qb-guest-panel" hidden>
               <p>One room per booking</p>
-              <div class="qb-guest-row"><span>Adults</span><div><button type="button" data-guest="adults" data-delta="-1" aria-label="Remove adult">−</button><output id="qb-adults">2</output><button type="button" data-guest="adults" data-delta="1" aria-label="Add adult">+</button></div></div>
-              <div class="qb-guest-row"><span>Children</span><div><button type="button" data-guest="children" data-delta="-1" aria-label="Remove child">−</button><output id="qb-children">0</output><button type="button" data-guest="children" data-delta="1" aria-label="Add child">+</button></div></div>
+              <div class="qb-guest-row"><span>Adults</span><div><button type="button" data-guest="adults" data-delta="-1" aria-label="Remove adult">−</button><output id="qb-adults" name="adults">2</output><button type="button" data-guest="adults" data-delta="1" aria-label="Add adult">+</button></div></div>
+              <div class="qb-guest-row"><span>Children</span><div><button type="button" data-guest="children" data-delta="-1" aria-label="Remove child">−</button><output id="qb-children" name="children">0</output><button type="button" data-guest="children" data-delta="1" aria-label="Add child">+</button></div></div>
               <small>For groups over four, please contact the hotel.</small>
             </div>
           </div>
@@ -166,109 +166,6 @@
               <span>HAPAG restaurant on site</span>
             </li>
           </ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- BOOKING -->
-    <section class="booking" id="book" aria-labelledby="book-title">
-      <div class="container">
-        <div class="section-head booking-head">
-          <h2 id="book-title">Book your stay</h2>
-          <p>Pick your dates, add your details, then choose how to pay.</p>
-        </div>
-        <div class="booking-grid">
-          <div class="booking-card">
-            <form class="book-form" id="book-form" novalidate>
-              <ol class="wiz-steps" aria-hidden="true">
-                <li data-for="1" class="is-on is-current">Dates</li>
-                <li data-for="2">Details</li>
-                <li data-for="3">Review</li>
-                <li data-for="4">Pay</li>
-              </ol>
-
-              <section class="wiz-step" data-step="1">
-                <div class="field"><label for="f-property">Hotel</label><select id="f-property" name="property" required><option value="guesthouse">The Guesthouse by Balinsasayaw</option><option value="kerusso">Kerusso Haven by Balinsasayaw</option></select></div>
-                <div class="row two">
-                  <div class="field"><label for="f-in">Check-in</label><input type="date" id="f-in" name="checkin" required></div>
-                  <div class="field"><label for="f-out">Check-out</label><input type="date" id="f-out" name="checkout" required></div>
-                </div>
-                <p class="nights" id="nights" aria-live="polite">Pick your dates to see the number of nights.</p>
-                <div class="avail" id="avail">
-                  <div class="avail-head">
-                    <h3 class="avail-title" id="avail-title">Choose your dates</h3>
-                    <span class="avail-legend" aria-hidden="true"><i class="dot is-free"></i>Free <i class="dot is-booked"></i>Booked</span>
-                  </div>
-                  <ul class="avail-list" id="avail-list" aria-live="polite" aria-labelledby="avail-title"></ul>
-                </div>
-                <div class="field">
-                  <label for="f-room">Room</label>
-                  <select id="f-room" name="room" required><option value="">Choose a room</option></select>
-                </div>
-                <p class="form-error" id="form-error-1" role="alert" tabindex="-1"></p>
-                <button class="btn btn-ink btn-block" type="button" data-next="2">Continue to details</button>
-              </section>
-
-              <section class="wiz-step" data-step="2" hidden>
-                <div class="row two">
-                  <div class="field"><label for="f-adults">Adults</label><input type="number" id="f-adults" name="adults" min="1" max="20" value="2" inputmode="numeric" required></div>
-                  <div class="field"><label for="f-kids">Children</label><input type="number" id="f-kids" name="children" min="0" max="20" value="0" inputmode="numeric"></div>
-                </div>
-                <div class="row two">
-                  <div class="field"><label for="f-name">Full name</label><input type="text" id="f-name" name="name" autocomplete="name" required></div>
-                  <div class="field"><label for="f-phone">Mobile number</label><input type="tel" id="f-phone" name="phone" autocomplete="tel" placeholder="09XX XXX XXXX" required></div>
-                </div>
-                <div class="field"><label for="f-email">Email <span class="opt">(optional)</span></label><input type="email" id="f-email" name="email" autocomplete="email"></div>
-                <div class="field"><label for="f-arrival">Estimated arrival time <span class="opt">(optional)</span></label><input type="time" id="f-arrival" name="arrival"></div>
-                <div class="field"><label for="f-notes">Requests <span class="opt">(optional)</span></label><textarea id="f-notes" name="notes" rows="3" maxlength="950" placeholder="Airport pickup question, extra towels, late arrival…"></textarea></div>
-                <p class="form-error" id="form-error" role="alert" tabindex="-1"></p>
-                <div class="wiz-nav">
-                  <button class="btn btn-line" type="button" data-back="1">Back</button>
-                  <button class="btn btn-ink" type="button" data-next="3">Continue to review</button>
-                </div>
-              </section>
-
-              <section class="wiz-step" data-step="3" hidden>
-                <p class="ref">Reference <strong id="s-ref"></strong></p>
-                <dl class="summary-list" id="summary-list"></dl>
-                <p class="pay-sub">Nothing is charged yet. The stay total is based on the current nightly rate; the deposit amount appears before you pay. Confirm any remaining balance and policies with the hotel.</p>
-                <div class="wiz-nav">
-                  <button class="btn btn-line" type="button" data-back="2">Back</button>
-                  <button class="btn btn-ink" type="button" data-next="4">Continue to payment</button>
-                </div>
-              </section>
-
-              <section class="wiz-step" data-step="4" hidden>
-                <h3 class="pay-title">Choose how to pay</h3>
-                <div class="pay-choose" role="group" aria-label="Payment method">
-                  <button type="button" class="pay-opt" data-pay="gcash" aria-pressed="false">
-                    <img class="pay-logo" src="assets/img/gcash-logo.png" width="26" height="26" alt="">
-                    <span class="pay-opt-text"><span class="pay-opt-name">GCash</span><span class="pay-opt-sub">QR Ph via PayMongo</span></span>
-                  </button>
-                  <button type="button" class="pay-opt" data-pay="paypal" aria-pressed="false">
-                    <img class="pay-logo" src="assets/img/paypal-logo.jpg" width="31" height="26" alt="">
-                    <span class="pay-opt-text"><span class="pay-opt-name">PayPal</span><span class="pay-opt-sub">International cards</span></span>
-                  </button>
-                </div>
-                <div class="pay-panel" id="pay-gcash" hidden>
-                  <div class="qr-box" id="qr-box" hidden>
-                    <div class="qr-spinner" aria-hidden="true"></div>
-                    <img class="qr-img" id="qr-img" alt="QR Ph code for your deposit" width="220" height="220">
-                    <p class="qr-amount" id="qr-amount"></p>
-                    <p class="qr-status" id="qr-status" role="status" aria-live="polite">Waiting for your payment…</p>
-                    <p class="qr-note">Open GCash or Maya, choose Scan QR, then pay. Keep this open — it updates by itself.</p>
-                  </div>
-                </div>
-                <div class="pay-panel" id="pay-paypal" hidden>
-                  <p class="pay-steps-note">Tap <strong>Continue</strong> to open PayPal, add reference <strong class="pay-ref"></strong> in the note, then send us the receipt.</p>
-                </div>
-                <div class="wiz-nav">
-                  <button class="btn btn-line" type="button" data-back="3">Back</button>
-                  <button class="btn btn-ink" type="button" id="pay-continue">Continue</button>
-                </div>
-              </section>
-            </form>
-          </div>
         </div>
       </div>
     </section>
@@ -375,8 +272,8 @@
   </main>
 
   <!-- Consent: remember booking details on this device -->
-  <div class="consent" id="consent" role="dialog" aria-label="Save your details" hidden>
-    <p class="consent-text">We keep your booking details on this device so you don't have to retype them. For this visit only, or allow saving for next time.</p>
+  <div class="consent" id="consent" role="dialog" aria-label="Remember stay preferences" hidden>
+    <p class="consent-text">Remember your hotel, stay dates, and guest count on this device for up to 7 days?</p>
     <div class="consent-actions">
       <button class="btn btn-line btn-sm" type="button" data-consent="no">This visit only</button>
       <button class="btn btn-ink btn-sm" type="button" data-consent="yes">Allow &amp; remember</button>
@@ -400,17 +297,7 @@
     <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" /></svg>
   </button>
 
-  <!-- Booking modal (desktop) / bottom sheet (phone) -->
-  <dialog class="sheet" id="book-sheet" aria-labelledby="book-sheet-title">
-    <div class="sheet-panel">
-      <div class="sheet-grab" aria-hidden="true"></div>
-      <div class="sheet-head">
-        <h2 id="book-sheet-title">Book your stay</h2>
-        <button class="round-btn sheet-close" type="button" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" /></svg></button>
-      </div>
-      <div class="sheet-body" id="book-sheet-body"></div>
-    </div>
-  </dialog>
+
 
   <!-- Lightbox -->
   <dialog class="lightbox" id="lightbox" aria-label="Photo viewer">
@@ -425,6 +312,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=20261207.14"></script>
+  <script type="module" src="js/main.js?v=20261207.20"></script>
 </body>
 </html>

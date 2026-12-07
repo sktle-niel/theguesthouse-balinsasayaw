@@ -5,8 +5,8 @@ Static booking site for The Guesthouse and Kerusso Haven by Balinsasayaw in Puer
 ## How booking works
 
 1. A guest chooses a property, dates, and guests on the home page, then moves to `rooms.html`. The room page can switch hotels and shows availability for every room type from the backend. It does not invent free rooms when the API is unavailable.
-2. Selecting an available room returns to the four-step booking sheet with the search and room prefilled. The sheet validates room capacity and details, saves a pending booking, and receives its reference and server price quote before enabling payment.
-3. The guest can generate an in-page PayMongo QR Ph code. The backend webhook confirms a paid booking if the room is still free. Payment issues are kept for owner reconciliation.
+2. Selecting an available room opens `booking.html` with a stay summary and guest details form. The page checks current availability, saves a pending booking, and receives its reference and server price quote before enabling payment.
+3. The guest can generate an in-page PayMongo QR Ph code. The backend webhook confirms a paid booking if the room is still free. The confirmation page appears only when the payment status API verifies both the deposit and the booking. Payment issues are kept for owner reconciliation.
 4. Guests can contact the guesthouse with their reference. The public status form and admin dashboard were removed.
 
 The frontend is static HTML, CSS, and native JavaScript modules. Booking data and PayMongo secrets are handled by the sibling TypeScript API in `../backend-guesth`. PayPal remains disabled until the owner supplies a link.
@@ -15,7 +15,8 @@ The frontend is static HTML, CSS, and native JavaScript modules. Booking data an
 
 | Path | Responsibility |
 | --- | --- |
-| `index.html` | Guest-facing sections and booking sheet |
+| `index.html` | Guest-facing sections and stay search |
+| `booking.html`, `js/booking.js` | Room summary, guest details, payment, and booking confirmation |
 | `rooms.html` | Hotel filter, search controls, and room availability |
 | `css/style.css` | Design tokens, layout, components, responsive rules |
 | `js/main.js` | Page wiring and booking state transitions |
@@ -32,13 +33,13 @@ The frontend is static HTML, CSS, and native JavaScript modules. Booking data an
 
 ## Local preview
 
-Serve the folder because native JavaScript modules need an HTTP origin:
+Start the loopback preview server:
 
 ```bash
-python -m http.server 8080
+python scripts/preview.py
 ```
 
-Open `http://localhost:8080/`. The production API only allows the live frontend origin, so booking requests from this local preview are blocked by CORS. Configure a development origin on the backend to test the complete flow locally.
+Open `http://127.0.0.1:8787/` or `http://127.0.0.1:8787/rooms.html`. The static preview shows live availability and rates. For a PayMongo QR Ph test checkout, start the sibling backend with `PAYMONGO_LOCAL_CHECKOUT=1`, a PayMongo test secret, and a local database named with the `_test` suffix. Open the backend's loopback URL (default `http://127.0.0.1:3000/`). Use the test link returned by PayMongo when available.
 
 Run the date, property, and availability checks with `node --test tests/bookingDates.test.mjs`.
 

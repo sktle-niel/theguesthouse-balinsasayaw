@@ -1,5 +1,5 @@
-import { fromISO } from "../lib/dates.js?v=20261207.14";
-import { isFree } from "../lib/availability.js?v=20261207.14";
+import { fromISO } from "../lib/dates.js?v=20261207.18";
+import { isFree } from "../lib/availability.js?v=20261207.18";
 import { peso } from "../lib/catalog.js?v=20261207.14";
 
 function element(tag, className, content) {

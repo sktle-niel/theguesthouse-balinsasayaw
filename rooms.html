@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261207.16">
-  <script type="module" src="js/rooms.js?v=20261207.14"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261207.20">
+  <script type="module" src="js/rooms.js?v=20261207.20"></script>
 </head>
 <body>
   <a class="skip" href="#room-results">Skip to rooms</a>
@@ -40,8 +40,17 @@
             <option value="kerusso">Kerusso Haven</option>
           </select>
         </label>
-        <label class="results-field"><span>Check-in</span><input id="results-in" name="checkin" type="date" required></label>
-        <label class="results-field"><span>Check-out</span><input id="results-out" name="checkout" type="date" required></label>
+        <div class="results-date-range">
+          <div class="results-date-fields">
+            <label class="results-field"><span>Check-in</span><input id="results-in" name="checkin" type="date" required></label>
+            <label class="results-field"><span>Check-out</span><input id="results-out" name="checkout" type="date" required></label>
+          </div>
+          <button class="results-field results-date-trigger" type="button" aria-expanded="false" aria-controls="results-calendar" hidden>
+            <span>Stay dates</span>
+            <strong id="results-date-label">Select your dates</strong>
+          </button>
+          <div class="qb-popover qb-calendar results-calendar" id="results-calendar" hidden></div>
+        </div>
         <label class="results-field results-guest"><span>Adults</span><input id="results-adults" name="adults" type="number" min="1" max="4" value="2" required></label>
         <label class="results-field results-guest"><span>Children</span><input id="results-children" name="children" type="number" min="0" max="3" value="0" required></label>
         <button class="btn btn-ink results-submit" type="submit">Check rooms</button>

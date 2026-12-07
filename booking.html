@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="same-origin">
+  <title>Complete your booking · Balinsasayaw Stays</title>
+  <link rel="icon" href="assets/black-swallow.png" type="image/png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="css/style.css?v=20261207.20">
+  <script type="module" src="js/booking.js?v=20261207.25"></script>
+</head>
+<body>
+  <header class="results-header">
+    <div class="container results-header-inner">
+      <a class="brand" href="./" aria-label="Balinsasayaw Stays, home">
+        <img class="brand-mark" src="assets/black-swallow.png" width="44" height="37" alt="">
+        <span class="brand-text"><strong>Balinsasayaw Stays</strong><small>Puerto Princesa · Palawan</small></span>
+      </a>
+      <a class="results-home" href="rooms.html">Back to rooms</a>
+    </div>
+  </header>
+
+  <main class="container booking-page">
+    <h1>Complete your booking</h1>
+    <section class="checkout-panel" id="booking-empty" hidden>
+      <h2>Choose a room first</h2>
+      <p>Select a hotel, dates, and an available room to start your booking.</p>
+      <a class="btn btn-ink" href="rooms.html">Browse rooms</a>
+    </section>
+    <div class="checkout-layout" id="booking-layout" hidden>
+      <aside class="checkout-panel checkout-summary" aria-labelledby="stay-title">
+        <h2 id="stay-title">Your stay</h2>
+        <img id="stay-photo" width="400" height="280" alt="">
+        <p class="results-kicker" id="stay-hotel"></p>
+        <h3 id="stay-room"></h3>
+        <dl class="checkout-facts" id="stay-facts"></dl>
+        <p class="checkout-total"><span id="stay-price-label">Estimated total</span><strong id="stay-price"></strong></p>
+        <a id="change-room" href="rooms.html">Change room or dates</a>
+      </aside>
+      <div class="checkout-flow">
+        <ol class="checkout-progress" aria-label="Booking progress">
+          <li data-stage="details" aria-current="step">Guest details</li>
+          <li data-stage="payment">Payment</li>
+          <li data-stage="confirmation">Confirmation</li>
+        </ol>
+        <section class="checkout-panel" id="guest-details" aria-labelledby="details-title">
+          <h2 id="details-title" tabindex="-1">Guest details</h2>
+          <p id="stay-availability" role="status">Checking room availability…</p>
+          <p id="booking-preview-note" role="status" hidden></p>
+          <button class="btn btn-line" id="retry-availability" type="button" hidden>Check again</button>
+          <form id="guest-form" method="post" autocomplete="on">
+            <fieldset id="guest-fields">
+              <div class="field"><label for="guest-name">Full name <span aria-hidden="true">*</span></label><input id="guest-name" name="guest_name" autocomplete="name" maxlength="120" required></div>
+              <div class="row two">
+                <div class="field"><label for="guest-phone">Mobile number <span aria-hidden="true">*</span></label><input id="guest-phone" name="phone" type="tel" autocomplete="tel" maxlength="40" required></div>
+                <div class="field"><label for="guest-email">Email for your booking receipt <span aria-hidden="true">*</span></label><input id="guest-email" name="email" type="email" autocomplete="email" maxlength="160" required></div>
+              </div>
+              <div class="field"><label for="guest-notes">Special requests <span class="opt">(optional)</span></label><textarea id="guest-notes" name="notes" rows="3" maxlength="1000"></textarea></div>
+              <button class="btn btn-ink" id="save-guest" type="submit" disabled>Continue to payment</button>
+            </fieldset>
+            <p class="form-error" id="guest-error" role="alert"></p>
+          </form>
+        </section>
+
+        <section class="checkout-panel" id="booking-payment" aria-labelledby="payment-title" hidden>
+          <h2 id="payment-title" tabindex="-1">Pay your deposit</h2>
+          <p id="payment-instructions">Generate a QR Ph code and scan it with GCash, Maya, or a participating banking app.</p>
+          <p class="checkout-reference" id="payment-reference-row">Booking reference <strong id="payment-reference"></strong></p>
+          <button class="btn btn-ink" id="create-payment" type="button">Generate payment QR</button>
+          <div class="checkout-qr" id="payment-code" hidden>
+            <img id="payment-image" width="220" height="220" alt="QR Ph code for your deposit">
+            <strong id="deposit-amount"></strong>
+          </div>
+          <p id="payment-status" role="status"></p>
+          <a class="btn btn-line" id="paymongo-test-link" target="_blank" rel="noopener noreferrer" hidden>Open PayMongo test payment</a>
+          <button class="btn btn-line" id="check-payment" type="button" hidden>Check payment status</button>
+          <button class="btn btn-line" id="back-to-guest-details" type="button" hidden>Back to guest details</button>
+        </section>
+
+        <section class="checkout-panel" id="booking-confirmation" aria-labelledby="confirmation-title" hidden>
+          <h2 id="confirmation-title" tabindex="-1">Booking confirmed</h2>
+          <p id="confirmation-message">Your deposit was received and the hotel has confirmed your stay.</p>
+          <p class="checkout-reference">Booking reference <strong id="confirmation-reference"></strong></p>
+          <p id="confirmation-reference-note">Keep your reference for check-in or if you need to contact the hotel.</p>
+          <a class="btn btn-line" id="confirmation-contact">Contact the hotel</a>
+          <a class="btn btn-line" id="preview-return" href="rooms.html" hidden>Back to rooms</a>
+        </section>
+      </div>
+    </div>
+    <noscript><p>Enable JavaScript to complete your booking.</p></noscript>
+  </main>
+</body>
+</html>

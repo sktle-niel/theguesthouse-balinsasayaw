@@ -1,107 +1,150 @@
-export function initPayment({ bookingApi, bookSheet, roomInput, getCurrent, paypalLink, toast }) {
-  var $ = function (selector) { return document.querySelector(selector); };
-  var $$ = function (selector) { return Array.from(document.querySelectorAll(selector)); };
-  /* ---------- Payment step (GCash QR Ph / PayPal), driven by Continue ---------- */
-  (function paymentChoice() {
-    var opts = $$(".pay-opt");
-    if (!opts.length) return;
-    var panels = { gcash: $("#pay-gcash"), paypal: $("#pay-paypal") };
-    // In-site QR Ph: fetch a QR from our backend, show it here, poll until paid.
-    var qrPoll = null;
-    var pollGeneration = 0;
-    var qrInProgress = false;
-    function stopPoll() { pollGeneration++; if (qrPoll) { clearTimeout(qrPoll); qrPoll = null; } }
-    function setQrStatus(text, cls) {
-      var s = $("#qr-status"); if (!s) return;
-      s.textContent = text;
-      s.classList.toggle("is-paid", cls === "paid");
-      s.classList.toggle("is-expired", cls === "expired");
+import { peso } from "../lib/catalog.js?v=20261207.14";
+
+const POLL_INTERVAL_MS = 4_000;
+const RETRY_INTERVAL_MS = 8_000;
+const POLL_LIMIT_MS = 15 * 60_000;
+
+function testPaymentUrl(value) {
+  if (typeof value !== "string") return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol === "https:" && !url.username && !url.password &&
+        (url.hostname === "paymongo.com" || url.hostname.endsWith(".paymongo.com"))) return url.href;
+  } catch { /* Show the provider error if no usable test link was returned. */ }
+  return null;
+}
+
+export function initBookingPayment(api, { onConfirmed }) {
+  const get = (id) => document.getElementById(id);
+  const generate = get("create-payment");
+  const check = get("check-payment");
+  const testLink = get("paymongo-test-link");
+  const status = get("payment-status");
+  const image = get("payment-image");
+  const code = get("payment-code");
+  let booking = null;
+  let intentId = null;
+  let timer;
+  let checking = false;
+  let paid = false;
+  let deadline = 0;
+  let testMode = false;
+
+  function clearTimer() {
+    clearTimeout(timer);
+    timer = undefined;
+  }
+
+  function schedule(delay) {
+    clearTimer();
+    if (!intentId || document.hidden) return;
+    if (Date.now() >= deadline) {
+      check.hidden = false;
+      status.textContent = "Automatic checks paused. Check again or contact the hotel with your reference.";
+      return;
     }
-    function resetQr() {
-      stopPoll();
-      qrInProgress = false;
-      var box = $("#qr-box"); if (box) { box.hidden = true; box.classList.remove("is-loading"); }
-      var img = $("#qr-img"); if (img) img.removeAttribute("src");
-      var hint = $("#gcash-hint"); if (hint) hint.hidden = false;
-      setQrStatus("Waiting for your payment\u2026", "");
-    }
-    function pollStatus(intentId) {
-      stopPoll();
-      var generation = pollGeneration;
-      function check() {
-        if (generation !== pollGeneration) return;
-        if (document.hidden) { qrPoll = setTimeout(check, 8000); return; }
-        bookingApi.paymentStatus(intentId)
-          .then(function (j) {
-            if (generation !== pollGeneration) return;
-            if (j.status === "succeeded") {
-              stopPoll();
-              setQrStatus("Payment received. Booking confirmation is processing.", "paid");
-              toast("Payment received. Contact us with your reference if you need confirmation.");
-            } else if (j.status === "awaiting_payment_method") {
-              stopPoll();
-              qrInProgress = false;
-              setQrStatus("QR expired. Tap Continue for a new code.", "expired");
-            } else {
-              qrPoll = setTimeout(check, 4000);
-            }
-          })
-          .catch(function () { if (generation === pollGeneration) qrPoll = setTimeout(check, 8000); });
+    timer = setTimeout(checkStatus, delay);
+  }
+
+  async function checkStatus() {
+    clearTimer();
+    if (!intentId || checking || document.hidden) return;
+    checking = true;
+    check.disabled = true;
+    let nextDelay = POLL_INTERVAL_MS;
+    try {
+      const result = await api.paymentStatus(intentId);
+      if (result.status === "succeeded") {
+        paid = true;
+        code.hidden = true;
+        image.removeAttribute("src");
+        if (result.bookingConfirmed === true) {
+          intentId = null;
+          check.hidden = true;
+          testLink.hidden = true;
+          onConfirmed(booking.reference, { testMode, receiptStatus: result.receiptStatus });
+          return;
+        }
+        status.textContent = "Deposit received. Waiting for the booking to be confirmed.";
+      } else if (!paid && result.status === "awaiting_payment_method") {
+        intentId = null;
+        code.hidden = true;
+        image.removeAttribute("src");
+        status.textContent = "The QR code expired. Generate a new one to pay your deposit.";
+        generate.hidden = false;
+        testLink.hidden = true;
+        check.hidden = true;
+        return;
+      } else if (!paid && !testMode) {
+        status.textContent = "Waiting for your deposit?";
       }
-      qrPoll = setTimeout(check, 4000);
+    } catch (error) {
+      status.textContent = paid ? "Deposit received. The booking confirmation check will retry."
+        : "We couldn't check the payment yet. Please keep this page open.";
+      nextDelay = error.status === 429 ? 60_000 : RETRY_INTERVAL_MS;
+    } finally {
+      checking = false;
+      check.disabled = false;
     }
-    function startQrph() {
-      if (!bookingApi.enabled) { toast("Online payment is being set up. Please contact us to pay."); return; }
-      if (roomInput.value === "Not sure yet, please advise") {
-        toast("Please contact us to choose a room before paying a deposit.");
+    schedule(nextDelay);
+  }
+
+  generate.addEventListener("click", async () => {
+    if (!booking || intentId || generate.disabled) return;
+    generate.disabled = true;
+    status.textContent = "Generating your QR code?";
+    try {
+      const payment = await api.createQrPayment(booking.reference, booking.room);
+      if (payment.reference !== booking.reference ||
+          !/^pi_[A-Za-z0-9]{1,100}$/.test(payment.intentId) ||
+          !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(payment.qr) ||
+          !Number.isSafeInteger(payment.amount) || payment.amount <= 0 || payment.currency !== "PHP") {
+        throw new Error("Incomplete payment response.");
+      }
+      intentId = payment.intentId;
+      paid = false;
+      deadline = Date.now() + POLL_LIMIT_MS;
+      generate.hidden = true;
+      testMode = payment.testMode === true || booking.paymongoTest;
+      const amount = peso(payment.amount / 100);
+      if (testMode) {
+        const url = testPaymentUrl(payment.testUrl);
+        if (url) {
+          testLink.href = url;
+          testLink.hidden = false;
+          status.textContent = "PayMongo QR Ph test deposit: " + amount + ". Use the PayMongo test page.";
+          schedule(POLL_INTERVAL_MS);
+        } else {
+          status.textContent = "PayMongo generated a test QR but did not provide a test payment link for this account.";
+        }
         return;
       }
-      if (qrInProgress) return;
-      qrInProgress = true;
-      var current = getCurrent();
-      var ref = current ? current.ref : "";
-      var room = (roomInput && roomInput.value) ? roomInput.value : "";
-      stopPoll();
-      var box = $("#qr-box"); if (box) { box.hidden = false; box.classList.add("is-loading"); }
-      var img = $("#qr-img"); if (img) img.removeAttribute("src");
-      var hint = $("#gcash-hint"); if (hint) hint.hidden = true;
-      setQrStatus("Generating QR\u2026", "");
-      bookingApi.createQrPayment(ref, room).then(function (payment) {
-        if (!payment.qr) throw new Error("Could not generate the QR code.");
-        if (img) {
-          img.onload = function () { if (box) box.classList.remove("is-loading"); };
-          img.src = payment.qr;
-        } else if (box) { box.classList.remove("is-loading"); }
-        var amt = $("#qr-amount");
-        if (amt && typeof payment.amount === "number") amt.textContent = "Pay " + (payment.currency || "PHP") + " " + (payment.amount / 100).toFixed(2) + " deposit";
-        setQrStatus("Waiting for your payment\u2026", "");
-        if (payment.intentId) pollStatus(payment.intentId);
-      }).catch(function (err) {
-        qrInProgress = false;
-        if (box) { box.classList.remove("is-loading"); box.hidden = true; }
-        toast(err.message || "Online payment is unavailable right now. Please contact us to pay.");
-      });
+      image.src = payment.qr;
+      get("deposit-amount").textContent = amount + " deposit";
+      code.hidden = false;
+      status.textContent = "Waiting for your deposit. Keep this page open for confirmation.";
+      schedule(POLL_INTERVAL_MS);
+    } catch (error) {
+      status.textContent = error.status === 429
+        ? "Too many attempts. Wait a minute before generating a QR code."
+        : "We couldn't generate the QR code. Please try again or contact the hotel.";
+    } finally {
+      generate.disabled = false;
     }
-    if (bookSheet) bookSheet.addEventListener("close", resetQr);
-    var payContinue = $("#pay-continue");
-    if (payContinue) payContinue.addEventListener("click", function () {
-      var sel = $(".pay-opt[aria-pressed='true']");
-      var method = sel ? sel.getAttribute("data-pay") : "";
-      if (!method) { toast("Choose GCash or PayPal first."); return; }
-      if (method === "gcash") startQrph();
-      else if (method === "paypal") {
-        if (paypalLink) window.open(paypalLink, "_blank", "noopener");
-        else toast("PayPal is being set up. Please choose GCash.");
-      }
-    });
-    opts.forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var key = btn.getAttribute("data-pay");
-        resetQr();
-        opts.forEach(function (o) { o.setAttribute("aria-pressed", String(o === btn)); });
-        Object.keys(panels).forEach(function (k) { if (panels[k]) panels[k].hidden = (k !== key); });
-      });
-    });
-  })();
+  });
 
+  check.addEventListener("click", checkStatus);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) clearTimer();
+    else if (!checking) schedule(POLL_INTERVAL_MS);
+  });
+  window.addEventListener("pagehide", clearTimer);
+  window.addEventListener("pageshow", () => { if (!checking) schedule(POLL_INTERVAL_MS); });
+
+  return {
+    setBooking(reference, room, paymongoTest) {
+      booking = { reference, room, paymongoTest };
+      get("payment-reference").textContent = reference;
+    }
+  };
 }
