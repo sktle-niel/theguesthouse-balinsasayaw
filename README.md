@@ -5,19 +5,18 @@ Static booking site for The Guesthouse and Kerusso Haven by Balinsasayaw in Puer
 ## How booking works
 
 1. A guest chooses a property, dates, and guests on the home page, then moves to `rooms.html`. The room page can switch hotels and shows availability for every room type from the backend. It does not invent free rooms when the API is unavailable.
-2. Selecting an available room opens `booking.html` with a stay summary and guest details form. The page checks current availability, saves a pending booking, and receives its reference and server price quote before enabling payment.
-3. The guest can generate an in-page PayMongo QR Ph code. The backend webhook confirms a paid booking if the room is still free. The confirmation page appears only when the payment status API verifies both the deposit and the booking. Payment issues are kept for owner reconciliation.
-4. Guests can contact the guesthouse with their reference. Staff manage reservations in the private `/admin` booking desk.
+2. Selecting an available room opens `booking.html` with a stay summary and guest details form. The page checks availability, saves a pending booking, then displays its reference and server price quote.
+3. Guests open the GCash or Bank Transfer dropdown. Each dropdown shows the selected hotel's approved receiving QR when configured, with contact instructions as the fallback. Staff check payment and availability before confirming the stay. See `HANDOFF.md` for the remaining staff dashboard work.
 
-The frontend is static HTML, CSS, and native JavaScript modules. Booking data and PayMongo secrets are handled by the sibling TypeScript API in `../backend-guesth`. PayPal remains disabled until the owner supplies a link.
+The frontend is static HTML, CSS, and native JavaScript modules. The sibling TypeScript API in `../backend-guesth` handles booking data. Customer checkout no longer calls the legacy PayMongo endpoints.
 
 ## Layout
 
 | Path | Responsibility |
 | --- | --- |
 | `index.html` | Guest-facing sections and stay search |
-| `booking.html`, `js/booking.js` | Room summary, guest details, payment, and booking confirmation |
-| `admin.html`, `js/admin.js`, `css/admin.css` | Token-protected staff booking desk |
+| `booking.html`, `js/booking.js` | Room summary, guest details, pending request, and manual payment options |
+| `admin.html`, `js/admin.js`, `css/admin.css` | Staff booking desk with paginated bookings, pending review, stay schedule, and history |
 | `rooms.html` | Hotel filter, search controls, and room availability |
 | `css/style.css` | Design tokens, layout, components, responsive rules |
 | `js/main.js` | Page wiring and booking state transitions |
@@ -26,11 +25,18 @@ The frontend is static HTML, CSS, and native JavaScript modules. Booking data an
 | `js/lib/availability.js` | Room interval checks |
 | `js/lib/roomSearch.js` | Per-tab search and selected-room handoff |
 | `js/lib/catalog.js` | Property details, room copy, photos, and initial rates; the API owns the payable quote |
+| `js/components/roomManagement.js` | Admin room editor, property tabs, and Room Trash |
 | `js/lib/bookingApi.js` | JSON API calls and HTTP errors |
-| `js/components/` | Reusable property and room cards, select controls, gallery, form controls, payment panel |
+| `js/components/` | Reusable property and room cards, select controls, gallery, and form controls |
 | `assets/` | Client photos and Black Swallow logo |
 | `.htaccess` | HTTPS, clean URLs, compression, cache rules |
 | `AGENTS.md` | Engineering rules for future changes |
+
+Checkout brand marks are sourced from Wikimedia Commons ([BDO](https://commons.wikimedia.org/wiki/File:BDO_Unibank_(logo).svg), [BPI](https://commons.wikimedia.org/wiki/File:Official_BPI_Logo.svg), [Metrobank](https://commons.wikimedia.org/wiki/File:Metropolitan_Bank_and_Trust_Company.svg), and [Visa](https://commons.wikimedia.org/wiki/File:Visa_Inc._logo_(2021%E2%80%93present).svg)). The BPI mark is credited to Bank of the Philippine Islands under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and displayed without visual changes.
+
+The bank dropdown lists the 30 banks eligible to send merchant QR payments in the [BSP's QR Ph P2M list](https://www.bsp.gov.ph/PaymentAndSettlement/QR%20Ph%20P2M%20Participants.pdf) dated October 31, 2026. The logos identify participating banks and their apps. See [image sources](assets/img/banks/SOURCES.md).
+
+To enable a receiving QR, add the hotel's approved public QR image to `assets/img/` and set the corresponding entry in `js/components/manualPayment.js` to `{ image, recipient }`. Use the site-relative image path and the exact recipient name shown by the receiving app. The image is loaded only after the booking API acknowledges the saved request. Local preview shows the dropdowns with contact instructions.
 
 ## Local preview
 
@@ -40,7 +46,31 @@ Start the loopback preview server:
 python scripts/preview.py
 ```
 
-Open `http://127.0.0.1:8787/` or `http://127.0.0.1:8787/rooms.html`. The static preview shows live availability and rates. For a PayMongo QR Ph test checkout, start the sibling backend with `PAYMONGO_LOCAL_CHECKOUT=1`, a PayMongo test secret, and a local database named with the `_test` suffix. Open the backend's loopback URL (default `http://127.0.0.1:3000/`). Use the test link returned by PayMongo when available.
+Open `http://127.0.0.1:8787/` or `http://127.0.0.1:8787/rooms.html`. The static preview shows live availability and rates. Choose a room and use sample guest details to view the manual payment options. The preview does not send booking requests or show booking references.
+
+At `/admin`, use **Open dashboard preview** to exercise the filters and pagination with sample bookings. The Overview line chart filters confirmed bookings and saved quotes by day, month, or year using Palawan request dates. Amounts represent original booking quotes. Older records without a saved quote still count as bookings and are flagged separately. The overview also shows the stay forecast, reserved room-nights, upcoming check-outs, and latest pending requests.
+
+Staff can use **Delete** in Bookings or History to move a record to Trash, then
+use **Undo** within 30 seconds or restore it from Trash. After a cancellation,
+**Undo** is also available for 30 seconds. **Reopen** in History returns a
+cancelled booking to Pending for manual review and acceptance.
+
+The **Room management** page has separate The Guesthouse and Kerusso Haven tabs.
+Staff can add or edit room details and photos, enable or disable listings, and
+restore rooms from Room Trash within 30 days. Use **Promo** on a room card to
+schedule a percentage discount. **Terminate discount** ends the room promo
+or the selected general discount for new bookings after confirmation.
+**Add room** also accepts an optional promo. **General discount** can target
+both properties or either one separately.
+Choose a start date and duration of up to 21 days. The start date counts as the first promo night.
+Each stay night uses its highest eligible discount. In **Featured promos**, staff
+can choose one current or upcoming room or general promo per property. Upload a
+JPEG, PNG, or WebP poster to feature it. The home banner opens when the first
+poster is ready and cycles through the featured promos every four seconds.
+The floating **Promo** button opens it again while a featured promo is available.
+The Rooms and checkout pages display the original amount
+struck through beside the discounted amount. Room edits in the local admin
+preview are saved only in that browser and are visible in its customer preview.
 
 Run the date, property, and availability checks with `node --test tests/bookingDates.test.mjs`.
 

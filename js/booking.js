@@ -1,21 +1,34 @@
-import { isFree, parseAvailabilityResponse } from "./lib/availability.js?v=20261207.18";
-import { createBookingApi } from "./lib/bookingApi.js?v=20261207.22";
-import { applyServerCatalog, peso, propertyById, roomById } from "./lib/catalog.js?v=20261207.14";
+import { isFree, parseAvailabilityResponse } from "./lib/availability.js?v=20261209.32";
+import { createBookingApi } from "./lib/bookingApi.js?v=20261209.44";
+import { applyServerCatalog, propertyById, roomById } from "./lib/catalog.js?v=20261209.32";
 import { fromISO, nightsBetween, pretty, todayInPalawanISO } from "./lib/dates.js?v=20261207.18";
-import { readRoomSearch } from "./lib/roomSearch.js?v=20261207.20";
+import { readRoomSearch } from "./lib/roomSearch.js?v=20261209.32";
+import { renderPrice, stayPrice } from "./lib/roomPricing.js?v=20261209.39";
 import { API_BASE, isLocalPreview } from "./lib/siteConfig.js?v=20261207.22";
-import { initBookingPayment } from "./components/payment.js?v=20261207.22";
+import { addReceivingQrs } from "./components/manualPayment.js?v=20261209.3";
 
 const byId = (id) => document.getElementById(id);
 const api = createBookingApi(API_BASE);
 const search = readRoomSearch();
-const room = roomById(search?.room);
-
-if (!room || search.checkin < todayInPalawanISO()) {
+async function loadCheckout() {
+  if (!search?.room || search.checkin < todayInPalawanISO()) {
+    byId("booking-empty").hidden = false;
+    return;
+  }
+  try {
+    if (!applyServerCatalog(await api.catalog(), API_BASE)) throw new Error("Invalid room catalog.");
+    const room = roomById(search.room);
+    if (room?.property === search.property) {
+      initCheckout(search, room, propertyById(search.property));
+      return;
+    }
+    byId("booking-empty").querySelector("p").textContent = "This room is no longer listed. Choose another room to continue.";
+  } catch {
+    byId("booking-empty").querySelector("p").textContent = "We couldn’t verify the current room and price. Browse rooms to check again.";
+  }
   byId("booking-empty").hidden = false;
-} else {
-  initCheckout(search, room, propertyById(search.property));
 }
+loadCheckout();
 
 function buildReference(checkin) {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -45,15 +58,17 @@ function renderStay(stay, selectedRoom, property, start, end, nights) {
     row.append(term, detail);
     facts.append(row);
   }
-  byId("stay-price").textContent = peso(selectedRoom.nightlyRate * nights);
+  const price = stayPrice(selectedRoom, stay.checkin, stay.checkout);
+  renderPrice(byId("stay-price"), price.total, price.originalTotal);
 }
 
 function validateQuote(result, reference, nights) {
   const quote = result?.quote;
   return result?.status === "pending" && result.reference === reference &&
     quote?.currency === "PHP" && quote.nights === nights &&
-    Number.isSafeInteger(quote.nightlyRate) && quote.nightlyRate > 0 &&
-    Number.isSafeInteger(quote.total) && quote.total === quote.nightlyRate * nights;
+    Number.isFinite(quote.nightlyRate) && quote.nightlyRate > 0 && Number.isFinite(quote.total) && quote.total > 0 &&
+    (quote.originalTotal === undefined || (Number.isFinite(quote.originalTotal) && quote.originalTotal >= quote.total &&
+      Number.isInteger(quote.discountNights) && quote.discountNights > 0 && quote.discountNights <= nights));
 }
 
 function initCheckout(stay, selectedRoom, property) {
@@ -84,60 +99,44 @@ function initCheckout(stay, selectedRoom, property) {
 
   renderStay(stay, selectedRoom, property, start, end, nights);
   byId("booking-layout").hidden = false;
-  let paymongoTest = false;
+  const submitLabel = isLocalPreview ? "Preview payment options" : "Submit booking request";
+  submit.textContent = submitLabel;
   if (isLocalPreview) {
     form.autocomplete = "off";
     for (const field of form.querySelectorAll("[autocomplete]")) field.autocomplete = "off";
+    const note = byId("booking-preview-note");
+    note.textContent = "Use sample guest details to preview the payment options.";
+    note.hidden = false;
   }
-  const checkoutReady = isLocalPreview ? api.previewMode()
-    .then((mode) => mode.paymongoTest === true)
-    .catch(() => false)
-    .then((enabled) => {
-      paymongoTest = enabled;
-      byId("booking-preview-note").hidden = false;
-      byId("booking-preview-note").textContent = enabled
-        ? "PayMongo QR Ph test mode. Use sample guest details."
-        : "Use sample details to preview the PayMongo QR Ph step.";
-    }) : Promise.resolve(true);
 
-  function showStage(stage, panelId, headingId) {
+  function showStage(stage) {
+    const showDetails = stage === "details";
     for (const stageIndicator of document.querySelectorAll("[data-stage]")) {
       if (stageIndicator.dataset.stage === stage) stageIndicator.setAttribute("aria-current", "step");
       else stageIndicator.removeAttribute("aria-current");
     }
-    for (const id of ["guest-details", "booking-payment", "booking-confirmation"]) byId(id).hidden = id !== panelId;
-    byId(headingId).focus();
+    byId("guest-details").hidden = !showDetails;
+    byId("booking-payment").hidden = showDetails;
+    byId(showDetails ? "details-title" : "payment-title").focus();
   }
 
-  const payment = initBookingPayment(api, {
-    onConfirmed(reference, { testMode, receiptStatus }) {
-      byId("confirmation-reference").textContent = reference;
-      if (testMode || paymongoTest) {
-        byId("confirmation-title").textContent = "Test booking confirmed";
-        byId("confirmation-message").textContent = "PayMongo confirmed the test payment and the test reservation.";
-        byId("confirmation-reference-note").hidden = true;
-        byId("confirmation-contact").hidden = true;
-        byId("preview-return").hidden = false;
-      } else {
-        byId("confirmation-contact").href = "mailto:" + property.email;
-        if (receiptStatus === "sent") byId("confirmation-reference-note").textContent = "Your booking receipt was sent by email. Keep the reference for check-in.";
-        if (receiptStatus === "pending") byId("confirmation-reference-note").textContent = "Your booking receipt is queued for email. Keep the reference for check-in.";
-      }
-      showStage("confirmation", "booking-confirmation", "confirmation-title");
+  function showPaymentOptions(reference) {
+    const saved = Boolean(reference);
+    byId("booking-request-saved").hidden = !saved;
+    byId("payment-reference").textContent = reference || "";
+    byId("payment-preview-note").hidden = saved;
+    byId("back-to-guest-details").hidden = saved;
+    const contact = byId("payment-contact");
+    if (saved) {
+      contact.href = "mailto:" + property.email;
+      addReceivingQrs(byId("booking-payment"), property);
     }
-  });
-
-  function showPaymentPreview() {
-    byId("payment-title").textContent = "PayMongo QR Ph";
-    byId("payment-instructions").textContent = "Connect the PayMongo test backend to generate a QR Ph code for the deposit.";
-    byId("payment-reference-row").hidden = true;
-    byId("create-payment").hidden = true;
-    byId("back-to-guest-details").hidden = false;
-    showStage("payment", "booking-payment", "payment-title");
+    contact.hidden = !saved;
+    showStage("payment");
   }
 
   byId("back-to-guest-details").addEventListener("click", () => {
-    showStage("details", "guest-details", "details-title");
+    showStage("details");
   });
 
   async function checkAvailability() {
@@ -146,7 +145,7 @@ function initCheckout(stay, selectedRoom, property) {
     retry.hidden = true;
     availability.textContent = "Checking room availability…";
     try {
-      const [snapshot] = await Promise.all([api.availability(), checkoutReady, catalogReady]);
+      const snapshot = await api.availability();
       const booked = parseAvailabilityResponse(snapshot);
       isAvailable = guests <= selectedRoom.capacity && isFree(booked, selectedRoom.id, start, end);
       availability.textContent = isAvailable
@@ -163,12 +162,6 @@ function initCheckout(stay, selectedRoom, property) {
   }
 
   retry.addEventListener("click", checkAvailability);
-  // The API also checks availability and recalculates the price on booking creation.
-  const catalogReady = api.catalog().then((catalog) => {
-    if (applyServerCatalog(catalog)) {
-      byId("stay-price").textContent = peso(selectedRoom.nightlyRate * nights);
-    }
-  }).catch(() => { /* The displayed catalog price remains an estimate. */ });
   checkAvailability();
 
   function handleGuestEdit() {
@@ -181,20 +174,20 @@ function initCheckout(stay, selectedRoom, property) {
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (!isAvailable || saving) return;
+    if (!isAvailable || saving || byId("guest-details").hidden) return;
     updateGuestForm();
     if (submit.disabled || !form.reportValidity()) return;
-    const values = new FormData(form);
-    const name = values.get("guest_name").trim();
-    const phone = values.get("phone").trim();
-    if (isLocalPreview && !paymongoTest) {
-      showPaymentPreview();
+    if (isLocalPreview) {
+      showPaymentOptions();
       return;
     }
 
+    const values = new FormData(form);
     const payload = {
-      room: selectedRoom.id, checkin: stay.checkin, checkout: stay.checkout,
-      adults: stay.adults, children: stay.children, guest_name: name, phone,
+      room: selectedRoom.id, roomRevision: selectedRoom.revision, checkin: stay.checkin, checkout: stay.checkout,
+      pricingRevision: selectedRoom.pricingRevision,
+      adults: stay.adults, children: stay.children,
+      guest_name: values.get("guest_name").trim(), phone: values.get("phone").trim(),
       email: values.get("email").trim(),
       notes: values.get("notes").trim() || null
     };
@@ -208,18 +201,18 @@ function initCheckout(stay, selectedRoom, property) {
     try {
       const result = await api.createBooking({ ...payload, reference });
       if (!validateQuote(result, reference, nights)) {
-        error.textContent = "We couldn't verify the saved booking price. Contact the hotel with reference " + reference + " before paying.";
+        error.textContent = "We couldn't verify your booking request. Please try again or contact the hotel.";
         return;
       }
       byId("stay-price-label").textContent = "Stay total";
-      byId("stay-price").textContent = peso(result.quote.total);
+      renderPrice(byId("stay-price"), result.quote.total, result.quote.originalTotal);
       byId("change-room").hidden = true;
-      payment.setBooking(reference, selectedRoom.id, paymongoTest);
-      showStage("payment", "booking-payment", "payment-title");
+      lastAttempt = null;
+      showPaymentOptions(result.reference);
       form.reset();
     } catch (issue) {
       if (issue.status === 409) {
-        error.textContent = "We couldn't reserve this room for the selected dates. Go back and check the rooms again.";
+        error.textContent = "We couldn't save this request. Go back and check the rooms again.";
         isAvailable = false;
       } else {
         error.textContent = issue.status === 429
@@ -230,7 +223,7 @@ function initCheckout(stay, selectedRoom, property) {
       saving = false;
       fields.disabled = false;
       updateGuestForm();
-      submit.textContent = "Continue to payment";
+      submit.textContent = submitLabel;
     }
   });
 }

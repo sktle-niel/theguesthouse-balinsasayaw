@@ -1,12 +1,12 @@
-import { createBookingApi } from "./lib/bookingApi.js?v=20261207.14";
+import { createBookingApi } from "./lib/bookingApi.js?v=20261209.44";
 import { API_BASE } from "./lib/siteConfig.js?v=20261207.19";
-import { PROPERTIES, ROOMS, propertyById, applyServerCatalog } from "./lib/catalog.js?v=20261207.14";
+import { PROPERTIES, ROOMS, propertyById, applyServerCatalog } from "./lib/catalog.js?v=20261209.32";
 import { addDays, fromISO, isStayLengthValid, MAX_STAY_NIGHTS, nightsBetween, pretty, toISO, todayInPalawanISO } from "./lib/dates.js?v=20261207.18";
-import { parseAvailabilityResponse } from "./lib/availability.js?v=20261207.18";
-import { readRoomSearch, saveRoomSearch } from "./lib/roomSearch.js?v=20261207.20";
+import { parseAvailabilityResponse } from "./lib/availability.js?v=20261209.32";
+import { readRoomSearch, saveRoomSearch } from "./lib/roomSearch.js?v=20261209.32";
 import { initCustomSelects } from "./components/customSelects.js?v=20261207.26";
 import { initDateRangePicker } from "./components/dateRangePicker.js?v=20261207.18";
-import { renderRoomResults } from "./components/roomResults.js?v=20261207.18";
+import { renderRoomResults } from "./components/roomResults.js?v=20261209.39";
 
 const api = createBookingApi(API_BASE);
 const form = document.querySelector("#results-search");
@@ -96,8 +96,13 @@ async function checkRooms(forceRefresh = false) {
   submit.disabled = true;
   render(search);
   try {
-    const response = await api.availability();
-    const ranges = parseAvailabilityResponse(response);
+    const [catalog, response] = await Promise.allSettled([api.catalog(), api.availability()]);
+    if (thisRequest !== requestId) return;
+    const catalogReady = catalog.status === "fulfilled" && applyServerCatalog(catalog.value, API_BASE);
+    if (catalog.status === "rejected") throw catalog.reason;
+    if (!catalogReady) throw new Error("Invalid room catalog.");
+    if (response.status === "rejected") throw response.reason;
+    const ranges = parseAvailabilityResponse(response.value);
     if (thisRequest !== requestId) return;
     booked = ranges;
     checkedAt = Date.now();
@@ -137,9 +142,5 @@ initDateRangePicker({
   checkoutInput,
   onSelect: checkRooms
 });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkRooms(true); });
 checkRooms();
-api.catalog().then((catalog) => {
-  if (applyServerCatalog(catalog)) {
-    try { render(currentSearch()); } catch (_issue) { /* Search form shows its validation error. */ }
-  }
-}).catch(() => { /* Published rates remain visible; the server supplies the final quote. */ });

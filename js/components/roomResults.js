@@ -1,6 +1,6 @@
-import { fromISO } from "../lib/dates.js?v=20261207.18";
-import { isFree } from "../lib/availability.js?v=20261207.18";
-import { peso } from "../lib/catalog.js?v=20261207.14";
+import { fromISO, todayInPalawanISO } from "../lib/dates.js?v=20261207.18";
+import { isFree } from "../lib/availability.js?v=20261209.32";
+import { advertisedRoomPromo, formatPromoDates, renderPrice, stayPrice } from "../lib/roomPricing.js?v=20261209.39";
 
 function element(tag, className, content) {
   const node = document.createElement(tag);
@@ -9,8 +9,28 @@ function element(tag, className, content) {
   return node;
 }
 
+function renderRoomPricing(room, search, today) {
+  const pricing = element("div", "results-room-pricing");
+  const rate = element("p", "stay-room-rate");
+  const price = stayPrice(room, search.checkin, search.checkout);
+  const promo = price.discountNights ? null : advertisedRoomPromo(room, today);
+  if (price.discountNights === price.nights && price.discountedNightly !== null) {
+    renderPrice(rate, price.discountedNightly, room.nightlyRate, " / night");
+  } else if (price.discountNights) {
+    renderPrice(rate, price.total, price.originalTotal, " stay total");
+  } else if (promo) {
+    pricing.append(element("p", "results-room-rate-label", "Promo nights · " + formatPromoDates(promo)));
+    renderPrice(rate, promo.nightlyRate, room.nightlyRate, " / night");
+  } else {
+    renderPrice(rate, room.nightlyRate, null, " / night");
+  }
+  pricing.append(rate);
+  return pricing;
+}
+
 export function renderRoomResults(container, property, rooms, search, booked, state, onBook) {
   const start = fromISO(search.checkin), end = fromISO(search.checkout);
+  const today = todayInPalawanISO();
   const guests = search.adults + search.children;
   const cards = rooms.filter((room) => room.property === property.id).map((room) => {
     const card = element("article", "stay-room results-room");
@@ -24,7 +44,7 @@ export function renderRoomResults(container, property, rooms, search, booked, st
     const description = element("p", "results-room-description", room.description);
     const facts = element("p", "stay-room-facts", "Up to " + room.capacity + " guests" +
       (property.breakfastIncluded === true ? " · Breakfast included" : ""));
-    const rate = element("p", "stay-room-rate", peso(room.nightlyRate) + " / night");
+    const pricing = renderRoomPricing(room, search, today);
     const status = element("p", "results-room-status");
     const button = element("button", "btn btn-ink", "Book this room");
     button.type = "button";
@@ -50,9 +70,10 @@ export function renderRoomResults(container, property, rooms, search, booked, st
       button.addEventListener("click", () => onBook(room.id));
     }
 
-    info.append(title, description, facts, rate, status, button);
+    info.append(title, description, facts, pricing, status, button);
     card.append(photo, info);
     return card;
   });
-  container.replaceChildren(...cards);
+  container.replaceChildren(...(cards.length ? cards : [element("p", "results-room-description",
+    state === "ready" ? "No rooms are currently listed for this property." : "Checking the room catalog…")]));
 }

@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="assets/img/rooftop-sunset.jpg">
-  <link rel="stylesheet" href="css/style.css?v=20261207.28">
+  <link rel="stylesheet" href="css/style.css?v=20261209.42">
   <script type="application/ld+json">
   [{
     "@context": "https://schema.org",
@@ -276,6 +276,23 @@
     </div>
   </footer>
 
+  <button class="btn home-promo-trigger" id="home-promo-trigger" type="button" aria-haspopup="dialog" aria-controls="home-promo" hidden>
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.75 3h7.5l6.75 6.75a1.5 1.5 0 0 1 0 2.12l-5.13 5.13a1.5 1.5 0 0 1-2.12 0L3 10.25V3zM6.75 6.75h.01" /></svg>
+    Promo
+  </button>
+  <dialog class="home-promo" id="home-promo" aria-label="Featured promo posters">
+    <img class="home-promo-photo" alt="">
+    <form method="dialog" class="home-promo-actions">
+      <button class="home-promo-close" type="submit" aria-label="Close promotion" autofocus>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" /></svg>
+      </button>
+    </form>
+    <div class="home-promo-carousel" role="group" aria-label="Promo slides" hidden>
+      <button type="button" data-promo-prev aria-label="Previous promo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg></button>
+      <button type="button" data-promo-next aria-label="Next promo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button>
+    </div>
+  </dialog>
+
   <!-- Lightbox -->
   <dialog class="lightbox" id="lightbox" aria-label="Photo viewer">
     <figure>
@@ -289,6 +306,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=20261207.28"></script>
+  <script type="module" src="js/main.js?v=20261209.44"></script>
 </body>
 </html>
