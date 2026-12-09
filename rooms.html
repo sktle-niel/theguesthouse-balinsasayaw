@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261207.20">
-  <script type="module" src="js/rooms.js?v=20261207.20"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261207.26">
+  <script type="module" src="js/rooms.js?v=20261207.26"></script>
 </head>
 <body>
   <a class="skip" href="#room-results">Skip to rooms</a>
@@ -34,12 +34,13 @@
       </div>
 
       <form class="results-search" id="results-search" novalidate aria-label="Search room availability">
-        <label class="results-field results-property"><span>Hotel</span>
+        <div class="results-field results-property">
+          <label for="results-property">Hotel</label>
           <select id="results-property" name="property">
             <option value="guesthouse">The Guesthouse</option>
             <option value="kerusso">Kerusso Haven</option>
           </select>
-        </label>
+        </div>
         <div class="results-date-range">
           <div class="results-date-fields">
             <label class="results-field"><span>Check-in</span><input id="results-in" name="checkin" type="date" required></label>

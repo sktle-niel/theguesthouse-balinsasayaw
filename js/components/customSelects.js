@@ -1,100 +1,113 @@
-// Pointer users get a styled menu while keyboard and touch keep the native select.
+// Keep the native select as the form value and fallback when JavaScript is unavailable.
 export function initCustomSelects(selectors) {
-  var $ = function (selector) { return document.querySelector(selector); };
-  var fine = window.matchMedia("(hover: hover) and (pointer: fine)");
-  if (!fine.matches) return;
-  var open = null;
+  for (const selector of selectors) {
+    const select = document.querySelector(selector);
+    const label = select?.labels[0];
+    if (!select || !label || select.hidden || !select.options.length) continue;
+    enhanceSelect(select, label);
+  }
+}
 
-  function close(focusSel) {
-    if (!open) return;
-    var o = open; open = null;
-    o.panel.remove();
-    o.select.removeAttribute("aria-expanded");
-    document.removeEventListener("pointerdown", onDocDown, true);
-    window.removeEventListener("resize", place);
-    window.removeEventListener("scroll", place, true);
-    if (focusSel) o.select.focus();
+function enhanceSelect(select, label) {
+  const field = select.parentElement;
+  const trigger = document.createElement("button");
+  const panel = document.createElement("ul");
+  const fieldName = label.textContent.trim();
+  trigger.id = select.id + "-trigger";
+  trigger.className = "cs-trigger";
+  trigger.type = "button";
+  trigger.setAttribute("aria-expanded", "false");
+  trigger.setAttribute("aria-controls", select.id + "-options");
+  panel.id = select.id + "-options";
+  panel.className = "cs-panel";
+  panel.setAttribute("aria-label", fieldName);
+  panel.hidden = true;
+
+  const choices = Array.from(select.options, (option, index) => {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.className = "cs-opt";
+    button.type = "button";
+    button.textContent = option.label;
+    button.disabled = option.disabled || option.closest("optgroup")?.disabled === true;
+    button.addEventListener("click", () => {
+      const changed = select.selectedIndex !== index;
+      select.selectedIndex = index;
+      if (changed) select.dispatchEvent(new Event("change", { bubbles: true }));
+      close(true);
+    });
+    item.append(button);
+    panel.append(item);
+    return button;
+  });
+
+  function syncSelection() {
+    const current = select.selectedOptions[0]?.label || "Select";
+    trigger.textContent = current;
+    trigger.setAttribute("aria-label", fieldName + ": " + current);
+    choices.forEach((button, index) => {
+      button.setAttribute("aria-pressed", String(index === select.selectedIndex));
+    });
   }
-  function place() {
-    if (!open) return;
-    var anchor = open.select.closest(".qb-property, .results-property") || open.select;
-    var r = anchor.getBoundingClientRect(), p = open.panel;
-    p.style.width = r.width + "px";
-    p.style.left = Math.max(8, Math.min(r.left, window.innerWidth - p.offsetWidth - 8)) + "px";
-    var below = window.innerHeight - r.bottom;
-    p.style.top = (below < p.offsetHeight + 12 && r.top > p.offsetHeight + 12
-      ? r.top - p.offsetHeight - 6 : r.bottom + 6) + "px";
+
+  function close(restoreFocus = false) {
+    if (panel.hidden) return;
+    panel.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+    if (restoreFocus) trigger.focus({ preventScroll: true });
   }
-  function onDocDown(e) {
-    if (open && !open.panel.contains(e.target) && e.target !== open.select) close(false);
+
+  function open(fromEnd = false) {
+    const enabled = choices.filter((choice) => !choice.disabled);
+    if (!enabled.length) return;
+    syncSelection();
+    panel.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    const current = choices[select.selectedIndex];
+    const target = current && !current.disabled ? current : enabled.at(fromEnd ? -1 : 0);
+    target.focus({ preventScroll: true });
   }
-  function setActive(i) {
-    if (!open) return;
-    open.opts.forEach(function (el, j) { el.classList.toggle("is-active", j === i); });
-    open.active = i;
-    if (open.opts[i]) open.opts[i].scrollIntoView({ block: "nearest" });
-  }
-  function move(d) {
-    if (!open) return;
-    var n = open.opts.length, i = open.active;
-    for (var k = 0; k < n; k++) { i = (i + d + n) % n; if (!open.opts[i].classList.contains("is-disabled")) { setActive(i); return; } }
-  }
-  function commit(i) {
-    if (!open) return;
-    var el = open.opts[i], sel = open.select;
-    if (!el || el.classList.contains("is-disabled")) return;
-    if (sel.value !== el.getAttribute("data-value")) {
-      sel.value = el.getAttribute("data-value");
-      sel.dispatchEvent(new Event("change", { bubbles: true }));
+
+  trigger.addEventListener("click", () => {
+    if (panel.hidden) open();
+    else close(true);
+  });
+  field.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !panel.hidden) {
+      event.preventDefault();
+      event.stopPropagation();
+      close(true);
+      return;
     }
-    close(true);
-  }
-  function openFor(sel) {
-    close(false);
-    var panel = document.createElement("ul");
-    panel.className = "cs-panel" + ((sel.id === "qb-property" || sel.id === "results-property") ? " cs-panel-quickbook" : "");
-    panel.setAttribute("aria-hidden", "true");
-    panel.addEventListener("mousedown", function (e) { e.preventDefault(); }); // keep focus on select
-    var opts = [], selIdx = 0;
-    Array.prototype.forEach.call(sel.options, function (o) {
-      var li = document.createElement("li");
-      li.className = "cs-opt";
-      if (o.disabled) li.classList.add("is-disabled");
-      if (o.selected) { li.classList.add("is-selected"); selIdx = opts.length; }
-      li.setAttribute("data-value", o.value);
-      li.textContent = o.textContent;
-      li.addEventListener("click", function () { commit(opts.indexOf(li)); });
-      li.addEventListener("mousemove", function () { setActive(opts.indexOf(li)); });
-      panel.appendChild(li);
-      opts.push(li);
-    });
-    (document.querySelector("dialog[open]") || document.body).appendChild(panel);
-    sel.setAttribute("aria-expanded", "true");
-    open = { select: sel, panel: panel, opts: opts, active: selIdx };
-    place(); setActive(selIdx);
-    document.addEventListener("pointerdown", onDocDown, true);
-    window.addEventListener("resize", place);
-    window.addEventListener("scroll", place, true);
-  }
-  function enhance(sel) {
-    sel.addEventListener("mousedown", function (e) {
-      if (!fine.matches) return;
-      e.preventDefault();
-      if (open && open.select === sel) close(true); else { sel.focus(); openFor(sel); }
-    });
-    sel.addEventListener("keydown", function (e) {
-      if (!(open && open.select === sel)) return;
-      if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
-      else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
-      else if (e.key === "Home") { e.preventDefault(); setActive(0); }
-      else if (e.key === "End") { e.preventDefault(); setActive(open.opts.length - 1); }
-      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); commit(open.active); }
-      else if (e.key === "Escape") { e.preventDefault(); close(true); }
-    });
-    sel.addEventListener("blur", function () {
-      setTimeout(function () { if (open && open.select === sel && document.activeElement !== sel) close(false); }, 0);
-    });
-  }
-  selectors.forEach(function (s) { var el = $(s); if (el) enhance(el); });
-  if (fine.addEventListener) fine.addEventListener("change", function () { if (!fine.matches) close(false); });
+    const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
+    if (!keys.includes(event.key)) return;
+    if (panel.hidden) {
+      if (event.target === trigger && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+        event.preventDefault();
+        open(event.key === "ArrowUp");
+      }
+      return;
+    }
+    const enabled = choices.filter((choice) => !choice.disabled);
+    const index = enabled.indexOf(document.activeElement);
+    let next = 0;
+    if (event.key === "End") next = enabled.length - 1;
+    if (event.key === "ArrowDown") next = (index + 1) % enabled.length;
+    if (event.key === "ArrowUp") next = (index - 1 + enabled.length) % enabled.length;
+    event.preventDefault();
+    enabled[next]?.focus({ preventScroll: true });
+  });
+  field.addEventListener("focusout", (event) => {
+    if (!field.contains(event.relatedTarget)) close();
+  });
+  document.addEventListener("pointerdown", (event) => {
+    if (!field.contains(event.target)) close();
+  });
+  select.addEventListener("change", syncSelection);
+  window.addEventListener("pageshow", syncSelection);
+
+  select.after(trigger, panel);
+  label.htmlFor = trigger.id;
+  select.hidden = true;
+  syncSelection();
 }

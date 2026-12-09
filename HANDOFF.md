@@ -8,7 +8,7 @@ Before pushing, confirm the actual number of physical units for each room type, 
 
 The notes below are historical and may mention deleted admin routes, old room names, or the old one-property flow. Use the current README and source code for implementation details.
 
-> **Update 2026-12-07:** The admin dashboard and `/api/admin` routes have been removed from the local frontend and backend repositories. The older admin instructions below describe historical behavior. Pending bookings can now be confirmed only by the PayMongo paid webhook; there is no manual dashboard fallback.
+> **Update 2026-12-07:** The private `/admin` booking desk and token-guarded `/api/admin` routes are active again. Staff acceptance uses the same room lock and overlap check as the PayMongo webhook. The dashboard token is supplied through `ADMIN_DASHBOARD_TOKEN` and is never stored in the browser.
 > The public booking status form and guest detail lookup API were also removed. Frontend booking save now completes before payment can start. Payment exceptions are recorded in the backend `payment_issues` table for reconciliation.
 > **Refactor:** Frontend JavaScript now uses native modules in `js/lib/` and `js/components/`; serve the folder over HTTP for local preview. Backend code is grouped under `src/db/`, `src/domain/`, and `src/services/`. Live availability has no sample fallback. See each repository's README for the current layout.
 
@@ -100,8 +100,8 @@ POST /api/paymongo/webhook    (PayMongo -> us)      auto-confirm on paid
 GET  /api/availability        -> { booked:[...] }   confirmed bookings only
 POST /api/bookings            -> { reference }       creates a PENDING booking
 GET  /api/admin/bookings      (X-Admin-Token)        list
-PATCH /api/admin/bookings/:id/confirm | /cancel
-GET  /admin                                           owner console (web page)
+PATCH /api/admin/bookings/:reference/status           accept or cancel
+GET  /admin                                           staff booking desk
 ```
 
 ### Payment gateway is in-site (no redirect) — 2026-12-02

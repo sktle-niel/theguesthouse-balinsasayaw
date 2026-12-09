@@ -10,7 +10,7 @@
 
 Older tasks below are historical and may refer to removed admin routes or the one-property catalog.
 
-> **Update 2026-12-07:** The admin dashboard, owner links, and `/api/admin` routes were removed from the local repositories. Older completed tasks below are historical. Paid webhook delivery is required to confirm pending bookings; manual dashboard confirmation is no longer available.
+> **Update 2026-12-07:** The private `/admin` booking desk and token-guarded `/api/admin` routes are active. Staff acceptance is available after owner verification and uses the same room lock and overlap check as the PayMongo webhook.
 > The public booking status lookup was removed for guest privacy. The booking flow now waits for a stored booking before payment, and paid room conflicts are recorded for reconciliation.
 
 Tracker for the website (`theguesthouse/`) and the payment/booking backend
