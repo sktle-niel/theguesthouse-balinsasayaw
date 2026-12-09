@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Booking desk · Balinsasayaw Stays</title>
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <link rel="icon" href="assets/black-swallow.png?v=20261207.1" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/admin.css?v=20261207.2">
+  <script type="module" src="js/admin.js?v=20261207.2"></script>
+</head>
+<body class="admin-body">
+  <section class="admin-login" id="admin-login" aria-labelledby="login-title">
+    <div class="login-mark"><img src="assets/black-swallow.png" width="50" height="43" alt=""></div>
+    <p class="eyebrow">Authorized access</p>
+    <h1 id="login-title">Booking desk</h1>
+    <p class="login-note" id="login-note">Sign in with your staff account.</p>
+    <form id="login-form" novalidate>
+      <div class="login-step" id="credentials-step">
+        <div class="login-field">
+          <label for="admin-email">Email address</label>
+          <input id="admin-email" name="email" type="email" autocomplete="username" required>
+        </div>
+        <div class="login-field">
+          <label for="admin-password">Password</label>
+          <input id="admin-password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+      </div>
+      <div class="login-step" id="mfa-step" hidden>
+        <p class="mfa-context">Enter the six-digit verification code.</p>
+        <div class="login-field">
+          <label for="admin-mfa">Verification code</label>
+          <input id="admin-mfa" name="mfa" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code">
+        </div>
+      </div>
+      <div class="login-actions">
+        <button class="admin-button admin-button-primary" id="login-submit" type="submit">Continue</button>
+        <button class="admin-button admin-button-secondary" id="login-back" type="button" hidden>Back</button>
+      </div>
+      <p class="preview-note" id="preview-note" hidden>Local UI preview only. No live booking data or actions.</p>
+      <p class="admin-error" id="login-error" role="alert"></p>
+    </form>
+  </section>
+
+  <div class="admin-shell" id="admin-app" hidden>
+    <aside class="admin-sidebar" aria-label="Staff navigation">
+      <a class="admin-brand" href="/" aria-label="Balinsasayaw Stays home">
+        <img src="assets/black-swallow.png" width="42" height="36" alt="">
+        <span><strong>Balinsasayaw</strong><small>Booking desk</small></span>
+      </a>
+      <nav class="admin-nav">
+        <a class="is-active" href="#overview" data-view="overview" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/></svg>
+          Overview
+        </a>
+        <a href="#bookings" data-view="bookings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15"/><path d="M8 3v4M16 3v4M4 10h16M8 14h3M8 17h6"/></svg>
+          Bookings
+        </a>
+        <a href="#history" data-view="history">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.5M4 4v4.5h4.5"/><path d="M12 8v4l2.5 1.5"/></svg>
+          History
+        </a>
+        <a href="/" class="admin-nav-site">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg>
+          Open website
+        </a>
+      </nav>
+      <div class="admin-sidebar-footer">
+        <span>Private staff area</span>
+        <button class="text-button" id="logout-button" type="button" hidden>Sign out</button>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <header class="admin-topbar">
+        <div>
+          <p class="eyebrow">Operations</p>
+          <h1>Booking desk</h1>
+        </div>
+        <div class="admin-topbar-actions">
+          <span class="preview-badge" id="preview-badge" hidden>UI preview</span>
+          <span class="admin-date" id="today-label"></span>
+          <button class="icon-button" id="refresh-button" type="button" aria-label="Refresh bookings" title="Refresh bookings" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14M21 19v-5h-5"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div id="admin-content" hidden>
+        <section class="admin-overview" id="overview" aria-labelledby="overview-title">
+          <div class="section-heading">
+            <div><p class="eyebrow">Today</p><h2 id="overview-title">Reservation overview</h2></div>
+            <span class="sync-status" id="sync-status" role="status"></span>
+          </div>
+          <div class="summary-grid" id="summary-grid"></div>
+        </section>
+
+        <section class="admin-bookings" id="bookings" aria-labelledby="bookings-title">
+          <div class="section-heading booking-heading">
+            <div><p class="eyebrow">Reservations</p><h2 id="bookings-title">Booking queue</h2></div>
+            <div class="filter-tabs" role="tablist" aria-label="Booking status">
+              <button class="filter-tab is-active" type="button" data-filter="all" role="tab" aria-selected="true">All</button>
+              <button class="filter-tab" type="button" data-filter="pending" role="tab" aria-selected="false">Pending</button>
+              <button class="filter-tab" type="button" data-filter="confirmed" role="tab" aria-selected="false">Accepted</button>
+              <button class="filter-tab" type="button" data-filter="cancelled" role="tab" aria-selected="false">Cancelled</button>
+            </div>
+          </div>
+          <div class="booking-list" id="booking-list" aria-live="polite"></div>
+          <p class="empty-state" id="empty-state" hidden>No bookings found.</p>
+          <p class="admin-error list-error" id="list-error" role="alert"></p>
+        </section>
+
+        <section class="admin-history" id="history" aria-labelledby="history-title" hidden>
+          <div class="section-heading">
+            <div><p class="eyebrow">Records</p><h2 id="history-title">Booking history</h2></div>
+          </div>
+          <div class="booking-list" id="history-list" aria-live="polite"></div>
+          <p class="empty-state" id="history-empty" hidden>No history found.</p>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

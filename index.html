@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="assets/img/rooftop-sunset.jpg">
-  <link rel="stylesheet" href="css/style.css?v=20261207.20">
+  <link rel="stylesheet" href="css/style.css?v=20261207.28">
   <script type="application/ld+json">
   [{
     "@context": "https://schema.org",
@@ -53,10 +53,6 @@
 
   <header class="site-header" id="top">
     <div class="header-inner">
-      <div class="header-contact" aria-label="Contact The Guesthouse">
-        <a href="tel:+639998846076" aria-label="Call The Guesthouse">Call</a>
-        <a href="mailto:theguesthouse.balinsasayaw2026@gmail.com" aria-label="Email The Guesthouse">Email</a>
-      </div>
       <a class="brand" href="#top" aria-label="Balinsasayaw Stays, home">
         <img class="brand-mark" src="assets/black-swallow.png" width="44" height="37" alt="">
         <span class="brand-text"><strong>Balinsasayaw Stays</strong><small>Puerto Princesa · Palawan</small></span>
@@ -87,7 +83,13 @@
         <h1 id="hero-title" class="visually-hidden">Balinsasayaw Stays in Puerto Princesa</h1>
 
         <form class="quickbook" id="quickbook" novalidate aria-label="Check dates">
-          <label class="qb-field qb-property"><span>Choose your hotel</span><select id="qb-property" name="property"><option value="guesthouse">The Guesthouse</option><option value="kerusso">Kerusso Haven</option></select></label>
+          <div class="qb-field qb-property">
+            <label for="qb-property">Choose your hotel</label>
+            <select id="qb-property" name="property">
+              <option value="guesthouse">The Guesthouse</option>
+              <option value="kerusso">Kerusso Haven</option>
+            </select>
+          </div>
           <div class="qb-field qb-dates">
             <span>Stay dates</span>
             <button id="qb-dates-trigger" class="qb-control" type="button" aria-expanded="false" aria-controls="qb-calendar" hidden>Select your dates</button>
@@ -101,7 +103,6 @@
             <span>Guests</span>
             <button id="qb-guests" class="qb-control" type="button" aria-expanded="false" aria-controls="qb-guest-panel">1 room · 2 adults</button>
             <div class="qb-guest-panel qb-popover" id="qb-guest-panel" hidden>
-              <p>One room per booking</p>
               <div class="qb-guest-row"><span>Adults</span><div><button type="button" data-guest="adults" data-delta="-1" aria-label="Remove adult">−</button><output id="qb-adults" name="adults">2</output><button type="button" data-guest="adults" data-delta="1" aria-label="Add adult">+</button></div></div>
               <div class="qb-guest-row"><span>Children</span><div><button type="button" data-guest="children" data-delta="-1" aria-label="Remove child">−</button><output id="qb-children" name="children">0</output><button type="button" data-guest="children" data-delta="1" aria-label="Add child">+</button></div></div>
               <small>For groups over four, please contact the hotel.</small>
@@ -120,10 +121,7 @@
     <section class="stays" id="stays" aria-labelledby="stays-title">
       <div class="container">
         <div class="section-head stays-intro">
-          <p class="tag">Stay with Balinsasayaw</p>
-          <h2 id="stays-title">Two places. One warm welcome.</h2>
-          <p>Find the stay that fits your Palawan plans, then book directly with us.</p>
-          <a class="intro-arrow" href="#property-grid" aria-label="Explore our two hotels">↓</a>
+          <h2 id="stays-title">Our stays in Palawan</h2>
         </div>
         <div class="property-grid" id="property-grid"></div>
         <div class="kerusso-scenes" aria-label="Kerusso Haven photos">
@@ -135,38 +133,28 @@
       </div>
     </section>
 
-    <!-- ABOUT -->
-    <section class="about" id="about" aria-label="About the guesthouse">
-      <div class="container about-grid">
-        <p class="tag">The Guesthouse</p>
-        <div>
-          <p class="statement">
-            A calm, clean place to rest between island days, <span class="muted">with HAPAG dining just off the lobby and the Balinsasayaw nipa huts a short walk away.</span>
-          </p>
-
-          <ul class="amenities" aria-label="In the rooms">
-            <li>
-              <span class="amenity-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v24M5.6 10l20.8 12M5.6 22 26.4 10" /><path d="m12.5 5.5 3.5 3 3.5-3M12.5 26.5l3.5-3 3.5 3" /></svg></span>
-              <span>Air-conditioned rooms</span>
-            </li>
-            <li>
-              <span class="amenity-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="9" width="20" height="7" rx="3.5" /><rect x="8" y="16" width="16" height="7" rx="3.5" /><path d="M10 12.5h12" /></svg></span>
-              <span>Fresh linens &amp; towels</span>
-            </li>
-            <li>
-              <span class="amenity-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M13 4h6v3l2 3v17a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1V10l2-3Z" /><path d="M11 15h10M11 21h10" /></svg></span>
-              <span>Bottled water</span>
-            </li>
-            <li>
-              <span class="amenity-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 12h12l-1.5 14h-9Z" /><path d="M21 15h2.5a2.5 2.5 0 0 1 0 5H20.5" /><path d="M12 8c0-2 2-2 2-4M16 8c0-2 2-2 2-4" /></svg></span>
-              <span>Fridge &amp; kettle in select rooms</span>
-            </li>
-            <li>
-              <span class="amenity-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 15 16 6l12 9Z" /><path d="M8 15v9M24 15v9M16 15v9" /><path d="M3 27c2.2 0 2.2-1.5 4.3-1.5S9.6 27 11.8 27s2.2-1.5 4.2-1.5S18.3 27 20.5 27s2.1-1.5 4.2-1.5S27 27 29 27" /></svg></span>
-              <span>HAPAG restaurant on site</span>
-            </li>
-          </ul>
-        </div>
+    <!-- GUESTHOUSE AMENITIES -->
+    <section class="about" id="about" aria-labelledby="amenities-title">
+      <div class="container">
+        <h2 id="amenities-title">The Guesthouse amenities</h2>
+        <ul class="amenities" aria-label="In the rooms">
+          <li>
+            <span class="amenity-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v24M5.6 10l20.8 12M5.6 22 26.4 10" /><path d="m12.5 5.5 3.5 3 3.5-3M12.5 26.5l3.5-3 3.5 3" /></svg></span>
+            <span>Air-conditioned rooms</span>
+          </li>
+          <li>
+            <span class="amenity-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="9" width="20" height="7" rx="3.5" /><rect x="8" y="16" width="16" height="7" rx="3.5" /><path d="M10 12.5h12" /></svg></span>
+            <span>Fresh linens &amp; towels</span>
+          </li>
+          <li>
+            <span class="amenity-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M13 4h6v3l2 3v17a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1V10l2-3Z" /><path d="M11 15h10M11 21h10" /></svg></span>
+            <span>Bottled water</span>
+          </li>
+          <li>
+            <span class="amenity-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 12h12l-1.5 14h-9Z" /><path d="M21 15h2.5a2.5 2.5 0 0 1 0 5H20.5" /><path d="M12 8c0-2 2-2 2-4M16 8c0-2 2-2 2-4" /></svg></span>
+            <span>Fridge &amp; kettle in select rooms</span>
+          </li>
+        </ul>
       </div>
     </section>
 
@@ -174,49 +162,30 @@
     <section class="dining" id="dining" aria-labelledby="dining-title">
       <div class="container dining-grid">
         <div class="dining-photo">
-          <img src="assets/img/rooftop-sunset.jpg" width="1448" height="1086" loading="lazy" alt="Rooftop dining deck at dusk with timber tables under a steel canopy">
-          <span class="photo-caption" aria-hidden="true"><strong>HAPAG</strong>On-site restaurant and rooftop</span>
+          <img src="assets/img/rooftop-bar.jpg" width="1556" height="1174" loading="lazy" alt="The Guesthouse rooftop bar and lounge">
         </div>
         <div class="dining-copy">
           <h2 id="dining-title">Dining at The Guesthouse</h2>
-          <p>At The Guesthouse, HAPAG sits beside the lobby for breakfast and meals. Head up to its rooftop, or walk over to the separate Balinsasayaw nipa huts on the water.</p>
-          <dl class="facts">
-            <div><dt>Main restaurant</dt><dd>HAPAG, ground floor by the lobby</dd></div>
-            <div><dt>Balinsasayaw huts</dt><dd>A short walk away</dd></div>
-          </dl>
+          <p>HAPAG serves breakfast and meals beside the lobby. The Guesthouse also has a rooftop lounge, and the Balinsasayaw nipa huts are a separate restaurant a short walk away.</p>
         </div>
       </div>
     </section>
 
     <!-- GALLERY -->
     <section class="gallery" id="gallery" aria-labelledby="gallery-title">
-      <div class="gallery-pin">
-        <div class="container section-head split gallery-head">
-          <div>
-            <h2 id="gallery-title">Explore The Guesthouse</h2>
-            <p>The Guesthouse rooms, rooftop and courtyard.</p>
-          </div>
-          <div class="gallery-progress" aria-hidden="true">
-            <span class="gp-count"><span id="gp-now">01</span> / 09</span>
-            <span class="gp-bar"><span id="gp-fill"></span></span>
-          </div>
-          <div class="gallery-nav">
-            <button class="round-btn" type="button" data-scroll="-1" aria-label="Previous photos"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H4M9 5l-5 5 5 5" /></svg></button>
-            <button class="round-btn" type="button" data-scroll="1" aria-label="Next photos"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" /></svg></button>
-          </div>
+      <div class="container section-head split gallery-head">
+        <h2 id="gallery-title">The Guesthouse gallery</h2>
+        <div class="gallery-nav" aria-label="Gallery controls">
+          <button class="round-btn" type="button" data-scroll="-1" aria-label="Previous photos" aria-controls="gallery-viewport"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H4M9 5l-5 5 5 5" /></svg></button>
+          <button class="round-btn" type="button" data-scroll="1" aria-label="Next photos" aria-controls="gallery-viewport"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" /></svg></button>
         </div>
-        <div class="gallery-viewport" id="gallery-viewport">
-          <div class="gallery-track" id="gallery-track" aria-label="Photo gallery">
-            <button class="g-item" type="button" data-index="0"><img src="assets/img/rooftop-sunset.jpg" width="1448" height="1086" loading="lazy" alt="Rooftop dining deck at dusk"><span class="g-cap" aria-hidden="true">Rooftop dining at dusk</span></button>
-            <button class="g-item" type="button" data-index="1"><img src="assets/img/twin-room.jpg" width="2048" height="1536" loading="lazy" alt="Twin Room, front view"><span class="g-cap" aria-hidden="true">Twin Room, front view</span></button>
-            <button class="g-item" type="button" data-index="2"><img src="assets/img/double-room.jpg" width="2048" height="1536" loading="lazy" alt="Double Room with teal curtains"><span class="g-cap" aria-hidden="true">Double Room with teal curtains</span></button>
-            <button class="g-item" type="button" data-index="3"><img src="assets/img/queen-room.jpg" width="2048" height="1536" loading="lazy" alt="Queen Room with hardwood bed"><span class="g-cap" aria-hidden="true">Queen Room with hardwood bed</span></button>
-            <button class="g-item" type="button" data-index="4"><img src="assets/img/twin-room-lamps.jpg" width="2048" height="1536" loading="lazy" alt="Twin Room with rattan lamps and painted art"><span class="g-cap" aria-hidden="true">Twin Room with rattan lamps and painted art</span></button>
-            <button class="g-item" type="button" data-index="5"><img src="assets/img/twin-room-2.jpg" width="2048" height="1536" loading="lazy" alt="Twin Room, side view"><span class="g-cap" aria-hidden="true">Twin Room, side view</span></button>
-            <button class="g-item" type="button" data-index="6"><img src="assets/img/rooftop-bar.jpg" width="1556" height="1174" loading="lazy" alt="Rooftop bar and lounge with rattan lamps and a swing chair"><span class="g-cap" aria-hidden="true">Rooftop bar and lounge</span></button>
-            <button class="g-item" type="button" data-index="7"><img src="assets/img/courtyard.jpg" width="2048" height="1258" loading="lazy" alt="Garden courtyard atrium with plants and hardwood furniture"><span class="g-cap" aria-hidden="true">Garden courtyard</span></button>
-            <button class="g-item" type="button" data-index="8"><img src="assets/img/courtyard-2.jpg" width="2048" height="1536" loading="lazy" alt="Courtyard seating under a woven canopy with greenery"><span class="g-cap" aria-hidden="true">Courtyard seating</span></button>
-          </div>
+      </div>
+      <div class="gallery-viewport" id="gallery-viewport">
+        <div class="gallery-track" id="gallery-track">
+          <button class="g-item" type="button"><img src="assets/img/twin-room.jpg" width="2048" height="1536" loading="lazy" alt="Twin Room"><span class="g-cap" aria-hidden="true">Twin Room</span></button>
+          <button class="g-item" type="button"><img src="assets/img/double-room.jpg" width="2048" height="1536" loading="lazy" alt="Double Room"><span class="g-cap" aria-hidden="true">Double Room</span></button>
+          <button class="g-item" type="button"><img src="assets/img/queen-room.jpg" width="2048" height="1536" loading="lazy" alt="Queen Room"><span class="g-cap" aria-hidden="true">Queen Room</span></button>
+          <button class="g-item" type="button"><img src="assets/img/courtyard-2.jpg" width="2048" height="1536" loading="lazy" alt="Courtyard seating under a woven canopy"><span class="g-cap" aria-hidden="true">Garden courtyard</span></button>
         </div>
       </div>
     </section>
@@ -256,17 +225,33 @@
     <!-- CONTACT -->
     <section class="contact" id="contact" aria-labelledby="contact-title">
       <div class="container">
-        <h2 id="contact-title">Questions before you book?</h2>
-        <p>For The Guesthouse, call or text. For Kerusso Haven, send an email.</p>
-        <div class="contact-links">
-          <a class="contact-pill" href="tel:+639998846076">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h2.5l1.5 4-2 1.25a9 9 0 0 0 5.25 5.25L13.5 11l4 1.5V15a2 2 0 0 1-2 2A13.5 13.5 0 0 1 3 4.5a2 2 0 0 1 2-2Z" /></svg>
-            The Guesthouse: 0999 884 6076</a>
-          <a class="contact-pill" href="mailto:theguesthouse.balinsasayaw2026@gmail.com">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="11" rx="2" /><path d="m3 5.5 7 5.5 7-5.5" /></svg>
-            <span class="email-text">theguesthouse.balinsasayaw2026@gmail.com</span></a>
-          <a class="contact-pill" href="mailto:kerussohaven@gmail.com">Kerusso Haven: kerussohaven@gmail.com</a>
-        </div>
+        <h2 class="visually-hidden" id="contact-title">Questions before you book?</h2>
+        <ul class="contact-links">
+          <li>
+            <a class="contact-link" href="tel:+639998846076">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h2.5l1.5 4-2 1.25a9 9 0 0 0 5.25 5.25L13.5 11l4 1.5V15a2 2 0 0 1-2 2A13.5 13.5 0 0 1 3 4.5a2 2 0 0 1 2-2Z" /></svg>
+              <span><strong>0999 884 6076</strong><small>Call The Guesthouse</small></span>
+            </a>
+          </li>
+          <li>
+            <a class="contact-link" href="mailto:theguesthouse.balinsasayaw2026@gmail.com">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="16" rx="2" />
+                <path d="m3 6 9 7 9-7" />
+              </svg>
+              <span><strong>theguesthouse.balinsasayaw2026@gmail.com</strong><small>Email The Guesthouse</small></span>
+            </a>
+          </li>
+          <li>
+            <a class="contact-link" href="mailto:kerussohaven@gmail.com">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="16" rx="2" />
+                <path d="m3 6 9 7 9-7" />
+              </svg>
+              <span><strong>kerussohaven@gmail.com</strong><small>Email Kerusso Haven</small></span>
+            </a>
+          </li>
+        </ul>
       </div>
     </section>
   </main>
@@ -291,14 +276,6 @@
     </div>
   </footer>
 
-  <!-- Floating booking button: appears once the hero's Check availability button scrolls out of view (desktop/tablet). -->
-  <button class="book-fab" type="button" aria-label="Book now">
-    Book now
-    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" /></svg>
-  </button>
-
-
-
   <!-- Lightbox -->
   <dialog class="lightbox" id="lightbox" aria-label="Photo viewer">
     <figure>
@@ -312,6 +289,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=20261207.20"></script>
+  <script type="module" src="js/main.js?v=20261207.28"></script>
 </body>
 </html>

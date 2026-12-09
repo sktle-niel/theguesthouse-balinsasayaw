@@ -1,11 +1,12 @@
 import { initStayDraft } from "./lib/stayDraft.js?v=20261207.20";
 import { toISO, fromISO, addDays, isStayLengthValid, MAX_STAY_NIGHTS, todayInPalawanISO } from "./lib/dates.js?v=20261207.18";
 import { readRoomSearch, saveRoomSearch } from "./lib/roomSearch.js?v=20261207.20";
-import { initGallery } from "./components/gallery.js?v=20261207.14";
-import { initCustomSelects } from "./components/customSelects.js?v=20261207.14";
+import { initGallery } from "./components/gallery.js?v=20261207.28";
+import { initCustomSelects } from "./components/customSelects.js?v=20261207.26";
 import { initQuickBooking } from "./components/quickBooking.js?v=20261207.20";
-import { renderPropertyCards } from "./components/propertyCards.js?v=20261207.14";
+import { renderPropertyCards } from "./components/propertyCards.js?v=20261207.28";
 import { PROPERTIES, propertyById } from "./lib/catalog.js?v=20261207.14";
+import { isLocalPreview } from "./lib/siteConfig.js?v=20261207.21";
 
 /* Balinsasayaw Stays booking page. Booking and payment state live in the API. */
 (function () {
@@ -93,7 +94,7 @@ import { PROPERTIES, propertyById } from "./lib/catalog.js?v=20261207.14";
   }
 
   /* ---------- Reveal on scroll ---------- */
-  var revealTargets = $$(".statement, .amenities li, .dining-photo, .dining-copy, .map, .contact-links");
+  var revealTargets = $$(".amenities li, .dining-photo, .dining-copy, .map, .contact-links");
   if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     var ro = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
@@ -159,7 +160,12 @@ import { PROPERTIES, propertyById } from "./lib/catalog.js?v=20261207.14";
   $(".header-book").addEventListener("click", rememberHeroSearch);
 
   $$("[data-property]").forEach(function (link) {
-    link.addEventListener("click", function () { if (propertyById(link.dataset.property)) $("#qb-property").value = link.dataset.property; });
+    link.addEventListener("click", function () {
+      var propertySelect = $("#qb-property");
+      if (!propertyById(link.dataset.property) || propertySelect.value === link.dataset.property) return;
+      propertySelect.value = link.dataset.property;
+      propertySelect.dispatchEvent(new Event("change", { bubbles: true }));
+    });
   });
 
   /* ---------- Copy address ---------- */
@@ -172,23 +178,7 @@ import { PROPERTIES, propertyById } from "./lib/catalog.js?v=20261207.14";
 
   initCustomSelects(["#qb-property"]);
 
-  // Floating entry to the same room search after the hero scrolls away.
-  var bookFab = $(".book-fab");
-  var qbBtn = $(".qb-submit");
-  if (bookFab) {
-    bookFab.addEventListener("click", function () { rememberHeroSearch(); window.location.assign("rooms.html"); });
-    if (qbBtn && "IntersectionObserver" in window) {
-      var fabIo = new IntersectionObserver(function (entries) {
-        entries.forEach(function (en) { bookFab.classList.toggle("is-shown", !en.isIntersecting); });
-      }, { rootMargin: "0px 0px -40px 0px" });
-      fabIo.observe(qbBtn);
-    }
-  }
-
-  /* ---------- Clean URLs (no #hash) ----------
-     On the live site: yourdomain.com/gallery ...
-     (.htaccess serves index.html for these paths).
-     Opened from disk (file://): links scroll without adding #. */
+  /* ---------- Section navigation ---------- */
   var SECTIONS = ["about", "stays", "dining", "gallery", "location", "contact"];
   var isHttp = /^https?:$/.test(location.protocol);
 
@@ -200,19 +190,18 @@ import { PROPERTIES, propertyById } from "./lib/catalog.js?v=20261207.14";
   }
 
   function setUrl(id, push) {
-    if (isHttp) {
-      var path = id === "top" ? "/" : "/" + id;
-      if (location.pathname !== path) history[push ? "pushState" : "replaceState"]({ id: id }, "", path + location.search);
-    } else if (location.hash) {
-      history.replaceState(null, "", location.pathname + location.search);
-    }
+    var path = isHttp && !isLocalPreview && (id === "top" || SECTIONS.includes(id))
+      ? (id === "top" ? "/" : "/" + id) + location.search
+      : location.pathname + location.search + (id === "top" ? "" : "#" + id);
+    if (location.pathname + location.search + location.hash === path) return;
+    history[push ? "pushState" : "replaceState"]({ id: id }, "", path);
   }
 
   function idFromLocation() {
     var seg = location.pathname.replace(/\/+$/, "").split("/").pop();
     if (SECTIONS.indexOf(seg) > -1) return seg;
     var h = location.hash.slice(1);
-    if (h === "top" || SECTIONS.indexOf(h) > -1) return h;
+    if (h === "top" || h === "quickbook" || SECTIONS.indexOf(h) > -1) return h;
     return null;
   }
 

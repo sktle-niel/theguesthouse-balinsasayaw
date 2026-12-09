@@ -7,7 +7,7 @@ Static booking site for The Guesthouse and Kerusso Haven by Balinsasayaw in Puer
 1. A guest chooses a property, dates, and guests on the home page, then moves to `rooms.html`. The room page can switch hotels and shows availability for every room type from the backend. It does not invent free rooms when the API is unavailable.
 2. Selecting an available room opens `booking.html` with a stay summary and guest details form. The page checks current availability, saves a pending booking, and receives its reference and server price quote before enabling payment.
 3. The guest can generate an in-page PayMongo QR Ph code. The backend webhook confirms a paid booking if the room is still free. The confirmation page appears only when the payment status API verifies both the deposit and the booking. Payment issues are kept for owner reconciliation.
-4. Guests can contact the guesthouse with their reference. The public status form and admin dashboard were removed.
+4. Guests can contact the guesthouse with their reference. Staff manage reservations in the private `/admin` booking desk.
 
 The frontend is static HTML, CSS, and native JavaScript modules. Booking data and PayMongo secrets are handled by the sibling TypeScript API in `../backend-guesth`. PayPal remains disabled until the owner supplies a link.
 
@@ -17,6 +17,7 @@ The frontend is static HTML, CSS, and native JavaScript modules. Booking data an
 | --- | --- |
 | `index.html` | Guest-facing sections and stay search |
 | `booking.html`, `js/booking.js` | Room summary, guest details, payment, and booking confirmation |
+| `admin.html`, `js/admin.js`, `css/admin.css` | Token-protected staff booking desk |
 | `rooms.html` | Hotel filter, search controls, and room availability |
 | `css/style.css` | Design tokens, layout, components, responsive rules |
 | `js/main.js` | Page wiring and booking state transitions |

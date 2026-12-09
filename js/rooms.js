@@ -4,7 +4,7 @@ import { PROPERTIES, ROOMS, propertyById, applyServerCatalog } from "./lib/catal
 import { addDays, fromISO, isStayLengthValid, MAX_STAY_NIGHTS, nightsBetween, pretty, toISO, todayInPalawanISO } from "./lib/dates.js?v=20261207.18";
 import { parseAvailabilityResponse } from "./lib/availability.js?v=20261207.18";
 import { readRoomSearch, saveRoomSearch } from "./lib/roomSearch.js?v=20261207.20";
-import { initCustomSelects } from "./components/customSelects.js?v=20261207.14";
+import { initCustomSelects } from "./components/customSelects.js?v=20261207.26";
 import { initDateRangePicker } from "./components/dateRangePicker.js?v=20261207.18";
 import { renderRoomResults } from "./components/roomResults.js?v=20261207.18";
 

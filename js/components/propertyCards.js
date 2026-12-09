@@ -1,4 +1,4 @@
-// Property cards share one markup path so names, addresses, and images stay
+// Property cards share one markup path so names and images stay
 // in the catalog instead of drifting across the page.
 export function renderPropertyCards(container, properties) {
   const cards = properties.map((property) => {
@@ -14,13 +14,10 @@ export function renderPropertyCards(container, properties) {
     body.className = "property-card-body";
     const title = document.createElement("h3");
     title.textContent = property.name;
-    const address = document.createElement("p");
-    address.className = "property-address";
-    address.textContent = property.address;
     const summary = document.createElement("p");
     summary.className = "property-summary";
     summary.textContent = property.summary;
-    body.append(title, address, summary);
+    body.append(title, summary);
     card.append(photo, body);
     return card;
   });

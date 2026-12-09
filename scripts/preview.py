@@ -12,7 +12,7 @@ from urllib.request import urlopen
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC_API = "https://top-aquamarine-boar-39.hostingersite.com"
 READ_ROUTES = {"/api/availability", "/api/catalog"}
-PAGE_ROUTES = {"/": "/index.html", "/rooms": "/rooms.html", "/book": "/rooms.html", "/booking": "/booking.html"}
+PAGE_ROUTES = {"/": "/index.html", "/rooms": "/rooms.html", "/book": "/rooms.html", "/booking": "/booking.html", "/admin": "/admin.html"}
 PUBLIC_FILES = frozenset(PAGE_ROUTES.values())
 PUBLIC_DIRECTORIES = ("assets", "css", "js")
 MAX_RESPONSE_BYTES = 1024 * 1024
@@ -77,7 +77,7 @@ class PreviewHandler(SimpleHTTPRequestHandler):
         if path.startswith("/api/"):
             self.send_json(403, {"error": "The local preview supports room availability only."})
             return
-        if path.rstrip("/") in ("/rooms", "/booking", "/book") or path == "/":
+        if path.rstrip("/") in ("/rooms", "/booking", "/book", "/admin") or path == "/":
             self.path = PAGE_ROUTES[path.rstrip("/") or "/"]
             path = self.path
         if path not in PUBLIC_FILES and not any(path.startswith(f"/{name}/") for name in PUBLIC_DIRECTORIES):

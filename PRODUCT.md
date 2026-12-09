@@ -34,7 +34,7 @@ Kerusso photos in `assets/img/kerusso/` came from `C:/Users/user/Downloads/imgk`
 
 Guests choose a property, check-in/out, guests, and room; the API is authoritative for availability, eligibility, room capacity, and price quote. The frontend sends a stable booking reference and waits for a successful pending booking write before payment. The review displays the server quote. A fixed server-configured PayMongo deposit is collected via QR Ph. A signed paid webhook confirms the booking only if the room is still free. A paid conflict is recorded for staff reconciliation; a successful payment poll alone does not prove booking confirmation.
 
-The site has no public guest lookup form or admin dashboard. PayPal is disabled until the owner supplies a link. The PayMongo account and webhook subscription must be verified before accepting live payments.
+The site has no public guest lookup form. A private staff dashboard at `/admin` lists bookings and lets an authenticated owner accept or cancel them. PayPal is disabled until the owner supplies a link. The PayMongo account and webhook subscription must be verified before accepting live payments.
 
 ## UX and design
 
