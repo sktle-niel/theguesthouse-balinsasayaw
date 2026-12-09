@@ -1,10 +1,32 @@
 # Balinsasayaw Stays — Current handoff and historical notes
 
-## Current local work (2026-12-07)
+## Current direction (2026-12-09)
+
+The client chose manual payment verification. Checkout saves a pending booking and displays the server quote and booking reference. Guests contact the selected property for official GCash or bank transfer instructions. Bank logos identify example apps. Visa is shown for in-person card inquiries.
+
+### Frontend and backend review branches
+
+Review the work on `feat/two-property-booking` in both repositories. Hostinger deploys from `main`. Coordinate the backend deployment first so the managed catalog and staff endpoints are ready for the frontend.
+
+- **Customer booking**. The two properties have separate room catalogs. Availability and pricing are verified by the backend. Eligible stays show the crossed-out original price beside the discounted amount. Booked quotes are kept even when the room price or a promo changes.
+- **Staff booking desk**. Overview includes confirmed booking trends, recent pending requests, upcoming check-outs, and a stay forecast. Booking lists support search, filters, and pagination. Staff mutations use confirmation dialogs and toasts. Booking cancellation and soft delete offer 30-second undo. Staff can also restore from Trash or reopen a cancellation for review.
+- **Room Management**. Staff can add photos, edit rooms, enable or disable listings, and restore rooms within 30 days. In Room Promo or General Discount, choose a start date and a duration of up to 21 days. General discounts can apply to either property or both. The highest eligible discount applies per stay night. Use **Terminate discount** to remove a room or scoped discount from new quotes.
+- **Featured Promos**. Feature one existing room or general promo per property and upload the poster. The home page opens as soon as the first eligible poster is ready on each visit. The poster-only carousel advances every four seconds, with left and right arrows and a floating **Promo** button to reopen it. If a featured discount is terminated or expires, it drops out of the carousel. The button and popup disappear when the last featured promo is gone. The local preview updates across tabs after staff changes. On a live open page, the home banner rechecks on return, before reopening, and every 30 seconds while the popup is visible.
+- **Local review**. Run `python scripts/preview.py` and open `http://127.0.0.1:8787/admin`. Choose **Open dashboard preview**. Room and poster edits in this mode are local to the browser. The sample promo setup is local-only.
+
+### Next work
+
+- **Staff login and release verification**. Connect `/admin` to real staff authentication and keep preview access local. Verify the complete manual acceptance and cancellation workflow with a staff account, including concurrent acceptance and booking conflicts. Decide how to retire the unused PayMongo endpoints and webhooks while retaining reconciliation records.
+- **Shared code**. Review reuse of the backend room-overlap query across booking creation, payment eligibility, and transactional confirmation. Keep room locking in the transaction. Continue sharing frontend request handling and Palawan date helpers and keep module cache versions aligned.
+- **Property details**. Confirm physical room counts, Kerusso breakfast, Guesthouse Triple/Quadruple photo mapping, and each property's official receiving details or bank-issued QR and amount policy before production release.
+
+The PayMongo setup and go-live directions below are historical. Follow the manual workflow for new release work.
+
+## Historical local work (2026-12-07)
 
 The `feat/two-property-booking` branches support The Guesthouse and Kerusso Haven on one site. The backend exposes `/api/catalog`, recognizes eight property-specific room IDs, returns a server price quote, enforces room capacity, and serializes paid confirmations by property. The frontend has a property selector, four room cards per property, the client-supplied Kerusso photos, and a property-aware booking sheet. Browser and local API smoke checks passed. This two-property work is **not deployed to `main`**; the live deployments still need release verification.
 
-Before pushing, confirm the actual number of physical units for each room type, whether Kerusso rates include breakfast, and the Guesthouse Triple/Quadruple photo mapping. The current algorithm permits one confirmed booking per new room type and overlapping date range. Existing Guesthouse bookings with old room names conservatively block new Guesthouse categories. See `PRODUCT.md` and both READMEs for the current contract. Push backend first, then frontend; `main` triggers Hostinger auto-deploy.
+The availability algorithm permits one confirmed booking per new room type and overlapping date range. Existing Guesthouse bookings with old room names conservatively block new Guesthouse categories. See `PRODUCT.md` and both READMEs for the current contract.
 
 The notes below are historical and may mention deleted admin routes, old room names, or the old one-property flow. Use the current README and source code for implementation details.
 
@@ -22,7 +44,7 @@ session can pick up without re-discovering everything. For the full history see
 
 ---
 
-## NEXT SESSION — start here (priority order)
+## Historical next-session notes (2026-12-02)
 
 1. **Add `payment.paid` to the PayMongo webhook** (if not done) — REQUIRED so
    in-site QR Ph payments auto-confirm. One owner curl (replace `sk_test_KEY`):

@@ -1,11 +1,13 @@
 ﻿import { addDays, fromISO } from "./dates.js?v=20261207.18";
-import { roomById, bookingBlocksRoom, LEGACY_GUESTHOUSE_ROOMS } from "./catalog.js?v=20261207.14";
+import { roomById, bookingBlocksRoom, LEGACY_GUESTHOUSE_ROOMS, validRoomId } from "./catalog.js?v=20261209.32";
 
 export function parseAvailabilityResponse(data) {
   if (!data || !Array.isArray(data.booked)) throw new Error("Invalid availability response");
   return data.booked.map((booking) => {
     const from = fromISO(booking.checkin), to = fromISO(booking.checkout);
-    if (!from || !to || to <= from || !(roomById(booking.room) || LEGACY_GUESTHOUSE_ROOMS.includes(booking.room))) {
+    const validRoom = validRoomId(booking.room, "guesthouse") || validRoomId(booking.room, "kerusso") ||
+      LEGACY_GUESTHOUSE_ROOMS.includes(booking.room);
+    if (!from || !to || to <= from || !validRoom) {
       throw new Error("Invalid availability range");
     }
     return { room: booking.room, from, to };

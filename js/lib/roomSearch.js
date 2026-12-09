@@ -1,5 +1,5 @@
 import { fromISO, isStayLengthValid } from "./dates.js?v=20261207.18";
-import { propertyById, roomById } from "./catalog.js?v=20261207.14";
+import { propertyById, validRoomId } from "./catalog.js?v=20261209.32";
 
 const KEY = "tgb-room-search";
 
@@ -9,10 +9,10 @@ function validSearch(value) {
   if (!isStayLengthValid(start, end)) return null;
   const adults = Number(value.adults), children = Number(value.children);
   if (!Number.isInteger(adults) || !Number.isInteger(children) || adults < 1 || children < 0 || adults + children > 4) return null;
-  const room = value.room ? roomById(value.room) : null;
-  if (value.room && (!room || room.property !== value.property)) return null;
+  const room = value.room;
+  if (room && !validRoomId(room, value.property)) return null;
   return { property: value.property, checkin: value.checkin, checkout: value.checkout,
-    adults, children, ...(room ? { room: room.id } : {}) };
+    adults, children, ...(room ? { room } : {}) };
 }
 
 export function readRoomSearch() {

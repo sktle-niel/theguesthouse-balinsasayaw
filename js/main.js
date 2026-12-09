@@ -1,11 +1,12 @@
 import { initStayDraft } from "./lib/stayDraft.js?v=20261207.20";
 import { toISO, fromISO, addDays, isStayLengthValid, MAX_STAY_NIGHTS, todayInPalawanISO } from "./lib/dates.js?v=20261207.18";
-import { readRoomSearch, saveRoomSearch } from "./lib/roomSearch.js?v=20261207.20";
+import { readRoomSearch, saveRoomSearch } from "./lib/roomSearch.js?v=20261209.32";
 import { initGallery } from "./components/gallery.js?v=20261207.28";
 import { initCustomSelects } from "./components/customSelects.js?v=20261207.26";
 import { initQuickBooking } from "./components/quickBooking.js?v=20261207.20";
 import { renderPropertyCards } from "./components/propertyCards.js?v=20261207.28";
-import { PROPERTIES, propertyById } from "./lib/catalog.js?v=20261207.14";
+import { initHomePromo } from "./components/homePromo.js?v=20261209.44";
+import { PROPERTIES, propertyById } from "./lib/catalog.js?v=20261209.32";
 import { isLocalPreview } from "./lib/siteConfig.js?v=20261207.21";
 
 /* Balinsasayaw Stays booking page. Booking and payment state live in the API. */
@@ -229,4 +230,5 @@ import { isLocalPreview } from "./lib/siteConfig.js?v=20261207.21";
   } else if (isHttp && /\/index\.html$/.test(location.pathname)) {
     history.replaceState(null, "", location.pathname.replace(/index\.html$/, "") + location.search);
   }
+  if (isHttp) initHomePromo($("#home-promo"), $("#home-promo-trigger"));
 })();

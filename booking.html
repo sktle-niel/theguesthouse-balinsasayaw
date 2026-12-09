@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
   <meta name="referrer" content="same-origin">
-  <title>Complete your booking · Balinsasayaw Stays</title>
+  <title>Request a booking · Balinsasayaw Stays</title>
   <link rel="icon" href="assets/black-swallow.png" type="image/png">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="css/style.css?v=20261207.20">
-  <script type="module" src="js/booking.js?v=20261207.25"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261209.42">
+  <script type="module" src="js/booking.js?v=20261209.44"></script>
 </head>
 <body>
   <header class="results-header">
@@ -23,7 +23,7 @@
   </header>
 
   <main class="container booking-page">
-    <h1>Complete your booking</h1>
+    <h1>Request a booking</h1>
     <section class="checkout-panel" id="booking-empty" hidden>
       <h2>Choose a room first</h2>
       <p>Select a hotel, dates, and an available room to start your booking.</p>
@@ -42,8 +42,7 @@
       <div class="checkout-flow">
         <ol class="checkout-progress" aria-label="Booking progress">
           <li data-stage="details" aria-current="step">Guest details</li>
-          <li data-stage="payment">Payment</li>
-          <li data-stage="confirmation">Confirmation</li>
+          <li data-stage="payment">Payment options</li>
         </ol>
         <section class="checkout-panel" id="guest-details" aria-labelledby="details-title">
           <h2 id="details-title" tabindex="-1">Guest details</h2>
@@ -55,41 +54,104 @@
               <div class="field"><label for="guest-name">Full name <span aria-hidden="true">*</span></label><input id="guest-name" name="guest_name" autocomplete="name" maxlength="120" required></div>
               <div class="row two">
                 <div class="field"><label for="guest-phone">Mobile number <span aria-hidden="true">*</span></label><input id="guest-phone" name="phone" type="tel" autocomplete="tel" maxlength="40" required></div>
-                <div class="field"><label for="guest-email">Email for your booking receipt <span aria-hidden="true">*</span></label><input id="guest-email" name="email" type="email" autocomplete="email" maxlength="160" required></div>
+                <div class="field"><label for="guest-email">Email for booking updates <span aria-hidden="true">*</span></label><input id="guest-email" name="email" type="email" autocomplete="email" maxlength="160" required></div>
               </div>
               <div class="field"><label for="guest-notes">Special requests <span class="opt">(optional)</span></label><textarea id="guest-notes" name="notes" rows="3" maxlength="1000"></textarea></div>
-              <button class="btn btn-ink" id="save-guest" type="submit" disabled>Continue to payment</button>
+              <button class="btn btn-ink" id="save-guest" type="submit" disabled>Submit booking request</button>
             </fieldset>
             <p class="form-error" id="guest-error" role="alert"></p>
           </form>
         </section>
 
         <section class="checkout-panel" id="booking-payment" aria-labelledby="payment-title" hidden>
-          <h2 id="payment-title" tabindex="-1">Pay your deposit</h2>
-          <p id="payment-instructions">Generate a QR Ph code and scan it with GCash, Maya, or a participating banking app.</p>
-          <p class="checkout-reference" id="payment-reference-row">Booking reference <strong id="payment-reference"></strong></p>
-          <button class="btn btn-ink" id="create-payment" type="button">Generate payment QR</button>
-          <div class="checkout-qr" id="payment-code" hidden>
-            <img id="payment-image" width="220" height="220" alt="QR Ph code for your deposit">
-            <strong id="deposit-amount"></strong>
+          <h2 id="payment-title" tabindex="-1">Payment options</h2>
+          <div class="checkout-request" id="booking-request-saved" hidden>
+            <p><strong>Booking request received</strong></p>
+            <p>Booking reference <strong id="payment-reference"></strong></p>
+            <p>Your stay is pending. Contact the hotel with your reference to arrange payment. Staff will verify it before confirming your stay.</p>
           </div>
-          <p id="payment-status" role="status"></p>
-          <a class="btn btn-line" id="paymongo-test-link" target="_blank" rel="noopener noreferrer" hidden>Open PayMongo test payment</a>
-          <button class="btn btn-line" id="check-payment" type="button" hidden>Check payment status</button>
+          <p id="payment-preview-note" hidden>Preview only. Your booking request was not sent.</p>
+          <ul class="checkout-methods" aria-label="Ways to arrange payment">
+            <li>
+              <details class="checkout-method" name="checkout-payment-method" data-payment-method="gcash">
+                <summary><img src="assets/img/gcash-logo.png" width="24" height="24" alt="">GCash</summary>
+                <div class="checkout-method-body">
+                  <p data-qr-fallback>Ask the hotel for its official GCash QR and the amount due before transferring.</p>
+                </div>
+              </details>
+            </li>
+            <li>
+              <details class="checkout-method" name="checkout-payment-method" data-payment-method="bank">
+                <summary>
+                  <span class="visually-hidden">Bank Transfer</span>
+                  <span class="checkout-bank-logos" aria-hidden="true">
+                    <img src="assets/img/payment-bdo.svg" width="60" height="21" alt="">
+                    <img src="assets/img/payment-bpi.svg" width="36" height="28" alt="">
+                    <img src="assets/img/payment-metrobank.svg" width="85" height="17" alt="">
+                    <span class="checkout-bank-count" data-count="+27"></span>
+                  </span>
+                </summary>
+                <div class="checkout-method-body">
+                  <p data-qr-fallback>Ask the hotel for its official bank QR or receiving details and the amount due before transferring.</p>
+                  <section class="checkout-bank-directory" aria-labelledby="qr-ph-bank-title">
+                    <h3 id="qr-ph-bank-title">QR Ph banking apps</h3>
+                    <p>Use a participating banking app once the hotel shares its official QR.</p>
+                    <ul class="checkout-bank-grid">
+                      <li><img src="assets/img/banks/allbank.webp" width="96" height="36" loading="lazy" alt="">AllBank</li>
+                      <li><img src="assets/img/banks/aub.webp" width="96" height="36" loading="lazy" alt="">Asia United Bank</li>
+                      <li><img src="assets/img/banks/bankcom.webp" width="96" height="36" loading="lazy" alt="">Bank of Commerce</li>
+                      <li><img src="assets/img/payment-bdo.svg" width="96" height="36" loading="lazy" alt="">BDO</li>
+                      <li><img src="assets/img/payment-bpi.svg" width="96" height="36" loading="lazy" alt="">BPI</li>
+                      <li><img src="assets/img/banks/cardsme.webp" width="96" height="36" loading="lazy" alt="">CARD SME Bank</li>
+                      <li><img src="assets/img/banks/cebuana.webp" class="checkout-bank-mark-dark" width="96" height="36" loading="lazy" alt="">Cebuana Lhuillier Rural Bank</li>
+                      <li><img src="assets/img/banks/chinabank.webp" width="96" height="36" loading="lazy" alt="">Chinabank</li>
+                      <li><img src="assets/img/banks/cimb.webp" width="96" height="36" loading="lazy" alt="">CIMB Bank PH</li>
+                      <li><img src="assets/img/banks/eastwest.webp" width="96" height="36" loading="lazy" alt="">EastWest Rural Bank</li>
+                      <li><img src="assets/img/banks/gotyme.webp" width="96" height="36" loading="lazy" alt="">GoTyme Bank</li>
+                      <li><img src="assets/img/banks/landbank.webp" width="96" height="36" loading="lazy" alt="">LANDBANK</li>
+                      <li><img src="assets/img/banks/maribank.webp" width="96" height="36" loading="lazy" alt="">MariBank</li>
+                      <li><img src="assets/img/payment-metrobank.svg" width="96" height="36" loading="lazy" alt="">Metrobank</li>
+                      <li><img src="assets/img/banks/netbank.webp" width="96" height="36" loading="lazy" alt="">Netbank</li>
+                      <li><img src="assets/img/banks/ownbank.webp" width="96" height="36" loading="lazy" alt="">OwnBank</li>
+                      <li><img src="assets/img/banks/pacificace.webp" width="96" height="36" loading="lazy" alt="">Pacific Ace Savings Bank</li>
+                      <li><img src="assets/img/banks/pnb.webp" width="96" height="36" loading="lazy" alt="">Philippine National Bank</li>
+                      <li><img src="assets/img/banks/psbank.webp" width="96" height="36" loading="lazy" alt="">PSBank</li>
+                      <li><img src="assets/img/banks/queenbank.webp" width="96" height="36" loading="lazy" alt="">QueenBank</li>
+                      <li><img src="assets/img/banks/rcbc.webp" class="checkout-bank-mark-dark" width="96" height="36" loading="lazy" alt="">RCBC</li>
+                      <li><img src="assets/img/banks/guinobatan.webp" width="96" height="36" loading="lazy" alt="">Rural Bank of Guinobatan</li>
+                      <li><img src="assets/img/banks/security.webp" width="96" height="36" loading="lazy" alt="">Security Bank</li>
+                      <li><img src="assets/img/banks/southeast.webp" width="96" height="36" loading="lazy" alt="">Southeast Country Bank</li>
+                      <li><img src="assets/img/banks/sterling.webp" width="96" height="36" loading="lazy" alt="">Sterling Bank of Asia</li>
+                      <li><img src="assets/img/banks/tonik.webp" width="96" height="36" loading="lazy" alt="">Tonik</li>
+                      <li><img src="assets/img/banks/unionbank.webp" width="96" height="36" loading="lazy" alt="">UnionBank</li>
+                      <li><img src="assets/img/banks/uniondigital.webp" width="96" height="36" loading="lazy" alt="">UnionDigital Bank</li>
+                      <li><img src="assets/img/banks/uno.webp" width="96" height="36" loading="lazy" alt="">UNO Digital Bank</li>
+                      <li><img src="assets/img/banks/wealthbank.webp" width="96" height="36" loading="lazy" alt="">WealthBank</li>
+                    </ul>
+                  </section>
+                </div>
+              </details>
+            </li>
+          </ul>
+          <template id="receiving-qr-template">
+            <figure class="checkout-receiving-qr" hidden>
+              <img width="220" height="220" alt="">
+              <figcaption>
+                <p>Recipient: <strong data-qr-recipient></strong></p>
+                <p>Confirm the amount due with the hotel and check the recipient in your app before sending.</p>
+              </figcaption>
+            </figure>
+          </template>
+          <p class="checkout-card-inquiry">
+            <img src="assets/img/payment-visa.svg" width="42" height="14" alt="Visa">
+            <span>Ask the hotel about in-person card payment.</span>
+          </p>
+          <a class="btn btn-ink" id="payment-contact" hidden>Contact the hotel</a>
           <button class="btn btn-line" id="back-to-guest-details" type="button" hidden>Back to guest details</button>
-        </section>
-
-        <section class="checkout-panel" id="booking-confirmation" aria-labelledby="confirmation-title" hidden>
-          <h2 id="confirmation-title" tabindex="-1">Booking confirmed</h2>
-          <p id="confirmation-message">Your deposit was received and the hotel has confirmed your stay.</p>
-          <p class="checkout-reference">Booking reference <strong id="confirmation-reference"></strong></p>
-          <p id="confirmation-reference-note">Keep your reference for check-in or if you need to contact the hotel.</p>
-          <a class="btn btn-line" id="confirmation-contact">Contact the hotel</a>
-          <a class="btn btn-line" id="preview-return" href="rooms.html" hidden>Back to rooms</a>
         </section>
       </div>
     </div>
-    <noscript><p>Enable JavaScript to complete your booking.</p></noscript>
+    <noscript><p>Enable JavaScript to request a booking.</p></noscript>
   </main>
 </body>
 </html>
