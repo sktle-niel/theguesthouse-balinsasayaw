@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="assets/img/rooftop-sunset.jpg">
-  <link rel="stylesheet" href="css/style.css?v=20261209.42">
+  <link rel="stylesheet" href="css/style.css?v=20261210.4">
   <script type="application/ld+json">
   [{
     "@context": "https://schema.org",
@@ -78,8 +78,9 @@
     <!-- HERO -->
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-frame">
-        <img class="hero-img" src="assets/img/rooftop-sunset.jpg" width="1448" height="1086"
-             alt="Rooftop dining deck at dusk with timber tables, a steel canopy and greenery beyond the railing">
+        <div class="hero-photos" aria-hidden="true">
+          <img class="hero-img hero-img-opening is-current" src="assets/img/rooftop-sunset.jpg" width="1448" height="1086" alt="" fetchpriority="high">
+        </div>
         <h1 id="hero-title" class="visually-hidden">Balinsasayaw Stays in Puerto Princesa</h1>
 
         <form class="quickbook" id="quickbook" novalidate aria-label="Check dates">
@@ -175,13 +176,28 @@
     <section class="gallery" id="gallery" aria-labelledby="gallery-title">
       <div class="container section-head split gallery-head">
         <h2 id="gallery-title">The Guesthouse gallery</h2>
-        <div class="gallery-nav" aria-label="Gallery controls">
-          <button class="round-btn" type="button" data-scroll="-1" aria-label="Previous photos" aria-controls="gallery-viewport"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H4M9 5l-5 5 5 5" /></svg></button>
+        <div class="gallery-nav" role="group" aria-label="Gallery controls">
+          <button class="round-btn" type="button" data-scroll="-1" aria-label="Previous photos" aria-controls="gallery-viewport" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H4M9 5l-5 5 5 5" /></svg></button>
           <button class="round-btn" type="button" data-scroll="1" aria-label="Next photos" aria-controls="gallery-viewport"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" /></svg></button>
         </div>
       </div>
       <div class="gallery-viewport" id="gallery-viewport">
         <div class="gallery-track" id="gallery-track">
+          <button class="g-item" type="button"><img src="assets/img/rooftop-dining.jpg" width="1342" height="1086" loading="lazy" data-hero-photo alt="Guests dining on The Guesthouse rooftop under woven lights"><span class="g-cap" aria-hidden="true">Rooftop dining</span></button>
+          <button class="g-item" type="button">
+            <img src="assets/img/rooftop-games-hd.webp" width="1132" height="1390" loading="lazy" data-hero-photo
+                 srcset="assets/img/rooftop-games.webp 634w, assets/img/rooftop-games-hd.webp 1132w"
+                 sizes="(max-width: 430px) 78vw, (max-width: 720px) min(72vw, 320px), clamp(300px, 34vw, 460px)"
+                 alt="Rooftop lounge with a pool table and dartboard">
+            <span class="g-cap" aria-hidden="true">Rooftop games</span>
+          </button>
+          <button class="g-item" type="button">
+            <img src="assets/img/rooftop-drinks-bar-hd.webp" width="1503" height="1046" loading="lazy" data-hero-photo
+                 srcset="assets/img/rooftop-drinks-bar.webp 636w, assets/img/rooftop-drinks-bar-hd.webp 1503w"
+                 sizes="(max-width: 430px) 78vw, (max-width: 720px) min(72vw, 320px), clamp(300px, 34vw, 460px)"
+                 alt="Wooden drinks bar under warm string lights">
+            <span class="g-cap" aria-hidden="true">Rooftop bar</span>
+          </button>
           <button class="g-item" type="button"><img src="assets/img/twin-room.jpg" width="2048" height="1536" loading="lazy" alt="Twin Room"><span class="g-cap" aria-hidden="true">Twin Room</span></button>
           <button class="g-item" type="button"><img src="assets/img/double-room.jpg" width="2048" height="1536" loading="lazy" alt="Double Room"><span class="g-cap" aria-hidden="true">Double Room</span></button>
           <button class="g-item" type="button"><img src="assets/img/queen-room.jpg" width="2048" height="1536" loading="lazy" alt="Queen Room"><span class="g-cap" aria-hidden="true">Queen Room</span></button>
@@ -306,6 +322,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=20261209.44"></script>
+  <script type="module" src="js/main.js?v=20261210.11"></script>
 </body>
 </html>

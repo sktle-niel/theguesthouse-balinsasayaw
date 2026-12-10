@@ -1,11 +1,12 @@
 import { initStayDraft } from "./lib/stayDraft.js?v=20261207.20";
 import { toISO, fromISO, addDays, isStayLengthValid, MAX_STAY_NIGHTS, todayInPalawanISO } from "./lib/dates.js?v=20261207.18";
 import { readRoomSearch, saveRoomSearch } from "./lib/roomSearch.js?v=20261209.32";
-import { initGallery } from "./components/gallery.js?v=20261207.28";
-import { initCustomSelects } from "./components/customSelects.js?v=20261207.26";
-import { initQuickBooking } from "./components/quickBooking.js?v=20261207.20";
+import { initGallery } from "./components/gallery.js?v=20261210.4";
+import { initHeroSlideshow } from "./components/heroSlideshow.js?v=20261210.2";
+import { initCustomSelects } from "./components/customSelects.js?v=20261210.11";
+import { initQuickBooking } from "./components/quickBooking.js?v=20261210.11";
 import { renderPropertyCards } from "./components/propertyCards.js?v=20261207.28";
-import { initHomePromo } from "./components/homePromo.js?v=20261209.44";
+import { initHomePromo } from "./components/homePromo.js?v=20261210.1";
 import { PROPERTIES, propertyById } from "./lib/catalog.js?v=20261209.32";
 import { isLocalPreview } from "./lib/siteConfig.js?v=20261207.21";
 
@@ -21,11 +22,6 @@ import { isLocalPreview } from "./lib/siteConfig.js?v=20261207.21";
   var todayISO = todayInPalawanISO();
   var today = fromISO(todayISO);
 
-  var todayEl = $("#today");
-  if (todayEl) {
-    todayEl.textContent = today.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
-    todayEl.setAttribute("datetime", todayISO);
-  }
   var yearEl = $("#year");
   if (yearEl) yearEl.textContent = today.getFullYear();
 
@@ -112,6 +108,7 @@ import { isLocalPreview } from "./lib/siteConfig.js?v=20261207.21";
   }
 
   /* ---------- Quick book (hero) ---------- */
+  initHeroSlideshow($(".hero-photos"), $$("[data-hero-photo]"));
   var qb = $("#quickbook"), qbIn = $("#qb-in"), qbOut = $("#qb-out"), qbErr = $("#qb-error");
   renderPropertyCards($("#property-grid"), PROPERTIES);
   initStayDraft(qb, $("#consent"));

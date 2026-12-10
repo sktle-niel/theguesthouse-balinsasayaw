@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -13,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PUBLIC_API = "https://top-aquamarine-boar-39.hostingersite.com"
 READ_ROUTES = {"/api/availability", "/api/catalog"}
 POSTER_ROUTES = {f"/api/featured-promo-images/{property_id}" for property_id in ("guesthouse", "kerusso")}
+ROOM_IMAGE_ROUTE = re.compile(r"/api/room-images/(?:guesthouse|kerusso)-[a-z0-9][a-z0-9-]{0,64}")
 IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 PAGE_ROUTES = {"/": "/index.html", "/rooms": "/rooms.html", "/book": "/rooms.html", "/booking": "/booking.html", "/admin": "/admin.html"}
 PUBLIC_FILES = frozenset(PAGE_ROUTES.values())
@@ -48,13 +50,6 @@ class PreviewHandler(SimpleHTTPRequestHandler):
                     raise ValueError("Expected an API response object")
         except HTTPError as error:
             error.close()
-            if path == "/api/catalog" and error.code == 404:
-                # The deployed API may predate the optional catalog endpoint.
-                # The browser will keep the published estimate until a server quote is available.
-                self.send_response(204)
-                self.send_header("Cache-Control", "no-store")
-                self.end_headers()
-                return
             if error.code == 429:
                 self.send_json(429, {"error": "Too many requests. Please try again shortly."})
             else:
@@ -65,7 +60,7 @@ class PreviewHandler(SimpleHTTPRequestHandler):
             return
         self.send_json(200, data)
 
-    def proxy_poster(self, path, query):
+    def proxy_public_image(self, path, query):
         revisions = parse_qs(query).get("v", [])
         if len(revisions) > 1 or (revisions and (not revisions[0].isascii() or not revisions[0].isdigit() or len(revisions[0]) > 10)):
             self.send_error(404)
@@ -77,7 +72,7 @@ class PreviewHandler(SimpleHTTPRequestHandler):
                 body = upstream.read(MAX_RESPONSE_BYTES + 1)
                 content_type = upstream.headers.get_content_type()
                 if len(body) > MAX_RESPONSE_BYTES or content_type not in IMAGE_TYPES:
-                    raise ValueError("Invalid poster response")
+                    raise ValueError("Invalid image response")
         except HTTPError as error:
             status = error.code
             error.close()
@@ -101,17 +96,14 @@ class PreviewHandler(SimpleHTTPRequestHandler):
             return
         target_url = urlsplit(self.path)
         path = target_url.path
-        if path == "/api/preview-mode" and self.command == "GET":
-            self.send_json(200, {"paymongoTest": False})
-            return
         if path in READ_ROUTES and self.command == "GET":
             self.proxy_public_read(path)
             return
-        if path in POSTER_ROUTES:
-            self.proxy_poster(path, target_url.query)
+        if path in POSTER_ROUTES or ROOM_IMAGE_ROUTE.fullmatch(path):
+            self.proxy_public_image(path, target_url.query)
             return
         if path.startswith("/api/"):
-            self.send_json(403, {"error": "The local preview supports room availability only."})
+            self.send_json(403, {"error": "The local preview only exposes the public catalog, availability, and photos."})
             return
         if path.rstrip("/") in ("/rooms", "/booking", "/book", "/admin") or path == "/":
             self.path = PAGE_ROUTES[path.rstrip("/") or "/"]

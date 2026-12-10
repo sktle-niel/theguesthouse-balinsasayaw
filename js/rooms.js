@@ -1,12 +1,12 @@
-import { createBookingApi } from "./lib/bookingApi.js?v=20261209.44";
+import { createBookingApi } from "./lib/bookingApi.js?v=20261210.1";
 import { API_BASE } from "./lib/siteConfig.js?v=20261207.19";
 import { PROPERTIES, ROOMS, propertyById, applyServerCatalog } from "./lib/catalog.js?v=20261209.32";
 import { addDays, fromISO, isStayLengthValid, MAX_STAY_NIGHTS, nightsBetween, pretty, toISO, todayInPalawanISO } from "./lib/dates.js?v=20261207.18";
-import { parseAvailabilityResponse } from "./lib/availability.js?v=20261209.32";
+import { parseAvailabilityResponse } from "./lib/availability.js?v=20261210.3";
 import { readRoomSearch, saveRoomSearch } from "./lib/roomSearch.js?v=20261209.32";
-import { initCustomSelects } from "./components/customSelects.js?v=20261207.26";
-import { initDateRangePicker } from "./components/dateRangePicker.js?v=20261207.18";
-import { renderRoomResults } from "./components/roomResults.js?v=20261209.39";
+import { initCustomSelects } from "./components/customSelects.js?v=20261210.11";
+import { initDateRangePicker } from "./components/dateRangePicker.js?v=20261210.11";
+import { renderRoomResults } from "./components/roomResults.js?v=20261210.4";
 
 const api = createBookingApi(API_BASE);
 const form = document.querySelector("#results-search");
@@ -39,15 +39,14 @@ checkoutInput.min = toISO(addDays(fromISO(checkinInput.value), 1));
 
 function currentSearch() {
   const start = fromISO(checkinInput.value), end = fromISO(checkoutInput.value);
-  const adults = Number(adultsInput.value), children = Number(childrenInput.value);
+  const adults = adultsInput.valueAsNumber, children = childrenInput.valueAsNumber;
   if (!propertyById(propertyInput.value)) throw new Error("Choose a hotel.");
   if (!start || start < today) throw new Error("Choose a check-in date from today onward.");
   if (!isStayLengthValid(start, end)) {
     throw new Error("Choose a check-out date 1 to " + MAX_STAY_NIGHTS + " nights after check-in.");
   }
-  if (!Number.isInteger(adults) || !Number.isInteger(children) || adults < 1 || children < 0 || adults + children > 4) {
-    throw new Error("Choose 1 to 4 guests, including at least one adult.");
-  }
+  if (!Number.isInteger(adults) || !Number.isInteger(children)) throw new Error("Enter whole numbers for both guest counts. Use 0 for no children.");
+  if (adults < 1 || children < 0 || adults + children > 4) throw new Error("Choose 1 to 4 guests, including at least one adult.");
   return { property: propertyInput.value, checkin: checkinInput.value, checkout: checkoutInput.value, adults, children };
 }
 

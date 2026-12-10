@@ -1,8 +1,9 @@
 import { PROPERTIES, validPromotion } from "../lib/catalog.js?v=20261209.32";
 import { preparePhoto, photoPayload } from "../lib/catalogImages.js?v=20261209.39";
-import { formatPromoDates } from "../lib/roomPricing.js?v=20261209.39";
+import { formatPromoDates } from "../lib/roomPricing.js?v=20261210.3";
 import { featuredPosterUrl } from "../lib/featuredPromos.js?v=20261209.39";
-import { listPreviewFeatures, savePreviewFeature } from "../lib/previewRoomCatalog.js?v=20261209.44";
+import { listPreviewFeatures, savePreviewFeature } from "../lib/previewRoomCatalog.js?v=20261210.1";
+import { initCustomSelects } from "./customSelects.js?v=20261210.11";
 
 export function initFeaturedPromoAdmin({ request, apiBase, isPreview, notify, onExpired }) {
   const list = document.querySelector("#featured-promo-list");
@@ -19,6 +20,7 @@ export function initFeaturedPromoAdmin({ request, apiBase, isPreview, notify, on
   function clear() {
     for (const url of photoUrls) URL.revokeObjectURL(url);
     photoUrls.clear();
+    for (const { dropdown } of forms.values()) dropdown?.destroy();
     forms.clear();
     list.replaceChildren();
   }
@@ -29,7 +31,8 @@ export function initFeaturedPromoAdmin({ request, apiBase, isPreview, notify, on
   }
 
   function updateActions(form, selection) {
-    form.elements.promo.disabled = busy;
+    form.elements.promo.disabled = busy || form.elements.promo.options.length < 2;
+    forms.get(form)?.dropdown?.refresh();
     form.elements.poster.disabled = busy || !form.elements.promo.value;
     form.elements.publish.disabled = busy || !form.elements.promo.value;
     form.elements.unpublish.disabled = busy;
@@ -43,7 +46,7 @@ export function initFeaturedPromoAdmin({ request, apiBase, isPreview, notify, on
     const target = form.querySelector(".featured-form-error");
     target.textContent = "";
     busy = true;
-    for (const [form, selection] of forms) updateActions(form, selection);
+    for (const [form, { selection }] of forms) updateActions(form, selection);
     try {
       const file = option ? form.elements.poster.files[0] : null;
       const photo = file ? await preparePhoto(file) : undefined;
@@ -68,7 +71,7 @@ export function initFeaturedPromoAdmin({ request, apiBase, isPreview, notify, on
     } finally {
       if (stamp === generation && active) {
         busy = false;
-        for (const [form, selection] of forms) updateActions(form, selection);
+        for (const [form, { selection }] of forms) updateActions(form, selection);
       }
     }
   }
@@ -76,11 +79,11 @@ export function initFeaturedPromoAdmin({ request, apiBase, isPreview, notify, on
   function renderProperty(property, selection, options) {
     const form = template.content.firstElementChild.cloneNode(true);
     form.dataset.property = property.id;
-    forms.set(form, selection);
     form.querySelector("h2").textContent = property.shortName;
     form.querySelector(".featured-selection-status").textContent = selection.current ? "Featured on the home page" :
       selection.source ? "Promo changed or ended. Select a promo to publish again." : "No featured promo";
     const picker = form.elements.promo;
+    picker.id = `featured-promo-${property.id}`;
     if (!options.length) picker.options[0].textContent = "No current or upcoming promos";
     for (const { source, title, promotion } of options) {
       picker.add(new Option(`${title} · ${promotion.percent}% off · ${formatPromoDates(promotion)}`, source));
@@ -106,8 +109,11 @@ export function initFeaturedPromoAdmin({ request, apiBase, isPreview, notify, on
       if (offer) void save(form, selection, offer);
     });
     form.elements.unpublish.addEventListener("click", () => void save(form, selection, null));
+    list.append(form);
+    const [dropdown] = initCustomSelects([`#${picker.id}`], { floating: true });
+    if (dropdown) picker.required = false;
+    forms.set(form, { selection, dropdown });
     sync();
-    return form;
   }
 
   async function refresh() {
@@ -128,7 +134,7 @@ export function initFeaturedPromoAdmin({ request, apiBase, isPreview, notify, on
         const selection = data.selections.find((row) => row.property === property.id);
         const options = data.options.filter((row) => row?.property === property.id && typeof row.source === "string" &&
           typeof row.title === "string" && typeof row.signature === "string" && validPromotion(row.promotion));
-        list.append(renderProperty(property, selection, options));
+        renderProperty(property, selection, options);
       }
     } catch (issue) {
       if (!controller.signal.aborted && active) report(issue);
