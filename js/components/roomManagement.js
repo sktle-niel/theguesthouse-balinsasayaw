@@ -1,25 +1,16 @@
-import { DEFAULT_ROOMS, GENERAL_PROMO_SCOPES, PROPERTIES, peso, validPromotion, validRoomId } from "../lib/catalog.js?v=20261209.32";
-import { addDays, fromISO, nightsBetween, toISO, todayInPalawanISO } from "../lib/dates.js?v=20261207.18";
-import { emptyPreviewRoomTrash, listPreviewCatalog, savePreviewGeneralPromotion, savePreviewRoom } from "../lib/previewRoomCatalog.js?v=20261210.1";
+import { DEFAULT_ROOMS, GENERAL_PROMO_SCOPES, PROPERTIES, peso, validPromotion, validRoomId } from "../lib/catalog.js?v=20261210.38";
+import { todayInPalawanISO } from "../lib/dates.js?v=20261207.18";
 import { photoTypes, preparePhoto, photoPayload } from "../lib/catalogImages.js?v=20261209.39";
-import { initAdminModalPickers } from "./adminModalPickers.js?v=20261210.3";
+import { initAdminModalPickers } from "./adminModalPickers.js?v=20261210.33";
+import { initPromotionFields } from "./adminPromotionFields.js?v=20261210.38";
+import { setSkeletonLoading, trackSkeletonImage } from "../lib/skeleton.js?v=20261210.2";
+import { createElement as node } from "../lib/dom.js?v=20261210.1";
 
-const maxPromoDuration = 21;
-const promoDurations = [1, 2, 3, 5, 7, 10, 14, maxPromoDuration];
-const defaultPromoDuration = 7;
-const invalidPromo = "Choose a valid promo start date and a duration of up to 21 days.";
 const dayMs = 86_400_000;
 const roomTrashDate = new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Manila" });
 
 function trashDeadline(room) {
   return room.deletedAt ? Date.parse(room.restoreUntil) : NaN;
-}
-
-function node(tag, className, text) {
-  const element = document.createElement(tag);
-  if (className) element.className = className;
-  if (text != null) element.textContent = text;
-  return element;
 }
 
 function button(label, action, variant = "secondary") {
@@ -29,34 +20,11 @@ function button(label, action, variant = "secondary") {
   return element;
 }
 
-function readPromotion(fields) {
-  const start = fields.promo_start.value;
-  const firstNight = fromISO(start);
-  const duration = Number(fields.promo_duration.value);
-  // The first night counts toward the selected duration.
-  const end = firstNight && Number.isSafeInteger(duration) && duration > 0 && duration <= maxPromoDuration
-    ? toISO(addDays(firstNight, duration - 1)) : "";
-  return { percent: Number(fields.discount.value), start, end };
-}
-
-function fillPromotion(fields, promotion) {
-  fields.discount.value = promotion?.percent ?? "";
-  fields.promo_start.value = promotion?.start ?? "";
-  const days = validPromotion(promotion)
-    ? nightsBetween(fromISO(promotion.start), fromISO(promotion.end)) + 1 : defaultPromoDuration;
-  const durations = new Set(promoDurations);
-  if (days <= maxPromoDuration) durations.add(days);
-  const options = [...durations].sort((a, b) => a - b).map((duration) =>
-    new Option(duration + (duration === 1 ? " day" : " days"), String(duration)));
-  if (days > maxPromoDuration) options.unshift(new Option("Choose up to 21 days", ""));
-  fields.promo_duration.replaceChildren(...options);
-  fields.promo_duration.value = days <= maxPromoDuration ? String(days) : "";
-}
-
-export function initRoomManagement({ request, apiBase, isPreview, onExpired, notify }) {
+export function initRoomManagement({ request, apiBase, onExpired, notify }) {
   const byId = (id) => document.getElementById(id);
   const panel = byId("rooms-panel");
   const list = byId("room-catalog-list");
+  const skeleton = byId("room-catalog-loading");
   const status = byId("room-manager-status");
   const error = byId("room-manager-error");
   const tabs = [...panel.querySelectorAll("[data-room-property]")];
@@ -93,9 +61,9 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
   const removeDialog = byId("room-remove-dialog");
   const removeButtonTemplate = byId("room-remove-button-template");
   const terminateDialog = byId("discount-terminate-dialog");
-  const cardPhotos = new Set();
   let editorPhoto;
   let rooms = [];
+  let catalogReady = false;
   let generalPromotions = [];
   let property = PROPERTIES[0].id;
   let inTrash = false;
@@ -110,27 +78,19 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
   let pendingTermination;
   let countdownTimer;
 
-  for (const promotionFields of [fields, promoFields, generalFields]) fillPromotion(promotionFields, null);
   const editorPickers = initAdminModalPickers(editor);
   const promoPickers = initAdminModalPickers(promoDialog);
   const generalPickers = initAdminModalPickers(generalDialog);
+  const editorPromotion = initPromotionFields(fields, editorPickers, editorError);
+  const roomPromotion = initPromotionFields(promoFields, promoPickers, promoError);
+  const generalPromotion = initPromotionFields(generalFields, generalPickers, generalError);
 
   function report(issue, destination = error) {
     if (issue.status === 401) onExpired();
     else destination.textContent = issue.status === 429 ? "Too many updates. Wait a minute and try again." : issue.message;
   }
 
-  function releaseCardPhotos() {
-    for (const url of cardPhotos) URL.revokeObjectURL(url);
-    cardPhotos.clear();
-  }
-
   function roomImage(room) {
-    if (room.photoBlob) {
-      const url = URL.createObjectURL(room.photoBlob);
-      cardPhotos.add(url);
-      return url;
-    }
     if (room.photo) {
       const expected = `/api/room-images/${room.id}?v=${room.revision}`;
       return room.enabled && !room.deletedAt && room.photo === expected ? new URL(expected, apiBase).href : null;
@@ -147,6 +107,7 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
       photo.src = image;
       photo.alt = room.name;
       photo.loading = "lazy";
+      trackSkeletonImage(photo);
       article.append(photo);
     }
     const body = node("div", "room-manager-card-body");
@@ -218,11 +179,10 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
   }
 
   function render(now = Date.now()) {
-    releaseCardPhotos();
     const shown = rooms.filter((room) => room.property === property && (inTrash ? trashDeadline(room) > now : !room.deletedAt));
     const today = todayInPalawanISO();
     list.replaceChildren(...shown.map((room) => card(room, today)));
-    if (!shown.length) list.append(node("p", "admin-section-note", inTrash ? "No rooms in Trash for this property." : "No rooms for this property."));
+    if (catalogReady && !shown.length) list.append(node("p", "admin-section-note", inTrash ? "No rooms in Trash for this property." : "No rooms for this property."));
     toolbarActions.hidden = inTrash;
     trashBack.hidden = !inTrash;
     trashActions.hidden = trashNote.hidden = !inTrash;
@@ -243,9 +203,10 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
     const controller = new AbortController();
     load = controller;
     status.textContent = "Loading rooms…";
+    setSkeletonLoading(list, skeleton, true, catalogReady);
     error.textContent = "";
     try {
-      const catalog = isPreview() ? await listPreviewCatalog() : await request("/api/admin/rooms", { signal: controller.signal });
+      const catalog = await request("/api/admin/rooms", { signal: controller.signal });
       if (controller.signal.aborted) return;
       const items = catalog.rooms;
       if (!Array.isArray(items) || !items.every((room) => room && validRoomId(room.id, room.property) && typeof room.name === "string" && Number.isSafeInteger(room.revision))) {
@@ -255,12 +216,14 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
       const promos = catalog.generalPromotions;
       generalPromotions = Array.isArray(promos) && GENERAL_PROMO_SCOPES.every((scope) => promos.some((promo) =>
         promo?.scope === scope && Number.isSafeInteger(promo.revision) && (promo.promotion === null || validPromotion(promo.promotion)))) ? promos : [];
+      catalogReady = true;
       render();
-      status.textContent = "";
     } catch (issue) {
-      if (!controller.signal.aborted) {
+      if (!controller.signal.aborted) report(issue);
+    } finally {
+      if (load === controller && active) {
+        setSkeletonLoading(list, skeleton, false);
         status.textContent = "";
-        report(issue);
       }
     }
   }
@@ -271,6 +234,7 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
     photoPreview.hidden = !url;
     if (url) photoPreview.src = url;
     else photoPreview.removeAttribute("src");
+    trackSkeletonImage(photoPreview);
   }
 
   function updateAddPromoFields() {
@@ -285,7 +249,7 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
     const id = creatingId;
     const stamp = generation;
     form.reset();
-    fillPromotion(fields, null);
+    editorPromotion.fill(null);
     editorPickers.refresh();
     editorError.textContent = "";
     byId("room-editor-title").textContent = room ? "Edit room" : "Add room";
@@ -298,8 +262,7 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
     showEditorPhoto(null);
     trigger.focus({ preventScroll: true });
     editor.showModal();
-    if (room?.photoBlob) showEditorPhoto(URL.createObjectURL(room.photoBlob), true);
-    else if (room?.photo) {
+    if (room?.photo) {
       try {
         const photo = await request(`/api/admin/rooms/${encodeURIComponent(room.id)}/photo`, { binary: true });
         if (generation === stamp && editor.open && creatingId === id && !fields.photo.files.length) {
@@ -317,7 +280,7 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
     promoForm.reset();
     promoError.textContent = "";
     byId("room-promo-name").textContent = room.name;
-    fillPromotion(promoFields, room.promotion);
+    roomPromotion.fill(room.promotion);
     promoPickers.refresh();
     removePromo.hidden = !room.promotion;
     trigger.focus({ preventScroll: true });
@@ -325,7 +288,6 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
   }
 
   async function save(id, data, photo) {
-    if (isPreview()) return savePreviewRoom(id, data, photo);
     const stamp = generation;
     const editingRoom = Object.hasOwn(data, "revision");
     const upload = photo ? await photoPayload(photo) : null;
@@ -387,8 +349,9 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
     if (busy || !form.reportValidity()) return;
     const name = fields.room_name.value.trim();
     if (!name) { editorError.textContent = "Enter a room name."; return; }
-    const promotion = !editing && fields.add_promo.checked ? readPromotion(fields) : null;
-    if (promotion && !validPromotion(promotion)) { editorError.textContent = invalidPromo; return; }
+    const hasPromo = !editing && fields.add_promo.checked;
+    const promotion = hasPromo ? editorPromotion.read() : null;
+    if (hasPromo && !promotion) return;
     const body = { name, description: fields.description.value.trim(), capacity: Number(fields.capacity.value),
       nightlyRateMinor: Math.round(Number(fields.price.value) * 100),
       ...(editing ? { revision: editing.revision } : { id: creatingId, property, promotion }) };
@@ -424,7 +387,7 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
   function openGeneralScope() {
     const config = selectedGeneralDiscount();
     generalError.textContent = "";
-    fillPromotion(generalFields, config?.promotion);
+    generalPromotion.fill(config?.promotion);
     generalPickers.refresh();
     removeGeneral.hidden = !config?.promotion;
   }
@@ -434,11 +397,8 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
     const { scope, revision } = config;
     const data = { promotion, revision };
     return commitChange(async () => {
-      if (isPreview()) await savePreviewGeneralPromotion(scope, data);
-      else {
-        const result = await request(`/api/admin/rooms/general-promotions/${scope}`, { method: "PATCH", body: data });
-        if (result.scope !== scope) throw new Error("Could not verify the general discount update. Refresh before retrying.");
-      }
+      const result = await request(`/api/admin/rooms/general-promotions/${scope}`, { method: "PATCH", body: data });
+      if (result.scope !== scope) throw new Error("Could not verify the general discount update. Refresh before retrying.");
     }, { modal: generalDialog, destination: generalError, message: promotion ? "General discount saved." : "General discount terminated." });
   }
 
@@ -470,8 +430,7 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
   emptyTrashForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     await commitChange(async () => {
-      const result = isPreview() ? await emptyPreviewRoomTrash()
-        : await request("/api/admin/rooms/trash/empty", { method: "POST", body: { confirm: true } });
+      const result = await request("/api/admin/rooms/trash/empty", { method: "POST", body: { confirm: true } });
       if (!Number.isSafeInteger(result?.deleted) || result.deleted < 0) {
         throw new Error("Could not verify that Room Trash was emptied. Refresh to check.");
       }
@@ -484,9 +443,8 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
   promoForm.addEventListener("submit", (event) => {
     event.preventDefault();
     if (busy || !promoForm.reportValidity()) return;
-    const promotion = readPromotion(promoFields);
-    if (!validPromotion(promotion)) { promoError.textContent = invalidPromo; return; }
-    changePromo(promoting, promotion, promoDialog);
+    const promotion = roomPromotion.read();
+    if (promotion) changePromo(promoting, promotion, promoDialog);
   });
   removePromo.addEventListener("click", () => terminateRoomDiscount(promoting, promoDialog));
   byId("room-promo-close").addEventListener("click", () => promoDialog.close());
@@ -502,14 +460,8 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
   generalForm.addEventListener("submit", (event) => {
     event.preventDefault();
     if (busy || !generalForm.reportValidity()) return;
-    if (!generalFields.promo_start.value) {
-      generalError.textContent = "Select a start date.";
-      generalPickers.focusDate();
-      return;
-    }
-    const promotion = readPromotion(generalFields);
-    if (!validPromotion(promotion)) { generalError.textContent = invalidPromo; return; }
-    changeGeneralDiscount(selectedGeneralDiscount(), promotion);
+    const promotion = generalPromotion.read();
+    if (promotion) changeGeneralDiscount(selectedGeneralDiscount(), promotion);
   });
   removeGeneral.addEventListener("click", () => {
     const config = selectedGeneralDiscount();
@@ -543,6 +495,8 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
       active = false;
       generation++;
       load?.abort();
+      setSkeletonLoading(list, skeleton, false);
+      status.textContent = "";
       clearTimeout(countdownTimer);
       setBusy(false);
       removing = null;
@@ -556,9 +510,9 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
       if (removeDialog.open) removeDialog.close();
       if (emptyTrashDialog.open) emptyTrashDialog.close();
       if (terminateDialog.open) terminateDialog.close();
-      releaseCardPhotos();
       list.replaceChildren();
       rooms = [];
+      catalogReady = false;
       generalPromotions = [];
     },
   };

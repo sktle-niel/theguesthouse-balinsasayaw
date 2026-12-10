@@ -1,3 +1,5 @@
+import { trackSkeletonImage } from "../lib/skeleton.js?v=20261210.2";
+
 // Configure only owner-approved public receiving images and their exact recipient names.
 // A method without an approved QR keeps its contact instructions.
 const RECEIVING_QRS = {
@@ -17,15 +19,19 @@ export function addReceivingQrs(panel, property) {
     const fallback = option.querySelector("[data-qr-fallback]");
     const figure = template.content.firstElementChild.cloneNode(true);
     const image = figure.querySelector("img");
+    const details = figure.querySelector("figcaption");
     image.alt = option.querySelector("summary").textContent.trim() + " receiving QR for " + property.name;
     figure.querySelector("[data-qr-recipient]").textContent = qr.recipient;
+    details.hidden = true;
 
     image.addEventListener("load", () => {
-      figure.hidden = false;
+      details.hidden = false;
       fallback.hidden = true;
     }, { once: true });
     image.addEventListener("error", () => figure.remove(), { once: true });
     fallback.before(figure);
     image.src = qr.image;
+    trackSkeletonImage(image);
+    figure.hidden = false;
   }
 }

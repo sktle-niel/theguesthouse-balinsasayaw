@@ -25,8 +25,6 @@ export const propertyById = (id) => PROPERTIES.find((property) => property.id ==
 export const validRoomId = (id, property) => typeof id === "string" &&
   /^(guesthouse|kerusso)-[a-z0-9][a-z0-9-]{0,64}$/.test(id) && id.startsWith(`${property}-`);
 
-const photoUrls = new Set();
-
 function validRoom(room) {
   return room && propertyById(room.property) && validRoomId(room.id, room.property) &&
     typeof room.name === "string" && room.name.trim() && Number.isFinite(room.nightlyRate) && room.nightlyRate > 0 &&
@@ -43,10 +41,7 @@ function buildRoom(serverRoom, apiBase) {
   const original = DEFAULT_ROOMS.find(({ id }) => id === serverRoom.id);
   const property = propertyById(serverRoom.property);
   let photo;
-  if (serverRoom.photoBlob instanceof Blob && ["localhost", "127.0.0.1"].includes(window.location.hostname)) {
-    photo = URL.createObjectURL(serverRoom.photoBlob);
-    photoUrls.add(photo);
-  } else if (Number.isSafeInteger(serverRoom.revision) &&
+  if (apiBase && Number.isSafeInteger(serverRoom.revision) &&
       serverRoom.photo === `/api/room-images/${serverRoom.id}?v=${serverRoom.revision}`) {
     photo = new URL(serverRoom.photo, apiBase).href;
   }
@@ -72,10 +67,7 @@ export function applyServerCatalog(catalog, apiBase = window.location.origin) {
       property.breakfastIncluded = serverProperty.breakfastIncluded;
     }
   });
-  for (const url of photoUrls) URL.revokeObjectURL(url);
-  photoUrls.clear();
-  const records = catalog.managed === true ? catalog.rooms : DEFAULT_ROOMS.map((room) =>
-    catalog.rooms.find(({ id }) => id === room.id) ?? room);
+  const records = catalog.rooms;
   ROOMS.splice(0, ROOMS.length, ...records.filter(({ enabled }) => enabled !== false).map((room) => buildRoom(room, apiBase)));
   return true;
 }

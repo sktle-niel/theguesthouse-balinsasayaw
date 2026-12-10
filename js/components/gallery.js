@@ -1,3 +1,5 @@
+import { trackSkeletonImage } from "../lib/skeleton.js?v=20261210.2";
+
 export function initGallery() {
   const gallery = document.querySelector("#gallery");
   const viewport = gallery.querySelector("#gallery-viewport");
@@ -14,6 +16,7 @@ export function initGallery() {
 
   const lightbox = document.querySelector("#lightbox");
   const image = lightbox.querySelector("#lb-img");
+  const imageFrame = image.parentElement;
   const caption = lightbox.querySelector("#lb-cap");
   let current = 0;
   let opener = null;
@@ -22,8 +25,9 @@ export function initGallery() {
   function displayPhoto(index) {
     current = (index + photos.length) % photos.length;
     const photo = photos[current];
-    image.src = photo.src;
     image.alt = photo.alt;
+    image.src = photo.src;
+    trackSkeletonImage(image, imageFrame);
     caption.textContent = photo.caption;
   }
 

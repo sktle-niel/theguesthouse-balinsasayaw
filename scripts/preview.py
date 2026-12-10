@@ -1,25 +1,38 @@
-"""Serve the booking frontend locally with access to the live public catalog."""
+"""Serve the static booking frontend on loopback."""
 
 import argparse
-import json
-import re
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.error import HTTPError, URLError
-from urllib.parse import parse_qs, urlsplit
-from urllib.request import urlopen
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-PUBLIC_API = "https://top-aquamarine-boar-39.hostingersite.com"
-READ_ROUTES = {"/api/availability", "/api/catalog"}
-POSTER_ROUTES = {f"/api/featured-promo-images/{property_id}" for property_id in ("guesthouse", "kerusso")}
-ROOM_IMAGE_ROUTE = re.compile(r"/api/room-images/(?:guesthouse|kerusso)-[a-z0-9][a-z0-9-]{0,64}")
-IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
-PAGE_ROUTES = {"/": "/index.html", "/rooms": "/rooms.html", "/book": "/rooms.html", "/booking": "/booking.html", "/admin": "/admin.html"}
+PAGE_ROUTES = {
+    **{path: "/index.html" for path in ("/", "/about", "/stays", "/dining", "/gallery", "/location", "/contact")},
+    "/rooms": "/rooms.html",
+    "/book": "/rooms.html",
+    "/booking": "/booking.html",
+    "/admin": "/admin.html",
+}
 PUBLIC_FILES = frozenset(PAGE_ROUTES.values())
-PUBLIC_DIRECTORIES = ("assets", "css", "js")
-MAX_RESPONSE_BYTES = 1024 * 1024
+PUBLIC_DIRECTORIES = {
+    "assets": {".jpg", ".jpeg", ".png", ".svg", ".webp"},
+    "css": {".css"},
+    "js": {".js"},
+}
+PAGE_CSP = "; ".join((
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data: blob:",
+    "connect-src 'self'",
+    "frame-src https://www.google.com",
+    "base-uri 'none'",
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+    "form-action 'self'",
+))
 
 
 class PreviewHandler(SimpleHTTPRequestHandler):
@@ -28,64 +41,28 @@ class PreviewHandler(SimpleHTTPRequestHandler):
         port = self.server.server_port
         return headers in ([f"127.0.0.1:{port}"], [f"localhost:{port}"])
 
-    def send_json(self, status, data):
-        body = json.dumps(data).encode("utf-8")
-        self.send_response(status)
+    def end_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        path = urlsplit(self.path).path
+        if path in PUBLIC_FILES:
+            self.send_header("Content-Security-Policy", PAGE_CSP)
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+        if path in {"/admin.html", "/booking.html"}:
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Robots-Tag", "noindex, nofollow")
+        super().end_headers()
+
+    def log_request(self, code="-", size="-"):
+        self.log_message("%s %s %s", self.command, urlsplit(self.path).path, code)
+
+    def api_unavailable(self):
+        body = b'{"error":"The booking API is currently unavailable."}'
+        self.send_response(503)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        if self.command != "HEAD":
-            self.wfile.write(body)
-
-    def proxy_public_read(self, path):
-        try:
-            with urlopen(PUBLIC_API + path, timeout=8) as upstream:
-                body = upstream.read(MAX_RESPONSE_BYTES + 1)
-                if len(body) > MAX_RESPONSE_BYTES:
-                    raise ValueError("Public API response exceeded the preview limit")
-                data = json.loads(body)
-                if not isinstance(data, dict):
-                    raise ValueError("Expected an API response object")
-        except HTTPError as error:
-            error.close()
-            if error.code == 429:
-                self.send_json(429, {"error": "Too many requests. Please try again shortly."})
-            else:
-                self.send_json(502, {"error": "The live API did not return data."})
-            return
-        except (URLError, OSError, ValueError):
-            self.send_json(502, {"error": "The live API could not be reached from the preview."})
-            return
-        self.send_json(200, data)
-
-    def proxy_public_image(self, path, query):
-        revisions = parse_qs(query).get("v", [])
-        if len(revisions) > 1 or (revisions and (not revisions[0].isascii() or not revisions[0].isdigit() or len(revisions[0]) > 10)):
-            self.send_error(404)
-            return
-        if revisions:
-            path += "?v=" + revisions[0]
-        try:
-            with urlopen(PUBLIC_API + path, timeout=8) as upstream:
-                body = upstream.read(MAX_RESPONSE_BYTES + 1)
-                content_type = upstream.headers.get_content_type()
-                if len(body) > MAX_RESPONSE_BYTES or content_type not in IMAGE_TYPES:
-                    raise ValueError("Invalid image response")
-        except HTTPError as error:
-            status = error.code
-            error.close()
-            self.send_error(404 if status == 404 else 502)
-            return
-        except (URLError, OSError, ValueError):
-            self.send_error(502)
-            return
-        self.send_response(200)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(body)
@@ -94,29 +71,23 @@ class PreviewHandler(SimpleHTTPRequestHandler):
         if not self.address_allowed():
             self.send_error(403)
             return
-        target_url = urlsplit(self.path)
-        path = target_url.path
-        if path in READ_ROUTES and self.command == "GET":
-            self.proxy_public_read(path)
+        path = urlsplit(self.path).path
+        if path == "/api" or path.startswith("/api/"):
+            self.api_unavailable()
             return
-        if path in POSTER_ROUTES or ROOM_IMAGE_ROUTE.fullmatch(path):
-            self.proxy_public_image(path, target_url.query)
-            return
-        if path.startswith("/api/"):
-            self.send_json(403, {"error": "The local preview only exposes the public catalog, availability, and photos."})
-            return
-        if path.rstrip("/") in ("/rooms", "/booking", "/book", "/admin") or path == "/":
-            self.path = PAGE_ROUTES[path.rstrip("/") or "/"]
-            path = self.path
+        route = PAGE_ROUTES.get(path.rstrip("/") or "/")
+        if route:
+            self.path = path = route
         if path not in PUBLIC_FILES and not any(path.startswith(f"/{name}/") for name in PUBLIC_DIRECTORIES):
             self.send_error(404)
             return
         target = Path(self.translate_path(self.path)).resolve()
-        public_roots = tuple(ROOT / name for name in PUBLIC_DIRECTORIES)
-        if not target.is_file() or (
-            target not in {ROOT / page.lstrip("/") for page in PUBLIC_FILES}
-            and not any(target.is_relative_to(root) for root in public_roots)
-        ):
+        relative = target.relative_to(ROOT) if target.is_relative_to(ROOT) else None
+        published = relative and (
+            target == ROOT / path.lstrip("/") and path in PUBLIC_FILES
+            or target.suffix.lower() in PUBLIC_DIRECTORIES.get(relative.parts[0] if relative.parts else "", ())
+        )
+        if not target.is_file() or not published:
             self.send_error(404)
             return
         if self.command == "HEAD":
@@ -131,7 +102,14 @@ class PreviewHandler(SimpleHTTPRequestHandler):
         self.read_request()
 
     def do_POST(self):
-        self.send_json(403, {"error": "Bookings and payments are disabled in the local preview."})
+        if not self.address_allowed():
+            self.send_error(403)
+            return
+        path = urlsplit(self.path).path
+        if path == "/api" or path.startswith("/api/"):
+            self.api_unavailable()
+            return
+        self.send_error(405)
 
 
 if __name__ == "__main__":

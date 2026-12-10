@@ -2,7 +2,13 @@
 
 Static booking site for The Guesthouse and Kerusso Haven by Balinsasayaw in Puerto Princesa, Palawan. The live site is https://rhythmic-gold-leopard-75.hostingersite.com/. Product facts, rates, assumptions, and release checks are in [PRODUCT.md](PRODUCT.md). The two-property work is local until deployed.
 
-## How booking works
+## Current frontend
+
+The public site shows the published room catalog and photos for both properties. Room availability is unverified, and checkout, payment, owner sign-in, password resets, and live promos are unavailable while the API is disconnected.
+
+The shared API clients are ready for a future backend. Once the replacement serves and protects `/api` on the same origin, enable it in `js/lib/siteConfig.js` and verify the complete booking and owner flows before release. [Backend handoff](https://github.com/sktle-niel/backend-guesth/blob/feat/two-property-booking/HANDOFF.md)
+
+## Booking flow with a backend
 
 1. A guest chooses a property, dates, and guests on the home page, then moves to `rooms.html`. The room page can switch hotels and shows availability for every room type from the backend. It does not invent free rooms when the API is unavailable.
 2. Selecting an available room opens `booking.html` with a stay summary and guest details form. The page checks availability, saves a pending booking, then displays its reference and server price quote.
@@ -10,7 +16,7 @@ Static booking site for The Guesthouse and Kerusso Haven by Balinsasayaw in Puer
 
 If a retry returns a booking the hotel has already confirmed or cancelled, checkout shows that status and the saved reference. Payment options are shown for pending bookings.
 
-The frontend is static HTML, CSS, and native JavaScript modules. The sibling TypeScript API in `../backend-guesth` handles booking data. Customer checkout no longer calls the legacy PayMongo endpoints.
+The frontend is static HTML, CSS, and native JavaScript modules. The checkout keeps the same request reference when retrying the same booking details. The API returns the original stored quote. [Previous API contract and booking algorithm](https://github.com/sktle-niel/backend-guesth/blob/feat/two-property-booking/README.md#booking-and-availability-algorithm)
 
 ## Layout
 
@@ -28,9 +34,14 @@ The frontend is static HTML, CSS, and native JavaScript modules. The sibling Typ
 | `js/lib/roomSearch.js` | Per-tab search and selected-room handoff |
 | `js/lib/catalog.js` | Property details, room copy, photos, and initial rates; the API owns the payable quote |
 | `js/components/roomManagement.js` | Admin room editor, property tabs, and Room Trash |
+| `js/components/adminAccount.js` | Owner sign-in, password flows, and in-memory API session |
+| `js/components/adminBookingRows.js` | Booking rows and in-place updates for the owner dashboard |
+| `js/components/adminPromotionFields.js` | Shared date selection and validation for admin discounts |
 | `js/components/featuredPromoAdmin.js` | Featured promotion selection and poster upload |
 | `js/components/heroSlideshow.js`, `js/components/gallery.js` | Rooftop hero transitions, gallery navigation, and lightbox |
 | `js/lib/bookingApi.js` | JSON API calls and HTTP errors |
+| `js/lib/apiRequest.js` | Shared customer and staff request timeout, cancellation, and response handling |
+| `js/components/adminBookingTrend.js` | Overview trend controls, chart, and paginated totals |
 | `js/components/` | Reusable property and room cards, select controls, gallery, and form controls |
 | `assets/` | Client photos and Black Swallow logo |
 | `.htaccess` | HTTPS, clean URLs, compression, cache rules |
@@ -38,9 +49,9 @@ The frontend is static HTML, CSS, and native JavaScript modules. The sibling Typ
 
 Checkout brand marks are sourced from Wikimedia Commons ([BDO](https://commons.wikimedia.org/wiki/File:BDO_Unibank_(logo).svg), [BPI](https://commons.wikimedia.org/wiki/File:Official_BPI_Logo.svg), [Metrobank](https://commons.wikimedia.org/wiki/File:Metropolitan_Bank_and_Trust_Company.svg), and [Visa](https://commons.wikimedia.org/wiki/File:Visa_Inc._logo_(2021%E2%80%93present).svg)). The BPI mark is credited to Bank of the Philippine Islands under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and displayed without visual changes.
 
-The bank dropdown lists the 30 banks eligible to send merchant QR payments in the [BSP's QR Ph P2M list](https://www.bsp.gov.ph/PaymentAndSettlement/QR%20Ph%20P2M%20Participants.pdf) dated October 31, 2026. The logos identify participating banks and their apps. See [image sources](assets/img/banks/SOURCES.md).
+The bank dropdown highlights BDO, BPI, Metrobank, and UnionBank as examples of Philippine online banking options. Guests can use any participating app with the property's approved QR Ph code. [PayMongo's bank options](https://docs.paymongo.com/docs/payment-acceptance-direct-online-banking) · [Image sources](assets/img/banks/SOURCES.md)
 
-To enable a receiving QR, add the hotel's approved public QR image to `assets/img/` and set the corresponding entry in `js/components/manualPayment.js` to `{ image, recipient }`. Use the site-relative image path and the exact recipient name shown by the receiving app. The image is loaded only after the booking API acknowledges the saved request. Local preview shows the dropdowns with contact instructions.
+To enable a receiving QR, add the hotel's approved public QR image to `assets/img/` and set the corresponding entry in `js/components/manualPayment.js` to `{ image, recipient }`. Use the site-relative image path and the exact recipient name shown by the receiving app. The image is loaded only after the booking API acknowledges the saved request.
 
 ## Local preview
 
@@ -50,11 +61,11 @@ Start the loopback preview server:
 python scripts/preview.py
 ```
 
-Open `http://127.0.0.1:8787/` or `http://127.0.0.1:8787/rooms.html`. The static preview reads the public catalog, availability, and published photos. Choose a room and use sample guest details to view the manual payment options. The preview does not send booking requests or show booking references.
+Open `http://127.0.0.1:8787/` or `http://127.0.0.1:8787/rooms` to browse both properties. The local server serves frontend files. Direct requests to `/api` return HTTP 503.
 
-At `/admin`, use **Open dashboard preview** to exercise the dashboard with sample bookings. Preview accounts use sample credentials. Production sign-in uses the configured administrator email and verified sender. **Account Information** shows the **Administrator / Owner** role and the email for login codes, password-change codes, and reset links. **Forgot password?** requests a single-use link. [Administrator sign-in setup](../backend-guesth/README.md#administrator-sign-in)
+Open `/booking` and `/admin` to check their unavailable states. With a backend configured, owner access requires email, password, and an email verification code. **Request a password change** sends a single-use reset link to the configured owner.
 
-## Booking desk
+## Booking desk with a backend
 
 Booking Overview groups confirmed bookings and saved quotes by Palawan request date. Records without a saved quote still count as bookings and are flagged in the breakdown. The trend filters appear inline above 1040 px and open from the filter icon at smaller widths. **View totals by date** shows up to five rows per page with Back and Next. **Stay forecast** and **Upcoming check-outs** appear side by side above 1040 px and stack at smaller widths.
 
@@ -77,23 +88,24 @@ schedule a percentage discount. **Terminate discount** ends the room promo
 or the selected general discount for new bookings after confirmation.
 **Add room** also accepts an optional promo. **General discount** can target
 both properties or either one separately.
-Choose a start date and duration of up to 21 days. The start date counts as the first promo night.
+Choose a custom start and end date for up to 21 stay nights. Both dates are included, so a one-night promo uses the same date in both fields.
 Each stay night uses its highest eligible discount. In **Featured promos**, staff
 can choose one current or upcoming room or general promo per property. Upload a
 JPEG, PNG, or WebP poster to feature it. The home banner opens when the first
 poster is ready and cycles through the featured promos every four seconds.
 The floating **Promo** button opens it again while a featured promo is available.
 For eligible stay dates, the Rooms and checkout pages display the original
-amount struck through beside the discounted amount. Room edits in the local admin
-preview are saved only in that browser and are visible in its customer preview.
+amount struck through beside the discounted amount.
 
 Run `node --check js/main.js` and `node --check js/admin.js` for JavaScript syntax, `git diff --check` for patch whitespace, and `node --test tests/bookingDates.test.mjs` for date, property, and availability checks.
 
 ## Deployment
 
-Hostinger deploys the frontend from Git `main` to `public_html`. The backend is a separate Hostinger Web App. A push to `main` deploys that repository. Release the backend first when work spans both repositories. [Current release handoff](HANDOFF.md)
+The current frontend changes are on the `feat/two-property-booking` review branch. Hostinger deploys from Git `main` to `public_html`. Before enabling the new API, configure same-origin routing for `/api` and verify the integration. [Current release handoff](HANDOFF.md)
 
 Hostinger caches CSS and JavaScript. Bump `?v=` on the changed assets in the loading HTML pages and module imports. Keep backend secrets out of this repository.
+
+The browser security policy restricts script requests and API connections to the same origin. Checkout and admin documents use `Cache-Control: no-store`. Browser restores clear owner session data and guest form fields. Public static assets use the existing versioned cache.
 
 ## Contact
 

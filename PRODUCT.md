@@ -32,15 +32,17 @@ Kerusso photos in `assets/img/kerusso/` came from `C:/Users/user/Downloads/imgk`
 
 ## Booking and payment
 
+The current frontend shows the published catalog while the new backend is pending. Live availability, checkout, payment, and owner sign-in are disabled. The paragraphs below describe the integrated flow.
+
 Guests choose a property, check-in/out, guests, and room. The API owns availability, room capacity, and the price quote. The frontend sends a stable booking reference and waits for a successful pending booking write before displaying the reference, server quote, and payment options. Guests use the selected property's approved GCash or bank transfer QR when configured, or contact that property for payment instructions. Bank logos are examples of apps, and Visa identifies the separate in-person card inquiry.
 
 Staff verify payment manually and confirm the stay after rechecking availability. The customer checkout shows that the booking request is pending and collects no payment credentials. Owner sign-in is implemented and needs production email configuration and delivery verification. [Release handoff](HANDOFF.md)
 
-## Staff workflow
+## Owner workflow
 
-**Bookings** is the pending queue. Staff accept or decline requests there. Accepted and declined requests appear in **Booking history**. Booking Overview combines the confirmed booking trend, latest pending requests, stay forecast, and upcoming check-outs. The stay forecast and upcoming check-outs appear side by side on large screens. Trend totals by date are paginated.
+**Bookings** is the pending queue. The owner accepts or declines requests there. Accepted and declined requests appear in **Booking history**. Booking Overview combines the confirmed booking trend, latest pending requests, stay forecast, and upcoming check-outs. The stay forecast and upcoming check-outs appear side by side on large screens. Trend totals by date are paginated.
 
-Booking Trash and Room Trash each have a 30-day restore window and a separate **Empty Trash** confirmation. Room cards in Trash show days remaining. The administrator email receives sign-in codes, password change codes, and password reset links.
+Booking Trash and Room Trash each have a 30-day restore window and a separate **Empty Trash** confirmation. Room cards in Trash show days remaining. The owner email receives sign-in codes, password change codes, and single-use reset links requested from the login page.
 
 ## UX and design
 

@@ -1,5 +1,5 @@
 ﻿import { addDays, fromISO } from "./dates.js?v=20261207.18";
-import { roomById, bookingBlocksRoom, LEGACY_GUESTHOUSE_ROOMS, validRoomId } from "./catalog.js?v=20261209.32";
+import { roomById, bookingBlocksRoom, LEGACY_GUESTHOUSE_ROOMS, validRoomId } from "./catalog.js?v=20261210.38";
 
 export function parseAvailabilityResponse(data) {
   if (!data || !Array.isArray(data.booked)) throw new Error("Invalid availability response");

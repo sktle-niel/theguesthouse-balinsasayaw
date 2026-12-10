@@ -2,31 +2,39 @@
 
 ## Current handoff (2026-12-10)
 
+The frontend is in static mode while the replacement backend, database, and security controls are pending. The public pages use the client-approved property details, room rates, and photos. Booking, payment, live promos, owner sign-in, and password resets are unavailable. Sample bookings, the demo owner login, and browser-only room and promo editing have been removed from the frontend.
+
+Run `python scripts/preview.py` and open `http://127.0.0.1:8787/`. The server serves static files, and its `/api` routes respond with HTTP 503. The API connection stays disabled in `js/lib/siteConfig.js` until a replacement backend serves same-origin `/api` routes and passes an integration check.
+
+The frontend and reference backend use the `feat/two-property-booking` review branches. Hostinger deploys from `main`, so the review branches are the target for this handoff. The backend preserves the booking and owner API contracts for the next integration phase. [Backend handoff](https://github.com/sktle-niel/backend-guesth/blob/feat/two-property-booking/HANDOFF.md)
+
+Chrome verified room browsing for both properties on desktop and mobile, image skeletons while photos load, and the unavailable states for booking and admin. The checked pages made zero requests to the API. The frontend date tests passed.
+
+## Previous local integration (2026-12-10)
+
 The client chose manual payment verification. Checkout saves a pending booking before displaying the server quote, booking reference, and payment options. Guests use the selected property's approved GCash or bank transfer QR when configured, or contact the property for payment instructions. Staff verify payment and availability before accepting a stay.
 
 ### Frontend and backend review branches
 
-The work is on `feat/two-property-booking` in both repositories and has been checked locally. Hostinger deploys from `main`. Deploy the backend first so the managed catalog, owner authentication, and Trash endpoints are ready for the frontend.
+The previous integration covered the managed catalog, owner authentication, and the customer and admin flows below.
 
 - **Customer site.** The two properties have separate room catalogs and photos. The backend checks availability and pricing and preserves the saved quote when prices or promos change. The homepage hero rotates through The Guesthouse rooftop photos with a fade. Gallery and lightbox arrows disappear at their respective ends.
 - **Booking Overview.** The confirmed booking trend groups current accepted bookings and saved quotes by their request date in Palawan. Trend filters open from the filter icon at 1040 px and below. **View totals by date** shows up to five rows per page. **Stay forecast** and **Upcoming check-outs** share a row above 1040 px and stack at smaller widths.
 - **Booking desk.** **Bookings** shows pending requests and their recent-item indicators. The former **Pending Review** route opens Bookings. Accepted and declined records appear in **Booking history**. Accept and Decline update the current page in place and show a toast. Declining and moving a booking to Trash offer a 30-second Undo. Staff can restore a booking within 30 days, empty booking Trash after confirmation, or reopen a declined request.
 - **Room Management.** Staff manage both catalogs and room photos, listing visibility, and dated discounts. Room Trash cards show days remaining in the 30-day restore window. **Empty Trash** applies to both properties after confirmation. Room names remain available to historical bookings. Room promos and general discounts support up to 21 Palawan stay nights, and the highest eligible discount applies each night.
-- **Featured Promos.** Staff choose one eligible offer per property from the floating dropdown and upload a poster. The home promo opens when the first poster is ready, advances every four seconds, and can be reopened with the **Promo** button. Expired and terminated offers drop out. Browser preview changes appear in other local tabs.
-- **Owner account.** **Account information** shows the configured administrator email and the **Administrator / Owner** role. Sign-in and password changes use email verification codes. **Forgot password?** sends a single-use reset link that expires after 30 minutes. Password updates revoke existing owner sessions.
+- **Featured Promos.** Staff choose one eligible offer per property from the floating dropdown and upload a poster. The home promo opens when the first poster is ready, advances every four seconds, and can be reopened with the **Promo** button. Expired and terminated offers drop out.
+- **Owner account.** Dashboard access requires an owner session issued after email verification. **Account information** shows the configured email and **Administrator / Owner** role. **Request a password change** on the login page emails a single-use reset link that expires after 30 minutes. Password updates revoke existing owner sessions.
 
-### Local verification
-
-Run `python scripts/preview.py` in the frontend repository and open `http://127.0.0.1:8787/admin`. **Open dashboard preview** uses sample bookings and stores room and poster changes in that browser. To run the API locally, configure the backend environment and run `npm.cmd run dev` in `../backend-guesth`. Use a local database and test inbox for authentication and Trash checks.
+### Previous local verification
 
 - Chrome checks covered the Overview trend, filters, table pagination, booking desk, account dialogs, and Room Trash on mobile and desktop. The latest layout places the forecast and check-outs side by side on large screens.
 - Disposable MariaDB checks covered the owner email code, password change, single-use reset, session revocation, and Room Trash cleanup. These checks used a simulated mail provider and sample data.
 - Frontend checks use `node --check js/main.js`, `node --check js/admin.js`, `git diff --check`, and `node --test tests/bookingDates.test.mjs`.
 - Backend checks use `npm.cmd run typecheck`, `npm.cmd run build`, `git diff --check`, and `node --test tests/bookingRules.test.cjs tests/twoPropertyBooking.test.cjs`.
 
-### Next work
+### Previous deployment notes
 
-- **Owner sign-in.** Set `ADMIN_OWNER_EMAIL`, `ADMIN_OWNER_PASSWORD_HASH`, `ADMIN_OWNER_EMAIL_FROM`, `ADMIN_OWNER_FRONTEND_ORIGIN`, and `RESEND_API_KEY` in the backend environment. Add the frontend origin to `FRONTEND_ORIGIN`. Verify live sign-in codes, password change codes, and reset-link delivery with the owner after deployment. See the [backend setup](../backend-guesth/README.md#administrator-sign-in).
+- **Owner sign-in.** Set `ADMIN_OWNER_EMAIL`, `ADMIN_OWNER_PASSWORD_HASH`, `ADMIN_OWNER_EMAIL_FROM`, `ADMIN_OWNER_FRONTEND_ORIGIN`, and `RESEND_API_KEY` in the backend environment. Add the frontend origin to `FRONTEND_ORIGIN`. Verify live sign-in codes, password change codes, and reset-link delivery with the owner after deployment. [Backend setup](https://github.com/sktle-niel/backend-guesth/blob/feat/two-property-booking/README.md#administrator-sign-in)
 - **Property details.** Confirm physical room counts, Kerusso breakfast, Guesthouse Triple and Quadruple room photos, and each property's official receiving details and amount policy before release. See the [product facts](PRODUCT.md).
 - **Release verification.** Deploy the backend before the frontend and verify the full manual booking flow with the owner. Exercise availability conflicts, Accept and Decline, and both Trash views using sample or approved test records. Track the remaining work in [TASKS.md](TASKS.md).
 
@@ -48,8 +56,8 @@ The notes below are historical and may mention deleted admin routes, old room na
 
 1. **Add `payment.paid` to the PayMongo webhook** (if not done) — REQUIRED so
    in-site QR Ph payments auto-confirm. One owner curl (replace `sk_test_KEY`):
-   `curl -X PUT https://api.paymongo.com/v1/webhooks/hook_mLJKvZuMupck2ieowJLoMekc -u sk_test_KEY: -H "Content-Type: application/json" -d '{"data":{"attributes":{"events":["checkout_session.payment.paid","payment.paid"]}}}'`
-   Verify: `GET /v1/webhooks/hook_mLJKvZuMupck2ieowJLoMekc` lists both events.
+   `curl -X PUT https://api.paymongo.com/v1/webhooks/WEBHOOK_ID -u sk_test_KEY: -H "Content-Type: application/json" -d '{"data":{"attributes":{"events":["checkout_session.payment.paid","payment.paid"]}}}'`
+   Verify: `GET /v1/webhooks/WEBHOOK_ID` lists both events.
 2. **Test the payment.** QR Ph CANNOT be safely paid in test mode (PayMongo
    returns no `test_url` for the QR code flow, and scanning the test QR with a
    real GCash/Maya moves REAL money — do not). Options: (a) plumbing only —
@@ -109,7 +117,7 @@ both wired to **GitHub auto-deploy** (push to `main` = auto-redeploy).
   **External connections**. Without it the app gets
   `Access denied ... (using password: YES)` and the site returns 503. **If a
   redeploy changes that egress IP, re-add the new IP** (DB page → Allow IP; the
-  IP appears in the runtime-log error), or switch to "Any IP". Runtime logs:
+  IP appears in the runtime-log error). Runtime logs:
   Web App → **Runtime logs**.
 - PayMongo is in **TEST mode** (Individual account → test keys only).
 
@@ -135,7 +143,7 @@ creates a PaymentIntent (qrph) + PaymentMethod and returns the QR image
 confirms the booking by `reference` (sent in the PaymentIntent metadata).
 - **Webhook must subscribe to `payment.paid`** (QR Ph fires this, not
   `checkout_session.payment.paid`). Update the existing webhook (same secret):
-  `PUT https://api.paymongo.com/v1/webhooks/hook_mLJKvZuMupck2ieowJLoMekc` with
+  `PUT https://api.paymongo.com/v1/webhooks/WEBHOOK_ID` with
   `data.attributes.events = ["checkout_session.payment.paid","payment.paid"]`.
 - QR expires after 30 min (single-use); "New QR code" re-generates it.
 - Still TEST mode — the QR is a test QR; real money needs the `sk_live` key.
@@ -161,7 +169,7 @@ confirms the booking by `reference` (sent in the PaymentIntent metadata).
 ### 1. PayMongo webhook — auto-confirm paid bookings  (DONE in TEST mode)
 `POST /api/paymongo/webhook` verifies the `Paymongo-Signature` HMAC and confirms
 the matching booking on `checkout_session.payment.paid`.
-- **Registered 2026-12-02 (TEST):** webhook `hook_mLJKvZuMupck2ieowJLoMekc`,
+- **Registered 2026-12-02 (TEST):** webhook `WEBHOOK_ID`,
   `enabled`, `livemode:false`, URL
   `https://top-aquamarine-boar-39.hostingersite.com/api/paymongo/webhook`,
   event `checkout_session.payment.paid`.

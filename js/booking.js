@@ -1,13 +1,15 @@
-import { isFree, parseAvailabilityResponse } from "./lib/availability.js?v=20261210.3";
-import { createBookingApi } from "./lib/bookingApi.js?v=20261210.1";
-import { applyServerCatalog, propertyById, roomById } from "./lib/catalog.js?v=20261209.32";
+import { isFree, parseAvailabilityResponse } from "./lib/availability.js?v=20261210.38";
+import { createBookingApi } from "./lib/bookingApi.js?v=20261210.38";
+import { applyServerCatalog, propertyById, roomById } from "./lib/catalog.js?v=20261210.38";
 import { fromISO, nightsBetween, pretty, todayInPalawanISO } from "./lib/dates.js?v=20261207.18";
-import { readRoomSearch } from "./lib/roomSearch.js?v=20261209.32";
-import { renderPrice, stayPrice } from "./lib/roomPricing.js?v=20261210.3";
-import { API_BASE, isLocalPreview } from "./lib/siteConfig.js?v=20261207.22";
-import { addReceivingQrs } from "./components/manualPayment.js?v=20261209.3";
+import { readRoomSearch } from "./lib/roomSearch.js?v=20261210.38";
+import { renderPrice, stayPrice } from "./lib/roomPricing.js?v=20261210.38";
+import { API_BASE } from "./lib/siteConfig.js?v=20261210.38";
+import { addReceivingQrs } from "./components/manualPayment.js?v=20261210.29";
+import { setSkeletonLoading, trackSkeletonImage, trackSkeletonImages } from "./lib/skeleton.js?v=20261210.2";
 
 const byId = (id) => document.getElementById(id);
+trackSkeletonImages();
 const api = createBookingApi(API_BASE);
 const search = readRoomSearch();
 const bookingMessages = {
@@ -16,34 +18,45 @@ const bookingMessages = {
   cancelled: ["Booking cancelled", "Contact the hotel if you have questions or want to book another stay."]
 };
 async function loadCheckout() {
-  if (!search?.room || search.checkin < todayInPalawanISO()) {
-    byId("booking-empty").hidden = false;
-    return;
-  }
+  const unavailable = byId("booking-empty");
   try {
+    if (!API_BASE) {
+      unavailable.querySelector("h2").textContent = "Online booking is currently unavailable";
+      unavailable.querySelector("p").textContent = "Browse rooms or contact the property to book.";
+      unavailable.hidden = false;
+      return;
+    }
+    if (!search?.room || search.checkin < todayInPalawanISO()) {
+      unavailable.hidden = false;
+      return;
+    }
     if (!applyServerCatalog(await api.catalog(), API_BASE)) throw new Error("Invalid room catalog.");
     const room = roomById(search.room);
     if (room?.property === search.property) {
       initCheckout(search, room, propertyById(search.property));
       return;
     }
-    byId("booking-empty").querySelector("p").textContent = "This room is no longer listed. Choose another room to continue.";
+    unavailable.querySelector("p").textContent = "This room is no longer listed. Choose another room to continue.";
   } catch {
-    byId("booking-empty").querySelector("p").textContent = "We couldn’t verify the current room and price. Browse rooms to check again.";
+    unavailable.querySelector("p").textContent = "We couldn’t verify the current room and price. Browse rooms to check again.";
+  } finally {
+    setSkeletonLoading(byId("booking-layout"), byId("booking-loading"), false);
   }
-  byId("booking-empty").hidden = false;
+  unavailable.hidden = false;
 }
 loadCheckout();
 
 function buildReference(checkin) {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const suffix = Array.from(crypto.getRandomValues(new Uint8Array(4)), (byte) => alphabet[byte % alphabet.length]).join("");
+  const suffix = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => alphabet[byte % alphabet.length]).join("");
   return "TGB-" + checkin.replaceAll("-", "").slice(2) + "-" + suffix;
 }
 
 function renderStay(stay, selectedRoom, property, start, end, nights) {
-  byId("stay-photo").src = selectedRoom.image;
-  byId("stay-photo").alt = selectedRoom.imageAlt || selectedRoom.name;
+  const photo = byId("stay-photo");
+  photo.alt = selectedRoom.imageAlt || selectedRoom.name;
+  photo.src = selectedRoom.image;
+  trackSkeletonImage(photo);
   byId("stay-hotel").textContent = property.name;
   byId("stay-room").textContent = selectedRoom.name;
   const guests = stay.adults + stay.children;
@@ -87,6 +100,7 @@ function initCheckout(stay, selectedRoom, property) {
   const { guest_name: nameInput, phone: phoneInput, email: emailInput } = form.elements;
   const retry = byId("retry-availability");
   const availability = byId("stay-availability");
+  const availabilitySkeleton = byId("stay-availability-loading");
   const error = byId("guest-error");
   let isAvailable = false;
   let saving = false;
@@ -94,69 +108,49 @@ function initCheckout(stay, selectedRoom, property) {
 
   function updateGuestForm() {
     const name = nameInput.value.trim();
-    const mobile = phoneInput.value.replace(/[^\d+]/g, "");
-    const validMobile = /^(?:(?:\+?63|0)9\d{9}|\+\d{8,15})$/.test(mobile);
+    const phone = phoneInput.value.trim();
+    const mobile = phone.replace(/[^\d+]/g, "");
+    const validMobile = /^[+\d ().-]+$/.test(phone) && /^(?:(?:\+?63|0)9\d{9}|\+\d{8,15})$/.test(mobile);
     nameInput.setCustomValidity(name.length < 2 ? "Enter your full name." : "");
-    phoneInput.setCustomValidity(validMobile ? "" : "Enter a valid mobile number, such as 0917 123 4567.");
+    phoneInput.setCustomValidity(validMobile ? "" : "Enter a valid mobile number.");
     const requiredFields = [nameInput, phoneInput, emailInput];
     submit.disabled = !isAvailable || saving || requiredFields.some((field) => !field.validity.valid);
   }
 
   renderStay(stay, selectedRoom, property, start, end, nights);
   byId("booking-layout").hidden = false;
-  const submitLabel = isLocalPreview ? "Preview payment options" : "Submit booking request";
-  submit.textContent = submitLabel;
-  if (isLocalPreview) {
-    form.autocomplete = "off";
-    for (const field of form.querySelectorAll("[autocomplete]")) field.autocomplete = "off";
-    const note = byId("booking-preview-note");
-    note.textContent = "Use sample guest details to preview the payment options.";
-    note.hidden = false;
-  }
-
-  function showStage(stage) {
-    const showDetails = stage === "details";
-    for (const stageIndicator of document.querySelectorAll("[data-stage]")) {
-      if (stageIndicator.dataset.stage === stage) stageIndicator.setAttribute("aria-current", "step");
-      else stageIndicator.removeAttribute("aria-current");
-    }
-    byId("guest-details").hidden = !showDetails;
-    byId("booking-payment").hidden = showDetails;
-    byId(showDetails ? "details-title" : "payment-title").focus();
-  }
+  const submitLabel = submit.textContent;
 
   function showBookingResult(result) {
-    const saved = Boolean(result);
-    const showMethods = !saved || result.status === "pending";
+    const showMethods = result.status === "pending";
     const title = showMethods ? "Payment options" : "Booking status";
     byId("payment-title").textContent = title;
     document.querySelector('[data-stage="payment"]').textContent = title;
     byId("checkout-methods").hidden = !showMethods;
-    byId("booking-request-saved").hidden = !saved;
-    byId("payment-preview-note").hidden = saved;
-    byId("back-to-guest-details").hidden = saved;
+    const [status, message] = bookingMessages[result.status];
+    byId("booking-result-title").textContent = status;
+    byId("booking-result-message").textContent = message;
+    byId("payment-reference").textContent = result.reference;
     const contact = byId("payment-contact");
-    if (saved) {
-      const [status, message] = bookingMessages[result.status];
-      byId("booking-result-title").textContent = status;
-      byId("booking-result-message").textContent = message;
-      byId("payment-reference").textContent = result.reference;
-      contact.href = "mailto:" + property.email;
-      if (showMethods) addReceivingQrs(byId("booking-payment"), property);
+    contact.href = "mailto:" + property.email;
+    contact.hidden = false;
+    if (showMethods) addReceivingQrs(byId("booking-payment"), property);
+    for (const stageIndicator of document.querySelectorAll("[data-stage]")) {
+      if (stageIndicator.dataset.stage === "payment") stageIndicator.setAttribute("aria-current", "step");
+      else stageIndicator.removeAttribute("aria-current");
     }
-    contact.hidden = !saved;
-    showStage("payment");
+    byId("guest-details").hidden = true;
+    byId("booking-payment").hidden = false;
+    byId("payment-title").focus();
   }
-
-  byId("back-to-guest-details").addEventListener("click", () => {
-    showStage("details");
-  });
 
   async function checkAvailability() {
     isAvailable = false;
     submit.disabled = true;
     retry.hidden = true;
     availability.textContent = "Checking room availability…";
+    availability.classList.add("visually-hidden");
+    availabilitySkeleton.hidden = false;
     try {
       const snapshot = await api.availability();
       const booked = parseAvailabilityResponse(snapshot);
@@ -170,6 +164,8 @@ function initCheckout(stay, selectedRoom, property) {
         : "We couldn't check availability. Please try again.";
       retry.hidden = false;
     } finally {
+      availability.classList.remove("visually-hidden");
+      availabilitySkeleton.hidden = true;
       updateGuestForm();
     }
   }
@@ -183,6 +179,11 @@ function initCheckout(stay, selectedRoom, property) {
   }
   form.addEventListener("input", handleGuestEdit);
   form.addEventListener("change", handleGuestEdit);
+  window.addEventListener("pagehide", ({ persisted }) => {
+    if (!persisted) return;
+    form.reset();
+    if (!saving) lastAttempt = null;
+  });
   window.addEventListener("pageshow", updateGuestForm);
 
   form.addEventListener("submit", async (event) => {
@@ -190,11 +191,6 @@ function initCheckout(stay, selectedRoom, property) {
     if (!isAvailable || saving || byId("guest-details").hidden) return;
     updateGuestForm();
     if (submit.disabled || !form.reportValidity()) return;
-    if (isLocalPreview) {
-      showBookingResult();
-      return;
-    }
-
     const values = new FormData(form);
     const payload = {
       room: selectedRoom.id, roomRevision: selectedRoom.revision, checkin: stay.checkin, checkout: stay.checkout,

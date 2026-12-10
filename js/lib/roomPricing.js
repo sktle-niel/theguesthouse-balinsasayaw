@@ -1,4 +1,4 @@
-import { peso, validPromotion } from "./catalog.js?v=20261209.32";
+import { peso, validPromotion } from "./catalog.js?v=20261210.38";
 
 const promoDates = new Intl.DateTimeFormat("en-PH", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 

@@ -1,13 +1,15 @@
-import { createBookingApi } from "./lib/bookingApi.js?v=20261210.1";
-import { API_BASE } from "./lib/siteConfig.js?v=20261207.19";
-import { PROPERTIES, ROOMS, propertyById, applyServerCatalog } from "./lib/catalog.js?v=20261209.32";
+import { createBookingApi } from "./lib/bookingApi.js?v=20261210.38";
+import { API_BASE } from "./lib/siteConfig.js?v=20261210.38";
+import { PROPERTIES, ROOMS, propertyById, applyServerCatalog } from "./lib/catalog.js?v=20261210.38";
 import { addDays, fromISO, isStayLengthValid, MAX_STAY_NIGHTS, nightsBetween, pretty, toISO, todayInPalawanISO } from "./lib/dates.js?v=20261207.18";
-import { parseAvailabilityResponse } from "./lib/availability.js?v=20261210.3";
-import { readRoomSearch, saveRoomSearch } from "./lib/roomSearch.js?v=20261209.32";
+import { parseAvailabilityResponse } from "./lib/availability.js?v=20261210.38";
+import { readRoomSearch, saveRoomSearch } from "./lib/roomSearch.js?v=20261210.38";
 import { initCustomSelects } from "./components/customSelects.js?v=20261210.11";
-import { initDateRangePicker } from "./components/dateRangePicker.js?v=20261210.11";
-import { renderRoomResults } from "./components/roomResults.js?v=20261210.4";
+import { initDateRangePicker } from "./components/dateRangePicker.js?v=20261210.33";
+import { renderRoomResults } from "./components/roomResults.js?v=20261210.38";
+import { setSkeletonLoading, trackSkeletonImages } from "./lib/skeleton.js?v=20261210.2";
 
+trackSkeletonImages();
 const api = createBookingApi(API_BASE);
 const form = document.querySelector("#results-search");
 const propertyInput = document.querySelector("#results-property");
@@ -16,9 +18,11 @@ const checkoutInput = document.querySelector("#results-out");
 const adultsInput = document.querySelector("#results-adults");
 const childrenInput = document.querySelector("#results-children");
 const list = document.querySelector("#results-list");
+const skeleton = document.querySelector("#results-loading");
 const summary = document.querySelector("#results-summary");
 const error = document.querySelector("#results-error");
 const submit = form.querySelector(".results-submit");
+if (API_BASE) submit.textContent = "Check availability";
 const today = fromISO(todayInPalawanISO());
 let booked = [];
 let state = "loading";
@@ -59,8 +63,14 @@ function render(search) {
     " · " + nights + " night" + (nights === 1 ? "" : "s") +
     " · " + guests + " guest" + (guests === 1 ? "" : "s");
   summary.textContent = (state === "loading" ? "Checking · " : state === "error" ? "Unverified · " : "") + stay;
+  if (state === "loading") {
+    list.replaceChildren();
+    setSkeletonLoading(list, skeleton, true);
+    return;
+  }
   renderRoomResults(list, property, ROOMS, search, booked, state,
     (roomId) => bookRoom(roomId, search));
+  setSkeletonLoading(list, skeleton, false);
 }
 
 function bookRoom(roomId, checkedSearch) {
@@ -85,10 +95,17 @@ async function checkRooms(forceRefresh = false) {
     error.textContent = issue.message;
     summary.textContent = "Choose valid dates and guests to check rooms.";
     list.replaceChildren();
+    setSkeletonLoading(list, skeleton, false);
     return;
   }
   error.textContent = "";
   saveRoomSearch(search);
+  if (!API_BASE) {
+    state = "error";
+    error.textContent = "Online booking is currently unavailable. Contact the property to book.";
+    render(search);
+    return;
+  }
   if (!forceRefresh && state === "ready" && Date.now() - checkedAt < 30_000) { render(search); return; }
   const thisRequest = ++requestId;
   state = "loading";
@@ -141,5 +158,5 @@ initDateRangePicker({
   checkoutInput,
   onSelect: checkRooms
 });
-document.addEventListener("visibilitychange", () => { if (!document.hidden) checkRooms(true); });
+if (API_BASE) document.addEventListener("visibilitychange", () => { if (!document.hidden) checkRooms(true); });
 checkRooms();

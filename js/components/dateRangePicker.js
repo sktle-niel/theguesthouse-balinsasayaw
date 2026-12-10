@@ -21,7 +21,7 @@ function element(tag, className, label) {
 
 export function initDateRangePicker({ trigger, label = trigger, calendar, nativeFields, today,
   checkinInput, checkoutInput, earliestDate = today, floating = false, singleDateLabel = () => "Start date",
-  onSelect, onOpen }) {
+  getDateBounds, onSelect, onOpen }) {
   const singleDate = !checkoutInput;
   const floatingCalendar = floating ? initFloatingPanel(trigger, calendar, hide) : null;
   let draftStart = null;
@@ -52,9 +52,13 @@ export function initDateRangePicker({ trigger, label = trigger, calendar, native
     return button;
   }
 
-  function canSelect(day) {
-    return (!earliestDate || day >= earliestDate) &&
-      (!draftStart || (day > draftStart && day <= addDays(draftStart, MAX_STAY_NIGHTS)));
+  function dateBounds() {
+    if (draftStart) return { min: addDays(draftStart, 1), max: addDays(draftStart, MAX_STAY_NIGHTS) };
+    return getDateBounds?.() ?? { min: earliestDate, max: null };
+  }
+
+  function canSelect(day, { min, max } = dateBounds()) {
+    return (!min || day >= min) && (!max || day <= max);
   }
 
   function render() {
@@ -62,9 +66,10 @@ export function initDateRangePicker({ trigger, label = trigger, calendar, native
     const end = draftStart || singleDate ? null : fromISO(checkoutInput.value);
     const startISO = start ? toISO(start) : "";
     const endISO = end ? toISO(end) : "";
-    const earliestMonth = draftStart || earliestDate;
+    const bounds = dateBounds();
+    const earliestMonth = draftStart || bounds.min;
     previous.disabled = Boolean(earliestMonth && cursor <= monthStart(earliestMonth));
-    next.disabled = Boolean(draftStart && cursor >= monthStart(addDays(draftStart, MAX_STAY_NIGHTS)));
+    next.disabled = Boolean(bounds.max && cursor >= monthStart(bounds.max));
     heading.textContent = cursor.toLocaleDateString("en-PH", { month: "long", year: "numeric" });
     const cells = WEEKDAYS.map((weekday) => element("span", "qb-weekday", weekday));
     for (let gap = 0; gap < cursor.getDay(); gap++) cells.push(element("span"));
@@ -74,11 +79,11 @@ export function initDateRangePicker({ trigger, label = trigger, calendar, native
       const button = element("button", "qb-day", String(day.getDate()));
       button.type = "button";
       button.dataset.date = iso;
-      button.disabled = !canSelect(day);
+      button.disabled = !canSelect(day, bounds);
       let label = dateLabel(day);
       if (iso === startISO) {
         button.classList.add("is-start");
-        label += singleDate ? ", selected start date" : ", selected check-in";
+        label += singleDate ? ", selected date" : ", selected check-in";
       } else if (iso === endISO) {
         button.classList.add("is-end");
         label += ", selected check-out";
@@ -119,7 +124,9 @@ export function initDateRangePicker({ trigger, label = trigger, calendar, native
   function show() {
     if (!calendar.hidden) return;
     const start = fromISO(checkinInput.value);
-    const firstDay = start && canSelect(start) ? start : today;
+    const { min, max } = dateBounds();
+    const defaultDay = min && today < min ? min : max && today > max ? max : today;
+    const firstDay = start && canSelect(start, { min, max }) ? start : defaultDay;
     cursor = monthStart(firstDay);
     render();
     calendar.hidden = false;

@@ -1,5 +1,5 @@
 import { fromISO, isStayLengthValid } from "./dates.js?v=20261207.18";
-import { propertyById, validRoomId } from "./catalog.js?v=20261209.32";
+import { propertyById, validRoomId } from "./catalog.js?v=20261210.38";
 
 const KEY = "tgb-room-search";
 
