@@ -8,8 +8,9 @@
   <title>Request a booking · Balinsasayaw Stays</title>
   <link rel="icon" href="assets/black-swallow.png" type="image/png">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="css/style.css?v=20261210.4">
-  <script type="module" src="js/booking.js?v=20261210.4"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261210.32">
+  <link rel="stylesheet" href="css/skeleton.css?v=20261210.1">
+  <script type="module" src="js/booking.js?v=20261210.38"></script>
 </head>
 <body>
   <header class="results-header">
@@ -24,12 +25,37 @@
 
   <main class="container booking-page">
     <h1>Request a booking</h1>
+    <div id="booking-loading">
+      <p class="visually-hidden" role="status">Loading your stay…</p>
+      <div class="checkout-layout" aria-hidden="true">
+        <div class="checkout-panel skeleton-stack">
+          <span class="skeleton-block skeleton-title"></span>
+          <span class="skeleton-block checkout-skeleton-photo"></span>
+          <span class="skeleton-block skeleton-short"></span>
+          <span class="skeleton-block skeleton-title"></span>
+          <span class="skeleton-block"></span>
+          <span class="skeleton-block"></span>
+          <span class="skeleton-block skeleton-title"></span>
+        </div>
+        <div class="checkout-skeleton-flow">
+          <span class="skeleton-block skeleton-control"></span>
+          <div class="checkout-panel skeleton-stack">
+            <span class="skeleton-block skeleton-title"></span>
+            <span class="skeleton-block skeleton-short"></span>
+            <span class="skeleton-block skeleton-control"></span>
+            <div class="checkout-skeleton-fields"><span class="skeleton-block skeleton-control"></span><span class="skeleton-block skeleton-control"></span></div>
+            <span class="skeleton-block checkout-skeleton-notes"></span>
+            <span class="skeleton-block skeleton-control skeleton-short"></span>
+          </div>
+        </div>
+      </div>
+    </div>
     <section class="checkout-panel" id="booking-empty" hidden>
       <h2>Choose a room first</h2>
       <p>Select a hotel, dates, and an available room to start your booking.</p>
       <a class="btn btn-ink" href="rooms.html">Browse rooms</a>
     </section>
-    <div class="checkout-layout" id="booking-layout" hidden>
+    <div class="checkout-layout" id="booking-layout" aria-busy="true" hidden>
       <aside class="checkout-panel checkout-summary" aria-labelledby="stay-title">
         <h2 id="stay-title">Your stay</h2>
         <img id="stay-photo" width="400" height="280" alt="">
@@ -47,7 +73,7 @@
         <section class="checkout-panel" id="guest-details" aria-labelledby="details-title">
           <h2 id="details-title" tabindex="-1">Guest details</h2>
           <p id="stay-availability" role="status">Checking room availability…</p>
-          <p id="booking-preview-note" role="status" hidden></p>
+          <div class="skeleton-block skeleton-short" id="stay-availability-loading" aria-hidden="true" hidden></div>
           <button class="btn btn-line" id="retry-availability" type="button" hidden>Check again</button>
           <form id="guest-form" method="post" autocomplete="on">
             <fieldset id="guest-fields">
@@ -65,16 +91,15 @@
 
         <section class="checkout-panel" id="booking-payment" aria-labelledby="payment-title" hidden>
           <h2 id="payment-title" tabindex="-1">Payment options</h2>
-          <div class="checkout-request" id="booking-request-saved" hidden>
+          <div class="checkout-request">
             <p><strong id="booking-result-title"></strong></p>
             <p>Booking reference <strong id="payment-reference"></strong></p>
             <p id="booking-result-message"></p>
           </div>
-          <p id="payment-preview-note" hidden>Preview only. Your booking request was not sent.</p>
           <ul class="checkout-methods" id="checkout-methods" aria-label="Ways to arrange payment">
             <li>
               <details class="checkout-method" name="checkout-payment-method" data-payment-method="gcash">
-                <summary><img src="assets/img/gcash-logo.png" width="24" height="24" alt="">GCash</summary>
+                <summary><img src="assets/img/gcash-logo.png" width="14" height="14" alt="">GCash</summary>
                 <div class="checkout-method-body">
                   <p data-qr-fallback>Ask the hotel for its official GCash QR and the amount due before transferring.</p>
                 </div>
@@ -85,48 +110,22 @@
                 <summary>
                   <span class="visually-hidden">Bank Transfer</span>
                   <span class="checkout-bank-logos" aria-hidden="true">
-                    <img src="assets/img/payment-bdo.svg" width="60" height="21" alt="">
-                    <img src="assets/img/payment-bpi.svg" width="36" height="28" alt="">
-                    <img src="assets/img/payment-metrobank.svg" width="85" height="17" alt="">
-                    <span class="checkout-bank-count" data-count="+27"></span>
+                    <img src="assets/img/payment-bdo.svg" width="38" height="13" alt="">
+                    <img src="assets/img/payment-bpi.svg" width="23" height="18" alt="">
+                    <img src="assets/img/payment-metrobank.svg" width="54" height="11" alt="">
+                    <img src="assets/img/banks/unionbank.webp" width="44" height="11" alt="">
                   </span>
                 </summary>
                 <div class="checkout-method-body">
                   <p data-qr-fallback>Ask the hotel for its official bank QR or receiving details and the amount due before transferring.</p>
                   <section class="checkout-bank-directory" aria-labelledby="qr-ph-bank-title">
-                    <h3 id="qr-ph-bank-title">QR Ph banking apps</h3>
-                    <p>Use a participating banking app once the hotel shares its official QR.</p>
-                    <ul class="checkout-bank-grid">
-                      <li><img src="assets/img/banks/allbank.webp" width="96" height="36" loading="lazy" alt="">AllBank</li>
-                      <li><img src="assets/img/banks/aub.webp" width="96" height="36" loading="lazy" alt="">Asia United Bank</li>
-                      <li><img src="assets/img/banks/bankcom.webp" width="96" height="36" loading="lazy" alt="">Bank of Commerce</li>
-                      <li><img src="assets/img/payment-bdo.svg" width="96" height="36" loading="lazy" alt="">BDO</li>
-                      <li><img src="assets/img/payment-bpi.svg" width="96" height="36" loading="lazy" alt="">BPI</li>
-                      <li><img src="assets/img/banks/cardsme.webp" width="96" height="36" loading="lazy" alt="">CARD SME Bank</li>
-                      <li><img src="assets/img/banks/cebuana.webp" class="checkout-bank-mark-dark" width="96" height="36" loading="lazy" alt="">Cebuana Lhuillier Rural Bank</li>
-                      <li><img src="assets/img/banks/chinabank.webp" width="96" height="36" loading="lazy" alt="">Chinabank</li>
-                      <li><img src="assets/img/banks/cimb.webp" width="96" height="36" loading="lazy" alt="">CIMB Bank PH</li>
-                      <li><img src="assets/img/banks/eastwest.webp" width="96" height="36" loading="lazy" alt="">EastWest Rural Bank</li>
-                      <li><img src="assets/img/banks/gotyme.webp" width="96" height="36" loading="lazy" alt="">GoTyme Bank</li>
-                      <li><img src="assets/img/banks/landbank.webp" width="96" height="36" loading="lazy" alt="">LANDBANK</li>
-                      <li><img src="assets/img/banks/maribank.webp" width="96" height="36" loading="lazy" alt="">MariBank</li>
-                      <li><img src="assets/img/payment-metrobank.svg" width="96" height="36" loading="lazy" alt="">Metrobank</li>
-                      <li><img src="assets/img/banks/netbank.webp" width="96" height="36" loading="lazy" alt="">Netbank</li>
-                      <li><img src="assets/img/banks/ownbank.webp" width="96" height="36" loading="lazy" alt="">OwnBank</li>
-                      <li><img src="assets/img/banks/pacificace.webp" width="96" height="36" loading="lazy" alt="">Pacific Ace Savings Bank</li>
-                      <li><img src="assets/img/banks/pnb.webp" width="96" height="36" loading="lazy" alt="">Philippine National Bank</li>
-                      <li><img src="assets/img/banks/psbank.webp" width="96" height="36" loading="lazy" alt="">PSBank</li>
-                      <li><img src="assets/img/banks/queenbank.webp" width="96" height="36" loading="lazy" alt="">QueenBank</li>
-                      <li><img src="assets/img/banks/rcbc.webp" class="checkout-bank-mark-dark" width="96" height="36" loading="lazy" alt="">RCBC</li>
-                      <li><img src="assets/img/banks/guinobatan.webp" width="96" height="36" loading="lazy" alt="">Rural Bank of Guinobatan</li>
-                      <li><img src="assets/img/banks/security.webp" width="96" height="36" loading="lazy" alt="">Security Bank</li>
-                      <li><img src="assets/img/banks/southeast.webp" width="96" height="36" loading="lazy" alt="">Southeast Country Bank</li>
-                      <li><img src="assets/img/banks/sterling.webp" width="96" height="36" loading="lazy" alt="">Sterling Bank of Asia</li>
-                      <li><img src="assets/img/banks/tonik.webp" width="96" height="36" loading="lazy" alt="">Tonik</li>
-                      <li><img src="assets/img/banks/unionbank.webp" width="96" height="36" loading="lazy" alt="">UnionBank</li>
-                      <li><img src="assets/img/banks/uniondigital.webp" width="96" height="36" loading="lazy" alt="">UnionDigital Bank</li>
-                      <li><img src="assets/img/banks/uno.webp" width="96" height="36" loading="lazy" alt="">UNO Digital Bank</li>
-                      <li><img src="assets/img/banks/wealthbank.webp" width="96" height="36" loading="lazy" alt="">WealthBank</li>
+                    <h3 id="qr-ph-bank-title">Common QR Ph banking apps</h3>
+                    <p>Use any participating banking app once the hotel shares its official QR.</p>
+                    <ul class="checkout-bank-list">
+                      <li><img src="assets/img/payment-bdo.svg" width="60" height="21" loading="lazy" alt="BDO"></li>
+                      <li><img src="assets/img/payment-bpi.svg" width="28" height="22" loading="lazy" alt="BPI"></li>
+                      <li><img src="assets/img/payment-metrobank.svg" width="60" height="12" loading="lazy" alt="Metrobank"></li>
+                      <li><img src="assets/img/banks/unionbank.webp" width="60" height="14" loading="lazy" alt="UnionBank"></li>
                     </ul>
                   </section>
                 </div>
@@ -147,7 +146,6 @@
             <span>Ask the hotel about in-person card payment.</span>
           </p>
           <a class="btn btn-ink" id="payment-contact" hidden>Contact the hotel</a>
-          <button class="btn btn-line" id="back-to-guest-details" type="button" hidden>Back to guest details</button>
         </section>
       </div>
     </div>

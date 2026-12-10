@@ -1,14 +1,15 @@
 import { initStayDraft } from "./lib/stayDraft.js?v=20261207.20";
 import { toISO, fromISO, addDays, isStayLengthValid, MAX_STAY_NIGHTS, todayInPalawanISO } from "./lib/dates.js?v=20261207.18";
-import { readRoomSearch, saveRoomSearch } from "./lib/roomSearch.js?v=20261209.32";
-import { initGallery } from "./components/gallery.js?v=20261210.4";
+import { readRoomSearch, saveRoomSearch } from "./lib/roomSearch.js?v=20261210.38";
+import { initGallery } from "./components/gallery.js?v=20261210.29";
 import { initHeroSlideshow } from "./components/heroSlideshow.js?v=20261210.2";
 import { initCustomSelects } from "./components/customSelects.js?v=20261210.11";
-import { initQuickBooking } from "./components/quickBooking.js?v=20261210.11";
+import { initQuickBooking } from "./components/quickBooking.js?v=20261210.33";
 import { renderPropertyCards } from "./components/propertyCards.js?v=20261207.28";
-import { initHomePromo } from "./components/homePromo.js?v=20261210.1";
-import { PROPERTIES, propertyById } from "./lib/catalog.js?v=20261209.32";
-import { isLocalPreview } from "./lib/siteConfig.js?v=20261207.21";
+import { initHomePromo } from "./components/homePromo.js?v=20261210.38";
+import { PROPERTIES, propertyById } from "./lib/catalog.js?v=20261210.38";
+import { API_BASE, isLoopback } from "./lib/siteConfig.js?v=20261210.38";
+import { trackSkeletonImages } from "./lib/skeleton.js?v=20261210.2";
 
 /* Balinsasayaw Stays booking page. Booking and payment state live in the API. */
 (function () {
@@ -111,6 +112,7 @@ import { isLocalPreview } from "./lib/siteConfig.js?v=20261207.21";
   initHeroSlideshow($(".hero-photos"), $$("[data-hero-photo]"));
   var qb = $("#quickbook"), qbIn = $("#qb-in"), qbOut = $("#qb-out"), qbErr = $("#qb-error");
   renderPropertyCards($("#property-grid"), PROPERTIES);
+  trackSkeletonImages();
   initStayDraft(qb, $("#consent"));
   var savedSearch = readRoomSearch();
   if (savedSearch && fromISO(savedSearch.checkin) >= today) {
@@ -188,7 +190,7 @@ import { isLocalPreview } from "./lib/siteConfig.js?v=20261207.21";
   }
 
   function setUrl(id, push) {
-    var path = isHttp && !isLocalPreview && (id === "top" || SECTIONS.includes(id))
+    var path = isHttp && !isLoopback && (id === "top" || SECTIONS.includes(id))
       ? (id === "top" ? "/" : "/" + id) + location.search
       : location.pathname + location.search + (id === "top" ? "" : "#" + id);
     if (location.pathname + location.search + location.hash === path) return;
@@ -227,5 +229,10 @@ import { isLocalPreview } from "./lib/siteConfig.js?v=20261207.21";
   } else if (isHttp && /\/index\.html$/.test(location.pathname)) {
     history.replaceState(null, "", location.pathname.replace(/index\.html$/, "") + location.search);
   }
-  if (isHttp) initHomePromo($("#home-promo"), $("#home-promo-trigger"));
+  if (isHttp && API_BASE) {
+    document.querySelectorAll("[data-booking-action]").forEach((label) => {
+      label.textContent = "Check availability";
+    });
+    initHomePromo($("#home-promo"), $("#home-promo-trigger"));
+  }
 })();

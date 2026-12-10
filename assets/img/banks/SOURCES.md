@@ -1,8 +1,8 @@
 # QR Ph bank artwork
 
-The checkout list follows the [BSP QR Ph P2M participant list dated October 31, 2026](https://www.bsp.gov.ph/PaymentAndSettlement/QR%20Ph%20P2M%20Participants.pdf). It covers banks in the Sender/Receiver and Sender Only categories and excludes non-bank e-money issuers. Bank marks identify participating banking apps and do not imply a partnership with a property.
+The checkout highlights four banking apps. The repository also keeps artwork collected for banks in the Sender/Receiver and Sender Only categories of the [BSP QR Ph P2M participant list dated October 31, 2026](https://www.bsp.gov.ph/PaymentAndSettlement/QR%20Ph%20P2M%20Participants.pdf). The logos identify banking apps.
 
-The images below were resized and saved locally as WebP. Bank artwork appears in the checkout's Bank Transfer options. The receiving QR comes from the selected property's payment configuration. Credits for the BDO, BPI, and Metrobank SVGs are in the [project README](../../../README.md#layout).
+The images below were resized and saved locally as WebP. The receiving QR comes from the selected property's payment configuration. Credits for the BDO, BPI, and Metrobank SVGs are in the [project README](../../../README.md#layout).
 
 - `allbank.webp` — [AllBank](https://allconnect.allbank.ph/resources/images/allbank-logo1.png)
 - `aub.webp` — [Asia United Bank](https://www.aub.com.ph/resources/images/assets/AUB-Logo-Bg.webp)

@@ -15,7 +15,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="assets/img/rooftop-sunset.jpg">
-  <link rel="stylesheet" href="css/style.css?v=20261210.4">
+  <link rel="stylesheet" href="css/style.css?v=20261210.32">
+  <link rel="stylesheet" href="css/skeleton.css?v=20261210.1">
   <script type="application/ld+json">
   [{
     "@context": "https://schema.org",
@@ -58,7 +59,7 @@
         <span class="brand-text"><strong>Balinsasayaw Stays</strong><small>Puerto Princesa · Palawan</small></span>
       </a>
       <div class="header-actions">
-        <a class="btn btn-ink btn-sm header-book" href="rooms.html">Check availability</a>
+        <a class="btn btn-ink btn-sm header-book" href="rooms.html" data-booking-action>Browse rooms</a>
         <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu"><span></span><span></span></button>
       </div>
       <nav class="nav" id="site-nav" aria-label="Main">
@@ -78,7 +79,7 @@
     <!-- HERO -->
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-frame">
-        <div class="hero-photos" aria-hidden="true">
+        <div class="hero-photos skeleton-media" data-image-skeleton aria-hidden="true">
           <img class="hero-img hero-img-opening is-current" src="assets/img/rooftop-sunset.jpg" width="1448" height="1086" alt="" fetchpriority="high">
         </div>
         <h1 id="hero-title" class="visually-hidden">Balinsasayaw Stays in Puerto Princesa</h1>
@@ -110,7 +111,7 @@
             </div>
           </div>
           <button class="btn btn-ink qb-submit" type="submit">
-            Check availability
+            <span data-booking-action>Browse rooms</span>
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" /></svg>
           </button>
           <p class="qb-error" id="qb-error" role="alert"></p>
@@ -312,7 +313,7 @@
   <!-- Lightbox -->
   <dialog class="lightbox" id="lightbox" aria-label="Photo viewer">
     <figure>
-      <img id="lb-img" alt="">
+      <div class="lightbox-media" data-image-skeleton><img id="lb-img" alt=""></div>
       <figcaption id="lb-cap"></figcaption>
     </figure>
     <button class="lb-close round-btn" type="button" aria-label="Close photo viewer"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" /></svg></button>
@@ -322,6 +323,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/main.js?v=20261210.11"></script>
+  <script type="module" src="js/main.js?v=20261210.38"></script>
 </body>
 </html>

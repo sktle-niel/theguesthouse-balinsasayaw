@@ -10,8 +10,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/admin.css?v=20261210.24">
-  <script type="module" src="js/admin.js?v=20261210.25"></script>
+  <link rel="stylesheet" href="css/admin.css?v=20261210.38">
+  <link rel="stylesheet" href="css/skeleton.css?v=20261210.1">
+  <script type="module" src="js/admin.js?v=20261210.38"></script>
 </head>
 <body class="admin-body">
   <div class="session-toast-region" role="status" aria-atomic="true">
@@ -30,9 +31,16 @@
       </div>
     </header>
     <div class="admin-login-content">
-      <h1 id="login-title">Staff sign-in</h1>
-      <p class="login-note" id="login-note">Checking staff sign-in availability…</p>
-      <form id="login-form" method="post" novalidate hidden>
+      <h1 id="login-title">Owner sign-in</h1>
+      <p class="login-note" id="login-note" role="status">Checking owner sign-in availability…</p>
+      <div class="skeleton-stack admin-login-skeleton" id="login-loading" aria-hidden="true">
+        <span class="skeleton-block skeleton-short"></span>
+        <span class="skeleton-block skeleton-control"></span>
+        <span class="skeleton-block skeleton-short"></span>
+        <span class="skeleton-block skeleton-control"></span>
+        <span class="skeleton-block skeleton-control"></span>
+      </div>
+      <form id="login-form" method="post" aria-busy="true" novalidate hidden>
         <div class="login-step" id="credentials-step">
           <div class="login-field">
             <label for="admin-email">Email address</label>
@@ -42,7 +50,7 @@
             <label for="admin-password">Password</label>
             <input id="admin-password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
           </div>
-          <a class="admin-text-link" id="login-forgot" href="#forgot-password">Forgot password?</a>
+          <a class="admin-text-link" id="login-forgot" href="#forgot-password">Request a password change</a>
         </div>
         <div class="login-step" id="mfa-step" hidden>
           <p class="mfa-context">Enter the six-digit verification code.</p>
@@ -55,10 +63,8 @@
           <button class="admin-button admin-button-primary" id="login-submit" type="submit">Continue</button>
           <button class="admin-button admin-button-secondary" id="login-back" type="button" hidden>Back</button>
         </div>
-        <p class="preview-note" id="preview-note" hidden>Local UI preview only. No live booking data or actions.</p>
         <p class="admin-error" id="login-error" role="alert"></p>
       </form>
-      <button class="admin-button admin-button-secondary" id="open-preview" type="button" hidden>Open dashboard preview</button>
     </div>
   </section>
 
@@ -102,7 +108,7 @@
       <div class="admin-brand" aria-hidden="true">
         <img src="assets/black-swallow.png" width="22" height="19" alt="">
       </div>
-      <nav class="admin-nav" aria-label="Staff navigation">
+      <nav class="admin-nav" aria-label="Owner dashboard navigation">
         <a class="is-active" href="#overview" data-view="overview" aria-current="page">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>
           <span>Overview</span>
@@ -257,6 +263,20 @@
           <p class="admin-section-note" id="room-trash-note" hidden>Rooms in Trash are permanently removed 30 days after deletion.</p>
           <p class="admin-section-note" id="room-manager-status" role="status"></p>
           <p class="admin-error" id="room-manager-error" role="alert"></p>
+          <div class="room-catalog-list" id="room-catalog-loading" aria-hidden="true" hidden>
+            <div class="room-manager-card">
+              <span class="skeleton-block admin-skeleton-room-photo"></span>
+              <div class="room-manager-card-body"><span class="skeleton-block skeleton-title"></span><span class="skeleton-block"></span><span class="skeleton-block skeleton-short skeleton-control"></span></div>
+            </div>
+            <div class="room-manager-card">
+              <span class="skeleton-block admin-skeleton-room-photo"></span>
+              <div class="room-manager-card-body"><span class="skeleton-block skeleton-title"></span><span class="skeleton-block"></span><span class="skeleton-block skeleton-short skeleton-control"></span></div>
+            </div>
+            <div class="room-manager-card">
+              <span class="skeleton-block admin-skeleton-room-photo"></span>
+              <div class="room-manager-card-body"><span class="skeleton-block skeleton-title"></span><span class="skeleton-block"></span><span class="skeleton-block skeleton-short skeleton-control"></span></div>
+            </div>
+          </div>
           <div id="room-catalog-list" class="room-catalog-list" role="tabpanel" aria-labelledby="room-tab-guesthouse"></div>
           <template id="room-remove-button-template">
             <button class="icon-button room-card-remove" type="button" aria-haspopup="dialog" aria-controls="room-remove-dialog" title="Move to Room Trash">
@@ -282,15 +302,15 @@
               <div class="room-add-promo" id="room-add-promo" hidden>
                 <label><input name="add_promo" type="checkbox"> Add a room discount</label>
                 <fieldset class="room-editor-fields" id="room-add-promo-fields" hidden disabled>
-                  <legend>Promo dates apply to stay nights</legend>
+                  <legend>Promo period · up to 21 stay nights</legend>
                   <label>Discount (%)<input name="discount" type="number" min="1" max="99" step="1" inputmode="numeric" required></label>
                   <div class="modal-picker-field">
                     <label for="room-add-promo-date">Start date</label>
                     <input id="room-add-promo-date" name="promo_start" type="date" data-modal-date required>
                   </div>
                   <div class="modal-picker-field">
-                    <label for="room-add-promo-duration">Duration</label>
-                    <select id="room-add-promo-duration" name="promo_duration" data-modal-select required></select>
+                    <label for="room-add-promo-end">End date</label>
+                    <input id="room-add-promo-end" name="promo_end" type="date" data-modal-date required>
                   </div>
                 </fieldset>
               </div>
@@ -315,17 +335,18 @@
                 </select>
               </div>
               <p class="room-card-detail room-promo-target">Each stay night uses the highest eligible discount.</p>
+              <label>Discount (%)<input name="discount" type="number" min="1" max="99" step="1" inputmode="numeric" required></label>
               <div class="room-discount-values">
-                <label>Discount (%)<input name="discount" type="number" min="1" max="99" step="1" inputmode="numeric" required></label>
                 <div class="modal-picker-field">
-                  <label for="room-general-duration">Duration</label>
-                  <select id="room-general-duration" name="promo_duration" data-modal-select required></select>
+                  <label for="room-general-date">Start date</label>
+                  <input id="room-general-date" name="promo_start" type="date" data-modal-date required>
+                </div>
+                <div class="modal-picker-field">
+                  <label for="room-general-end">End date</label>
+                  <input id="room-general-end" name="promo_end" type="date" data-modal-date required>
                 </div>
               </div>
-              <div class="modal-picker-field">
-                <label for="room-general-date">Start date</label>
-                <input id="room-general-date" name="promo_start" type="date" data-modal-date required>
-              </div>
+              <p class="room-card-detail room-promo-target">Both dates count toward the 21-night limit.</p>
               <p class="admin-error" id="room-general-error" role="alert"></p>
               <div class="room-manager-actions room-discount-actions">
                 <button class="admin-button admin-button-danger" id="room-general-remove" type="button" hidden>Terminate discount</button>
@@ -342,7 +363,7 @@
                 </button>
               </header>
               <p class="room-promo-target" id="room-promo-name"></p>
-              <p class="room-card-detail room-promo-target">Discount applies to stay nights within these dates.</p>
+              <p class="room-card-detail room-promo-target">Both dates count toward the 21-night limit.</p>
               <div class="room-editor-fields">
                 <label>Discount (%)<input name="discount" type="number" min="1" max="99" step="1" inputmode="numeric" required autofocus></label>
                 <div class="modal-picker-field">
@@ -350,8 +371,8 @@
                   <input id="room-promo-date" name="promo_start" type="date" data-modal-date required>
                 </div>
                 <div class="modal-picker-field">
-                  <label for="room-promo-duration">Duration</label>
-                  <select id="room-promo-duration" name="promo_duration" data-modal-select required></select>
+                  <label for="room-promo-end">End date</label>
+                  <input id="room-promo-end" name="promo_end" type="date" data-modal-date required>
                 </div>
               </div>
               <p class="admin-error" id="room-promo-error" role="alert"></p>
@@ -398,6 +419,20 @@
         <section id="featured-panel" aria-labelledby="workspace-title" hidden>
           <p id="featured-promo-status" role="status"></p>
           <p id="featured-promo-error" class="admin-error" role="alert"></p>
+          <div class="featured-promo-list" id="featured-promo-loading" aria-hidden="true" hidden>
+            <div class="featured-promo-form">
+              <span class="skeleton-block skeleton-title"></span>
+              <span class="skeleton-block skeleton-control"></span>
+              <span class="skeleton-block skeleton-control"></span>
+              <span class="skeleton-block skeleton-short skeleton-control"></span>
+            </div>
+            <div class="featured-promo-form">
+              <span class="skeleton-block skeleton-title"></span>
+              <span class="skeleton-block skeleton-control"></span>
+              <span class="skeleton-block skeleton-control"></span>
+              <span class="skeleton-block skeleton-short skeleton-control"></span>
+            </div>
+          </div>
           <div id="featured-promo-list" class="featured-promo-list"></div>
           <template id="featured-promo-template">
             <form class="featured-promo-form room-editor" method="post">
@@ -417,6 +452,33 @@
           </template>
         </section>
         <section id="overview-panel" aria-label="Booking overview">
+          <div class="analytics-grid" id="overview-loading" aria-hidden="true" hidden>
+            <div class="overview-section skeleton-stack">
+              <span class="skeleton-block skeleton-title"></span>
+              <span class="skeleton-block skeleton-short"></span>
+              <div class="admin-skeleton-metrics"><span class="skeleton-block skeleton-control"></span><span class="skeleton-block skeleton-control"></span></div>
+              <span class="skeleton-block admin-skeleton-chart"></span>
+            </div>
+            <div class="overview-section skeleton-stack">
+              <span class="skeleton-block skeleton-title"></span>
+              <span class="skeleton-block skeleton-control"></span>
+              <span class="skeleton-block skeleton-control"></span>
+            </div>
+            <div class="overview-stays">
+              <div class="overview-section skeleton-stack">
+                <span class="skeleton-block skeleton-title"></span>
+                <span class="skeleton-block"></span>
+                <span class="skeleton-block"></span>
+                <span class="skeleton-block skeleton-short"></span>
+              </div>
+              <div class="overview-section skeleton-stack">
+                <span class="skeleton-block skeleton-title"></span>
+                <span class="skeleton-block"></span>
+                <span class="skeleton-block"></span>
+                <span class="skeleton-block skeleton-short"></span>
+              </div>
+            </div>
+          </div>
           <div class="analytics-grid" id="booking-analytics" hidden>
             <section class="overview-section trend-panel" aria-labelledby="trend-title">
               <div class="trend-header">
@@ -452,6 +514,10 @@
                 </form>
               </dialog>
               <p class="trend-status" id="trend-status" role="status"></p>
+              <div class="skeleton-stack" id="trend-loading" aria-hidden="true" hidden>
+                <div class="admin-skeleton-metrics"><span class="skeleton-block skeleton-control"></span><span class="skeleton-block skeleton-control"></span></div>
+                <span class="skeleton-block admin-skeleton-chart"></span>
+              </div>
               <div id="trend-result" hidden>
                 <div class="trend-summary">
                   <dl class="trend-totals">
@@ -578,6 +644,23 @@
               </div>
             </form>
           </dialog>
+          <div class="booking-list" id="booking-list-loading" aria-hidden="true" hidden>
+            <div class="booking-row has-status-column">
+              <span class="skeleton-block booking-primary"></span><span class="skeleton-block booking-meta"></span>
+              <span class="skeleton-block booking-dates"></span><span class="skeleton-block booking-status"></span>
+              <span class="skeleton-block skeleton-control booking-actions"></span>
+            </div>
+            <div class="booking-row has-status-column">
+              <span class="skeleton-block booking-primary"></span><span class="skeleton-block booking-meta"></span>
+              <span class="skeleton-block booking-dates"></span><span class="skeleton-block booking-status"></span>
+              <span class="skeleton-block skeleton-control booking-actions"></span>
+            </div>
+            <div class="booking-row has-status-column">
+              <span class="skeleton-block booking-primary"></span><span class="skeleton-block booking-meta"></span>
+              <span class="skeleton-block booking-dates"></span><span class="skeleton-block booking-status"></span>
+              <span class="skeleton-block skeleton-control booking-actions"></span>
+            </div>
+          </div>
           <div class="booking-list" id="booking-list" aria-live="polite"></div>
           <p class="empty-state" id="empty-state" hidden>No matching bookings.</p>
           <nav class="booking-pagination" id="booking-pagination" aria-label="Booking pages" hidden>

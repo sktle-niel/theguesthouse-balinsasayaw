@@ -1,4 +1,4 @@
-import { initDateRangePicker } from "./dateRangePicker.js?v=20261210.11";
+import { initDateRangePicker } from "./dateRangePicker.js?v=20261210.33";
 
 const MAX_GUESTS = 4;
 

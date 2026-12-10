@@ -17,36 +17,6 @@ export function trendPointLabel(date, period, compact = false) {
   return (compact ? monthDay : fullDate).format(day);
 }
 
-export function sampleBookingTrend({ period, year, month }, today, bookings) {
-  const firstYear = period === "year" ? Math.max(1970, year - 4) : year;
-  const firstMonth = period === "day" ? month - 1 : 0;
-  const end = Date.UTC(year, period === "day" ? month : 12, 1);
-  const cursor = new Date(Date.UTC(firstYear, firstMonth, 1));
-  const points = [];
-  while (cursor.getTime() < end && cursor.getTime() <= Date.parse(today)) {
-    points.push({ date: cursor.toISOString().slice(0, 10), bookings: 0, amountMinor: 0, missingAmounts: 0 });
-    if (period === "day") cursor.setUTCDate(cursor.getUTCDate() + 1);
-    else if (period === "month") cursor.setUTCMonth(cursor.getUTCMonth() + 1);
-    else cursor.setUTCFullYear(cursor.getUTCFullYear() + 1);
-  }
-  const pointByDate = new Map(points.map((point) => [point.date, point]));
-  for (const booking of bookings) {
-    if (booking.status !== "confirmed" || booking.createdDate > today) continue;
-    const [year, month] = booking.createdDate.split("-");
-    const date = period === "day" ? booking.createdDate : `${year}-${period === "month" ? month : "01"}-01`;
-    const point = pointByDate.get(date);
-    if (point) {
-      point.bookings++;
-      if (booking.amountMinor === null) point.missingAmounts++;
-      else point.amountMinor += booking.amountMinor;
-    }
-  }
-  for (const point of points) {
-    if (point.bookings > 0 && point.bookings === point.missingAmounts) point.amountMinor = null;
-  }
-  return { period, currency: "PHP", points };
-}
-
 function paintTrendSeries(context, positions, bottom) {
   const segments = [[]];
   for (const point of positions) {

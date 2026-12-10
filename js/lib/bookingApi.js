@@ -1,28 +1,18 @@
-import { isLocalPreview } from "./siteConfig.js?v=20261207.22";
-import { previewCustomerCatalog } from "./previewRoomCatalog.js?v=20261210.1";
-
-async function requestJson(url, options) {
-  const response = await fetch(url, options);
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const error = new Error(data.error || "The server could not complete this request.");
-    error.status = response.status;
-    throw error;
-  }
-  return data;
-}
+import { requestApi } from "./apiRequest.js?v=20261210.1";
 
 export function createBookingApi(origin) {
-  const base = origin.replace(/\/$/, "");
+  const base = origin?.replace(/\/$/, "");
+  async function request(path, options) {
+    if (!base) throw new Error("Online booking is currently unavailable.");
+    return requestApi(base + path, options);
+  }
   return {
-    async catalog() {
-      const preview = isLocalPreview ? await previewCustomerCatalog().catch(() => null) : null;
-      return preview ?? requestJson(base + "/api/catalog");
-    },
-    availability() { return requestJson(base + "/api/availability"); },
+    catalog() { return request("/api/catalog"); },
+    availability() { return request("/api/availability"); },
     createBooking(payload) {
-      return requestJson(base + "/api/bookings", {
+      return request("/api/bookings", {
         method: "POST",
+        cache: "no-store",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });

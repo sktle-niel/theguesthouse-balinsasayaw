@@ -8,14 +8,13 @@
 - [x] Consolidate pending bookings under Bookings. Add in-place Accept and Decline, booking Trash, and the room Trash countdown and empty action.
 - [x] Add responsive trend filters, five-row totals pagination, and the two-column forecast and check-outs layout on large screens.
 - [x] Implement owner email-code sign-in and password changes, single-use password reset, and session revocation.
+- [x] Remove demo bookings, owner access, checkout, and browser-only promos. Disconnect the old hosted API from the frontend and keep the published catalog available.
+- [ ] Prepare the replacement backend, database, and security configuration. Keep the frontend API disabled until same-origin routing and the integration are verified.
 - [ ] Confirm physical unit counts, Kerusso breakfast, Guesthouse Triple and Quadruple photos, and each property's approved payment details.
 - [ ] Configure the production owner email and verified sender. Verify sign-in codes, password change codes, and reset links with the owner.
-- [ ] Release the backend first, then the frontend. Verify the manual booking and payment review flow, booking conflicts, and Trash in the deployed environment.
+- [ ] Verify the full manual booking and payment review flow, booking conflicts, Trash, owner sign-in, and email delivery against the replacement environment before any production deployment.
 
-Older tasks below are historical and may refer to removed admin routes or the one-property catalog.
-
-> **Update 2026-12-07:** The private `/admin` booking desk and token-guarded `/api/admin` routes are active. Staff acceptance is available after owner verification and uses the same room lock and overlap check as the PayMongo webhook.
-> The public booking status lookup was removed for guest privacy. The booking flow now waits for a stored booking before payment, and paid room conflicts are recorded for reconciliation.
+Older tasks below describe the previous integration and one-property catalog. See the current handoff for the disconnected frontend state.
 
 Tracker for the website (`theguesthouse/`) and the payment/booking backend
 (`../backend-guesth/`, TypeScript — Express + mysql2). Dates are absolute.
@@ -31,7 +30,7 @@ Status legend: **[x]** done · **[ ]** to do · **[~]** needs owner action (conf
 
 These tasks belong to the former gateway flow. PayMongo go-live remains parked under the current manual payment direction.
 
-1. [~] **Add `payment.paid` to the PayMongo webhook** (owner curl) — required for in-site QR Ph auto-confirm. Exact command in [`HANDOFF.md`](HANDOFF.md) "NEXT SESSION".
+1. [~] **Add `payment.paid` to the PayMongo webhook** (owner curl) — required for in-site QR Ph auto-confirm. Exact command in [`HANDOFF.md`](HANDOFF.md) "Historical next-session notes".
 2. [ ] **Test the payment** — QR Ph is not safely testable in test mode (no `test_url`; never scan the test QR with a real wallet). Plumbing test via dashboard "Send test event"; full test only when live.
 3. [ ] **Rotate `DB_PASSWORD`** (security — still weak/shared value).
 4. [~] **PayMongo go-live** — business upgrade + docs → `sk_live` → re-register webhook with live key.
@@ -95,8 +94,8 @@ These tasks belong to the former gateway flow. PayMongo go-live remains parked u
 
 - [~] **PayMongo go-live — PARKED (2026-12-02, owner).** Account is Individual = `sk_test` only, so **no real money yet, even via QR Ph**. Live keys need a business-type upgrade (business docs + verification). Integration + webhook are ready/verified in test. Resume when the account is upgraded: swap `sk_live` key, re-register the webhook with it, keep `qrph` (add `gcash` after direct-GCash approval). PayMongo also requires confirming business registration by 2027-01-29.
 - [x] **Static QR removed** (2026-12-02, owner request): dropped the "Or pay by QR instead" block + `payment-qr.svg`. QR Ph is served only via the PayMongo dynamic checkout (auto-confirm).
-- [x] **Deployed** the TypeScript backend on **Hostinger Premium → Web Apps** (GitHub auto-deploy, repo `sktle-niel/backend-guesth`, branch `main`, Node 18.x). Live at **`https://top-aquamarine-boar-39.hostingersite.com`**. MySQL DB `u966282511_guesthouse` on `srv1321.hstgr.io`. Verified: `/` ok, `/api/availability` → `{"booked":[]}`, `/admin` loads. Env set (PayMongo test key, DB, URLs); `bookings` table auto-created on boot.
-  - DB access needed the Web App egress IP (`2a02:4780:6:1234::b`) whitelisted in the DB's External connections. **If a future redeploy changes that egress IP, DB access breaks** — re-add the new IP (or use "Any IP").
+- [x] **Deployed** the TypeScript backend on **Hostinger Premium → Web Apps** (GitHub auto-deploy, repo `sktle-niel/backend-guesth`, branch `main`, Node 18.x). Live at **`https://top-aquamarine-boar-39.hostingersite.com`**. Verified: `/` ok, `/api/availability` → `{"booked":[]}`, `/admin` loads. Env set (PayMongo test key, DB, URLs); `bookings` table auto-created on boot.
+  - DB access needed the Web App egress IP whitelisted in the DB's External connections. **If a future redeploy changes that egress IP, DB access breaks** — update the specific allowlisted address.
   - `PAYMONGO_WEBHOOK_SECRET` env is now **set** (webhook registered 2026-12-02, TEST mode); redeployed.
   - **Security:** `ADMIN_TOKEN` rotated 2026-12-02 to a 32-byte random value, distinct from the DB password (verified: new→`200`, old→`401`). **Still to do:** rotate `DB_PASSWORD` (still the old weak shared value) — change the MySQL user password in hPanel → Databases, update the `DB_PASSWORD` env, redeploy, re-whitelist the egress IP if it changes.
 - [x] In `js/main.js` set `API_BASE = https://top-aquamarine-boar-39.hostingersite.com`; bumped `main.js?v=20261201.10`. `PAYPAL_LINK` still `""` (no PayPal.me link yet → PayPal button disabled).
@@ -116,8 +115,8 @@ blocked **without any manual click**. Applies to **PayMongo payments only**
 - [x] **Idempotency**: `processed_events` table; duplicate event id hits the PK and is skipped.
 - [x] Keep the manual **Confirm** in `/admin` as the fallback for QR-scan / offline payments.
 - [x] Checkout already sends the reference as `reference_number`.
-- [x] **In-site QR Ph gateway (no redirect)** (2026-12-02): GCash option shows a QR Ph on our own page via `POST /api/paymongo/qrph` (PaymentIntent + PaymentMethod attach → `next_action.code.image_url`), polling `GET /api/paymongo/status/:id`. Verified live: QR renders in the booking summary, "Pay PHP 500.00 deposit", waiting state polls. **Owner action:** add `payment.paid` to the webhook events (`PUT /v1/webhooks/hook_mLJKvZuMupck2ieowJLoMekc`) so QR payments auto-confirm. Still TEST mode.
-- [x] **Registered the webhook in PayMongo** (API only — no dashboard UI) for `checkout_session.payment.paid` at `https://top-aquamarine-boar-39.hostingersite.com/api/paymongo/webhook` (2026-12-02, TEST mode, `hook_mLJKvZuMupck2ieowJLoMekc`). `PAYMONGO_WEBHOOK_SECRET` set in the Web App env; redeployed. Verified: unsigned POST → `400 Bad signature header`. **Going live needs a fresh re-register with the `sk_live` key** (test webhook does not carry over).
+- [x] **In-site QR Ph gateway (no redirect)** (2026-12-02): GCash option shows a QR Ph on our own page via `POST /api/paymongo/qrph` (PaymentIntent + PaymentMethod attach → `next_action.code.image_url`), polling `GET /api/paymongo/status/:id`. Verified live: QR renders in the booking summary, "Pay PHP 500.00 deposit", waiting state polls. **Owner action:** add `payment.paid` to the webhook events (`PUT /v1/webhooks/WEBHOOK_ID`) so QR payments auto-confirm. Still TEST mode.
+- [x] **Registered the webhook in PayMongo** (API only — no dashboard UI) for `checkout_session.payment.paid` at `https://top-aquamarine-boar-39.hostingersite.com/api/paymongo/webhook` (2026-12-02, TEST mode, `WEBHOOK_ID`). `PAYMONGO_WEBHOOK_SECRET` set in the Web App env; redeployed. Verified: unsigned POST → `400 Bad signature header`. **Going live needs a fresh re-register with the `sk_live` key** (test webhook does not carry over).
 - [ ] (Optional) On confirm, auto-notify guest + owner by email/SMS.
 - [ ] (Optional) Auto-expire stale `pending` bookings after N hours.
 

@@ -365,10 +365,8 @@ svg {
 }
 .password-dialog .admin-section-note, .password-dialog .admin-error { margin: 0; }
 .login-actions { display: grid; gap: 7px; margin-top: 14px; }
-.login-actions .admin-button, #open-preview { width: 100%; }
-#open-preview { margin-top: 12px; }
+.login-actions .admin-button { width: 100%; }
 .mfa-context { margin: 0; color: var(--admin-muted); font-size: .82rem; }
-.preview-note { margin: 12px 0 0; padding: 8px 10px; color: #634900; background: #fcf0c9; font-size: .76rem; }
 
 @media (max-width: 860px) {
   :root { --admin-sidebar-width: 76px; }
@@ -577,7 +575,8 @@ svg {
 .modal-date-calendar h3 { margin: 0; font-size: .92rem; }
 .modal-date-calendar .qb-month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-top: 8px; }
 .modal-date-calendar .qb-weekday { text-align: center; color: var(--admin-muted); font-size: .68rem; }
-.modal-date-calendar .qb-day:hover { background: var(--admin-line); }
+.modal-date-calendar .qb-day:hover:not(:disabled) { background: var(--admin-line); }
+.modal-date-calendar button:disabled { opacity: .45; cursor: not-allowed; }
 .modal-date-calendar .qb-day.is-start { color: #fff; background: var(--admin-ok); }
 .modal-date-calendar .qb-calendar-status:empty { display: none; }
 .modal-date-clear { width: 100%; margin-top: 8px; }
@@ -588,6 +587,7 @@ svg {
 .room-add-promo fieldset { min-width: 0; margin: 0; padding: 8px; border: 1px solid var(--admin-line); border-radius: var(--admin-control-radius); }
 .room-add-promo legend { color: var(--admin-muted); font-size: .75rem; }
 .room-editor-photo { width: min(100%, 240px); max-height: 150px; border-radius: var(--admin-control-radius); object-fit: cover; }
+.room-editor-photo.skeleton-media { aspect-ratio: 16 / 9; }
 #room-save, .room-editor .room-manager-actions .admin-button, .room-manager-toolbar .admin-button { min-height: 44px; }
 
 .featured-promo-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; gap: 14px; }
@@ -603,4 +603,19 @@ svg {
 .featured-promo-form input[type="file"]:disabled::file-selector-button { cursor: default; }
 .featured-selection-status { margin: 0; }
 .featured-poster { display: block; max-width: 100%; max-height: 200px; object-fit: contain; border-radius: var(--admin-control-radius); }
+.featured-poster.skeleton-media { width: min(100%, 150px); height: 200px; }
 #featured-panel p:empty { display: none; }
+
+.admin-login-skeleton .skeleton-control:last-child { margin-top: 10px; }
+.admin-skeleton-room-photo { --skeleton-height: auto; --skeleton-radius: 0; aspect-ratio: 16 / 9; }
+#room-catalog-loading:not([hidden]) ~ #room-catalog-list { display: none; }
+.admin-skeleton-chart { --skeleton-height: clamp(180px, 22vw, 280px); }
+.admin-skeleton-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 120px));
+  gap: 16px;
+  padding-block: 4px;
+}
+#trend-loading { margin-block-start: 12px; }
+#booking-list-loading .booking-row { pointer-events: none; }
+#booking-list-loading .booking-status::before { content: none; }

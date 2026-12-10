@@ -1,6 +1,6 @@
 import { fromISO, todayInPalawanISO } from "../lib/dates.js?v=20261207.18";
 import { initCustomSelects } from "./customSelects.js?v=20261210.11";
-import { initDateRangePicker } from "./dateRangePicker.js?v=20261210.11";
+import { initDateRangePicker } from "./dateRangePicker.js?v=20261210.33";
 
 function initModalDate(input) {
   if (!input) return null;
@@ -23,6 +23,7 @@ function initModalDate(input) {
   const picker = initDateRangePicker({
     trigger, calendar, nativeFields: input, checkinInput: input,
     today: fromISO(todayInPalawanISO()), earliestDate: null, floating: true,
+    getDateBounds: () => ({ min: fromISO(input.dataset.dateMin), max: fromISO(input.dataset.dateMax) }),
     singleDateLabel: () => label.textContent.trim(), onSelect: notifyChange,
   });
   input.closest("dialog").addEventListener("focusin", (event) => {
@@ -50,21 +51,25 @@ export function initAdminModalPickers(dialog) {
   for (const select of selects) {
     if (select.hidden) select.required = false;
   }
-  const date = initModalDate(dialog.querySelector("input[data-modal-date]"));
+  const dates = [...dialog.querySelectorAll("input[data-modal-date]")]
+    .map((input) => ({ input, picker: initModalDate(input) }));
 
   function close() {
     for (const dropdown of dropdowns) dropdown.close();
-    date?.hide();
+    for (const { picker } of dates) picker.hide();
   }
 
   dialog.addEventListener("close", () => { if (!dialog.open) close(); });
   return {
     close,
-    focusDate: () => date?.focus(),
+    focusDate(name) {
+      const date = name ? dates.find(({ input }) => input.name === name) : dates[0];
+      date?.picker.focus();
+    },
     refresh() {
       close();
       for (const dropdown of dropdowns) dropdown.refresh();
-      date?.refresh();
+      for (const { picker } of dates) picker.refresh();
     },
   };
 }

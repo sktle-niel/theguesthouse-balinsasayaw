@@ -1,13 +1,8 @@
 import { fromISO } from "../lib/dates.js?v=20261207.18";
-import { isFree } from "../lib/availability.js?v=20261210.3";
-import { renderPrice, stayPrice } from "../lib/roomPricing.js?v=20261210.3";
-
-function element(tag, className, content) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (content != null) node.textContent = content;
-  return node;
-}
+import { isFree } from "../lib/availability.js?v=20261210.38";
+import { renderPrice, stayPrice } from "../lib/roomPricing.js?v=20261210.38";
+import { trackSkeletonImage } from "../lib/skeleton.js?v=20261210.2";
+import { createElement as element } from "../lib/dom.js?v=20261210.1";
 
 function renderRoomPricing(room, search) {
   const pricing = element("div", "results-room-pricing");
@@ -31,9 +26,10 @@ export function renderRoomResults(container, property, rooms, search, booked, st
   const cards = rooms.filter((room) => room.property === property.id).map((room) => {
     const card = element("article", "stay-room results-room");
     const photo = element("img");
-    photo.src = room.image;
     photo.alt = room.imageAlt || room.name + " at " + property.shortName;
     photo.loading = "lazy";
+    photo.src = room.image;
+    trackSkeletonImage(photo);
 
     const info = element("div", "stay-room-info");
     const title = element("h3", null, room.name);
@@ -45,10 +41,7 @@ export function renderRoomResults(container, property, rooms, search, booked, st
     const button = element("button", "btn btn-ink", "Book this room");
     button.type = "button";
 
-    if (state === "loading") {
-      status.textContent = "Checking availability…";
-      button.disabled = true;
-    } else if (state === "error") {
+    if (state === "error") {
       status.textContent = "Availability cannot be verified right now";
       status.classList.add("is-unknown");
       button.disabled = true;
@@ -72,7 +65,6 @@ export function renderRoomResults(container, property, rooms, search, booked, st
   });
   const emptyMessage = {
     ready: "No rooms are currently listed for this property.",
-    loading: "Checking the room catalog…",
     error: "The room catalog is unavailable. Try checking again."
   };
   container.replaceChildren(...(cards.length ? cards : [element("p", null, emptyMessage[state])]));

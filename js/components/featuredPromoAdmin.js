@@ -1,16 +1,16 @@
-import { PROPERTIES, validPromotion } from "../lib/catalog.js?v=20261209.32";
+import { PROPERTIES, validPromotion } from "../lib/catalog.js?v=20261210.38";
 import { preparePhoto, photoPayload } from "../lib/catalogImages.js?v=20261209.39";
-import { formatPromoDates } from "../lib/roomPricing.js?v=20261210.3";
-import { featuredPosterUrl } from "../lib/featuredPromos.js?v=20261209.39";
-import { listPreviewFeatures, savePreviewFeature } from "../lib/previewRoomCatalog.js?v=20261210.1";
+import { formatPromoDates } from "../lib/roomPricing.js?v=20261210.38";
+import { featuredPosterUrl } from "../lib/featuredPromos.js?v=20261210.38";
 import { initCustomSelects } from "./customSelects.js?v=20261210.11";
+import { setSkeletonLoading, trackSkeletonImage } from "../lib/skeleton.js?v=20261210.2";
 
-export function initFeaturedPromoAdmin({ request, apiBase, isPreview, notify, onExpired }) {
+export function initFeaturedPromoAdmin({ request, apiBase, notify, onExpired }) {
   const list = document.querySelector("#featured-promo-list");
+  const skeleton = document.querySelector("#featured-promo-loading");
   const error = document.querySelector("#featured-promo-error");
   const status = document.querySelector("#featured-promo-status");
   const template = document.querySelector("#featured-promo-template");
-  const photoUrls = new Set();
   const forms = new Map();
   let active = false;
   let busy = false;
@@ -18,8 +18,6 @@ export function initFeaturedPromoAdmin({ request, apiBase, isPreview, notify, on
   let load;
 
   function clear() {
-    for (const url of photoUrls) URL.revokeObjectURL(url);
-    photoUrls.clear();
     for (const { dropdown } of forms.values()) dropdown?.destroy();
     forms.clear();
     list.replaceChildren();
@@ -42,7 +40,6 @@ export function initFeaturedPromoAdmin({ request, apiBase, isPreview, notify, on
   async function save(form, selection, option) {
     if (busy || !active) return;
     const stamp = generation;
-    const preview = isPreview();
     const target = form.querySelector(".featured-form-error");
     target.textContent = "";
     busy = true;
@@ -53,15 +50,12 @@ export function initFeaturedPromoAdmin({ request, apiBase, isPreview, notify, on
       if (stamp !== generation || !active) return;
       const data = { source: option?.source ?? null, signature: option?.signature ?? null, revision: selection.revision };
       const property = selection.property;
-      if (preview) await savePreviewFeature(property, data, photo);
-      else {
-        const poster = photo ? await photoPayload(photo) : photo;
-        if (stamp !== generation || !active) return;
-        const saved = await request("/api/admin/featured-promos/" + property, {
-          method: "PATCH", body: { ...data, ...(poster !== undefined && { poster }) },
-        });
-        if (saved.property !== property) throw new Error("Could not verify the saved promotion. Refresh before retrying.");
-      }
+      const poster = photo ? await photoPayload(photo) : undefined;
+      if (stamp !== generation || !active) return;
+      const saved = await request("/api/admin/featured-promos/" + property, {
+        method: "PATCH", body: { ...data, ...(poster !== undefined && { poster }) },
+      });
+      if (saved.property !== property) throw new Error("Could not verify the saved promotion. Refresh before retrying.");
       if (stamp === generation && active) {
         notify(option ? "Featured promo saved." : "Featured promo removed.");
         await refresh();
@@ -91,8 +85,10 @@ export function initFeaturedPromoAdmin({ request, apiBase, isPreview, notify, on
     if (options.some(({ source }) => source === selection.source)) picker.value = selection.source;
     const poster = form.querySelector(".featured-poster");
     const url = featuredPosterUrl(selection, apiBase);
-    if (url.startsWith("blob:")) photoUrls.add(url);
-    if (url) poster.src = url;
+    if (url) {
+      poster.src = url;
+      trackSkeletonImage(poster);
+    }
     const sync = () => {
       const showPoster = !!url && picker.value === selection.source;
       poster.hidden = !showPoster;
@@ -122,8 +118,9 @@ export function initFeaturedPromoAdmin({ request, apiBase, isPreview, notify, on
     load = controller;
     error.textContent = "";
     status.textContent = "Loading featured promos…";
+    setSkeletonLoading(list, skeleton, true, list.childElementCount > 0);
     try {
-      const data = isPreview() ? await listPreviewFeatures() : await request("/api/admin/featured-promos", { signal: controller.signal });
+      const data = await request("/api/admin/featured-promos", { signal: controller.signal });
       if (controller.signal.aborted || !active) return;
       if (!Array.isArray(data?.options) || !Array.isArray(data.selections) ||
           !PROPERTIES.every(({ id }) => data.selections.some((row) => row?.property === id && Number.isSafeInteger(row.revision)))) {
@@ -139,7 +136,10 @@ export function initFeaturedPromoAdmin({ request, apiBase, isPreview, notify, on
     } catch (issue) {
       if (!controller.signal.aborted && active) report(issue);
     } finally {
-      if (!controller.signal.aborted && active) status.textContent = "";
+      if (load === controller && active) {
+        setSkeletonLoading(list, skeleton, false);
+        status.textContent = "";
+      }
     }
   }
 
@@ -149,6 +149,8 @@ export function initFeaturedPromoAdmin({ request, apiBase, isPreview, notify, on
       active = busy = false;
       generation++;
       load?.abort();
+      setSkeletonLoading(list, skeleton, false);
+      status.textContent = "";
       clear();
     },
   };

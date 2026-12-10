@@ -1,9 +1,8 @@
-import { createBookingApi } from "../lib/bookingApi.js?v=20261210.1";
-import { propertyById, validPromotion, validRoomId } from "../lib/catalog.js?v=20261209.32";
+import { createBookingApi } from "../lib/bookingApi.js?v=20261210.38";
+import { propertyById, validPromotion, validRoomId } from "../lib/catalog.js?v=20261210.38";
 import { todayInPalawanISO } from "../lib/dates.js?v=20261207.18";
-import { featuredPosterUrl } from "../lib/featuredPromos.js?v=20261209.39";
-import { previewCatalogChangeKey } from "../lib/previewRoomCatalog.js?v=20261210.1";
-import { API_BASE, isLocalPreview } from "../lib/siteConfig.js?v=20261207.22";
+import { featuredPosterUrl } from "../lib/featuredPromos.js?v=20261210.38";
+import { API_BASE } from "../lib/siteConfig.js?v=20261210.38";
 
 const slideDuration = 4000;
 const refreshInterval = 30_000;
@@ -22,10 +21,6 @@ function readOffers(records, today) {
   });
 }
 
-function releasePoster(url) {
-  if (url.startsWith("blob:")) URL.revokeObjectURL(url);
-}
-
 async function loadPoster({ id, property, record }) {
   const url = featuredPosterUrl(record, API_BASE);
   if (!url) return null;
@@ -35,15 +30,14 @@ async function loadPoster({ id, property, record }) {
   photo.src = url;
   try {
     await photo.decode();
-    return { id, photo, url };
+    return { id, photo };
   } catch {
-    releasePoster(url);
     return null;
   }
 }
 
 export function initHomePromo(dialog, trigger) {
-  if (!dialog?.showModal || !trigger) return;
+  if (!API_BASE || !dialog?.showModal || !trigger) return;
 
   const api = createBookingApi(API_BASE);
   const controls = dialog.querySelector(".home-promo-carousel");
@@ -58,7 +52,6 @@ export function initHomePromo(dialog, trigger) {
   let refreshTimer;
   let slideAnimation;
   let autoOpen = true;
-  let requestVersion = 0;
   let request;
 
   function showSlide() {
@@ -124,22 +117,15 @@ export function initHomePromo(dialog, trigger) {
     loading.add(offer.id);
     const poster = await loadPoster(offer);
     loading.delete(offer.id);
-    if (!poster) return;
-    if (!catalogOffers.has(offer.id)) {
-      releasePoster(poster.url);
-      return;
-    }
+    if (!poster || !catalogOffers.has(offer.id)) return;
     posters.set(offer.id, poster);
     updateSlides();
   }
 
   function applyCatalog(records) {
     catalogOffers = new Map(readOffers(records, todayInPalawanISO()).map((offer) => [offer.id, offer]));
-    for (const [id, poster] of posters) {
-      if (!catalogOffers.has(id)) {
-        releasePoster(poster.url);
-        posters.delete(id);
-      }
+    for (const id of posters.keys()) {
+      if (!catalogOffers.has(id)) posters.delete(id);
     }
     updateSlides();
     for (const offer of catalogOffers.values()) {
@@ -147,15 +133,13 @@ export function initHomePromo(dialog, trigger) {
     }
   }
 
-  function refresh(force = false) {
-    if (request && !force) return request;
-    const version = ++requestVersion;
+  function refresh() {
+    if (request) return request;
     request = api.catalog().then((catalog) => {
-      if (version !== requestVersion || !Array.isArray(catalog?.featuredPromotions)) return false;
+      if (!Array.isArray(catalog?.featuredPromotions)) return false;
       applyCatalog(catalog.featuredPromotions);
       return true;
     }).catch(() => false).finally(() => {
-      if (version !== requestVersion) return;
       request = null;
       scheduleRefresh();
     });
@@ -175,9 +159,6 @@ export function initHomePromo(dialog, trigger) {
   });
   window.addEventListener("focus", () => { if (!document.hidden) void refresh(); });
   window.addEventListener("pageshow", (event) => { if (event.persisted) void refresh(); });
-  if (isLocalPreview) window.addEventListener("storage", (event) => {
-    if (event.key === previewCatalogChangeKey) void refresh(true);
-  });
   dialog.addEventListener("close", () => {
     if (dialog.open) return;
     clearTimeout(rotationTimer);
