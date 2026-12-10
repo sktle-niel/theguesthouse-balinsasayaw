@@ -1,15 +1,20 @@
-import { isFree, parseAvailabilityResponse } from "./lib/availability.js?v=20261209.32";
-import { createBookingApi } from "./lib/bookingApi.js?v=20261209.44";
+import { isFree, parseAvailabilityResponse } from "./lib/availability.js?v=20261210.3";
+import { createBookingApi } from "./lib/bookingApi.js?v=20261210.1";
 import { applyServerCatalog, propertyById, roomById } from "./lib/catalog.js?v=20261209.32";
 import { fromISO, nightsBetween, pretty, todayInPalawanISO } from "./lib/dates.js?v=20261207.18";
 import { readRoomSearch } from "./lib/roomSearch.js?v=20261209.32";
-import { renderPrice, stayPrice } from "./lib/roomPricing.js?v=20261209.39";
+import { renderPrice, stayPrice } from "./lib/roomPricing.js?v=20261210.3";
 import { API_BASE, isLocalPreview } from "./lib/siteConfig.js?v=20261207.22";
 import { addReceivingQrs } from "./components/manualPayment.js?v=20261209.3";
 
 const byId = (id) => document.getElementById(id);
 const api = createBookingApi(API_BASE);
 const search = readRoomSearch();
+const bookingMessages = {
+  pending: ["Booking request received", "Your stay is pending. Contact the hotel with your reference to arrange payment. Staff will verify it before confirming your stay."],
+  confirmed: ["Booking confirmed", "The hotel has confirmed your stay. Contact the hotel if you have questions."],
+  cancelled: ["Booking cancelled", "Contact the hotel if you have questions or want to book another stay."]
+};
 async function loadCheckout() {
   if (!search?.room || search.checkin < todayInPalawanISO()) {
     byId("booking-empty").hidden = false;
@@ -64,7 +69,7 @@ function renderStay(stay, selectedRoom, property, start, end, nights) {
 
 function validateQuote(result, reference, nights) {
   const quote = result?.quote;
-  return result?.status === "pending" && result.reference === reference &&
+  return typeof result?.status === "string" && Object.hasOwn(bookingMessages, result.status) && result.reference === reference &&
     quote?.currency === "PHP" && quote.nights === nights &&
     Number.isFinite(quote.nightlyRate) && quote.nightlyRate > 0 && Number.isFinite(quote.total) && quote.total > 0 &&
     (quote.originalTotal === undefined || (Number.isFinite(quote.originalTotal) && quote.originalTotal >= quote.total &&
@@ -120,16 +125,24 @@ function initCheckout(stay, selectedRoom, property) {
     byId(showDetails ? "details-title" : "payment-title").focus();
   }
 
-  function showPaymentOptions(reference) {
-    const saved = Boolean(reference);
+  function showBookingResult(result) {
+    const saved = Boolean(result);
+    const showMethods = !saved || result.status === "pending";
+    const title = showMethods ? "Payment options" : "Booking status";
+    byId("payment-title").textContent = title;
+    document.querySelector('[data-stage="payment"]').textContent = title;
+    byId("checkout-methods").hidden = !showMethods;
     byId("booking-request-saved").hidden = !saved;
-    byId("payment-reference").textContent = reference || "";
     byId("payment-preview-note").hidden = saved;
     byId("back-to-guest-details").hidden = saved;
     const contact = byId("payment-contact");
     if (saved) {
+      const [status, message] = bookingMessages[result.status];
+      byId("booking-result-title").textContent = status;
+      byId("booking-result-message").textContent = message;
+      byId("payment-reference").textContent = result.reference;
       contact.href = "mailto:" + property.email;
-      addReceivingQrs(byId("booking-payment"), property);
+      if (showMethods) addReceivingQrs(byId("booking-payment"), property);
     }
     contact.hidden = !saved;
     showStage("payment");
@@ -178,7 +191,7 @@ function initCheckout(stay, selectedRoom, property) {
     updateGuestForm();
     if (submit.disabled || !form.reportValidity()) return;
     if (isLocalPreview) {
-      showPaymentOptions();
+      showBookingResult();
       return;
     }
 
@@ -208,7 +221,7 @@ function initCheckout(stay, selectedRoom, property) {
       renderPrice(byId("stay-price"), result.quote.total, result.quote.originalTotal);
       byId("change-room").hidden = true;
       lastAttempt = null;
-      showPaymentOptions(result.reference);
+      showBookingResult(result);
       form.reset();
     } catch (issue) {
       if (issue.status === 409) {

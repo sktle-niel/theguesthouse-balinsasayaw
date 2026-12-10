@@ -23,6 +23,10 @@ function defaults(room) {
   return { ...room, enabled: true, revision: 0, promotion: null, deletedAt: null, restoreUntil: null };
 }
 
+function inRoomTrash(room, now) {
+  return room.deletedAt && !room.purgedAt && Date.parse(room.restoreUntil) > now;
+}
+
 function previewCatalog(records, now) {
   const rooms = new Map(DEFAULT_ROOMS.map((room) => [room.id, defaults(room)]));
   const general = new Map(GENERAL_PROMO_SCOPES.map((scope) => [scope, { scope, revision: 0, promotion: null }]));
@@ -33,7 +37,7 @@ function previewCatalog(records, now) {
     else rooms.set(record.id, record);
   }
   return { changed: records.length > 0,
-    rooms: [...rooms.values()].filter((room) => !room.deletedAt || Date.parse(room.restoreUntil) > now),
+    rooms: [...rooms.values()].filter((room) => !room.deletedAt || inRoomTrash(room, now)),
     generalPromotions: [...general.values()], featured: [...featured.values()] };
 }
 
@@ -64,22 +68,36 @@ function publishedFeature(setting, options) {
     property === setting.property && source === setting.source && signature === setting.signature);
 }
 
-async function readPreviewRooms() {
+async function readPreviewRooms({ emptyTrash = false } = {}) {
   const db = await openCatalog();
   return new Promise((resolve, reject) => {
     const transaction = db.transaction("rooms", "readwrite");
     const store = transaction.objectStore("rooms");
     const request = store.getAll();
-    const now = Date.now();
+    let now;
+    let deleted = 0;
     request.onsuccess = () => {
+      now = Date.now();
       for (const room of request.result) {
-        if (room.photoBlob && room.restoreUntil && Date.parse(room.restoreUntil) <= now) {
+        if (room.deletedAt && !room.purgedAt && (emptyTrash || !inRoomTrash(room, now))) {
+          if (inRoomTrash(room, now)) deleted++;
+          room.purgedAt = new Date(now).toISOString();
+          room.revision++;
+          delete room.description;
+          room.promotion = null;
           delete room.photoBlob;
           store.put(room);
         }
       }
     };
-    transaction.oncomplete = () => resolve(previewCatalog(request.result, now));
+    transaction.oncomplete = () => {
+      if (emptyTrash) {
+        if (deleted) publishPreviewChange();
+        resolve({ deleted });
+      } else {
+        resolve(previewCatalog(request.result, now));
+      }
+    };
     transaction.onerror = transaction.onabort = () => reject(new Error("Room preview storage is unavailable."));
   });
 }
@@ -102,6 +120,10 @@ export async function previewCustomerCatalog() {
 
 export async function listPreviewCatalog() {
   return readPreviewRooms();
+}
+
+export async function emptyPreviewRoomTrash() {
+  return readPreviewRooms({ emptyTrash: true });
 }
 
 export async function listPreviewFeatures() {
@@ -193,7 +215,7 @@ export async function savePreviewRoom(id, body, photo) {
       const room = saved ?? { id, property: body.property, enabled: false, deletedAt: null, restoreUntil: null, revision: -1 };
       const now = Date.now();
       if (body.action === "restore") {
-        if (!room.deletedAt || now >= Date.parse(room.restoreUntil)) {
+        if (!inRoomTrash(room, now)) {
           issue = "This room is outside its 30-day Trash period.";
           return;
         }

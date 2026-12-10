@@ -26,11 +26,3 @@ export function isFree(bookings, room, checkin, checkout) {
 export function isNightBooked(bookings, room, day) {
   return !isFree(bookings, room, day, addDays(day, 1));
 }
-
-export function nextFree(bookings, room, checkin, nights) {
-  for (let offset = 1; offset <= 120; offset++) {
-    const start = addDays(checkin, offset);
-    if (isFree(bookings, room, start, addDays(start, nights))) return start;
-  }
-  return null;
-}

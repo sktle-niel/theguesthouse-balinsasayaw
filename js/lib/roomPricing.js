@@ -14,17 +14,6 @@ function discountedMinor(nightly, percent) {
   return Math.round(nightly * (100 - percent) / 100);
 }
 
-export function advertisedRoomPromo(room, today) {
-  const [promo] = roomPromotions(room).filter(({ end }) => end >= today)
-    .sort((a, b) => b.percent - a.percent || a.start.localeCompare(b.start));
-  if (!promo) return null;
-  return { ...promo, nightlyRate: promoNightlyRate(room, promo) };
-}
-
-export function promoNightlyRate(room, promo) {
-  return discountedMinor(Math.round(room.nightlyRate * 100), promo.percent) / 100;
-}
-
 export function stayPrice(room, checkin, checkout) {
   const day = 86_400_000;
   const start = Date.parse(checkin), end = Date.parse(checkout);

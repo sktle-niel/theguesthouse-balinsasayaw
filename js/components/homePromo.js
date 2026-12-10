@@ -1,8 +1,8 @@
-import { createBookingApi } from "../lib/bookingApi.js?v=20261209.44";
+import { createBookingApi } from "../lib/bookingApi.js?v=20261210.1";
 import { propertyById, validPromotion, validRoomId } from "../lib/catalog.js?v=20261209.32";
 import { todayInPalawanISO } from "../lib/dates.js?v=20261207.18";
 import { featuredPosterUrl } from "../lib/featuredPromos.js?v=20261209.39";
-import { previewCatalogChangeKey } from "../lib/previewRoomCatalog.js?v=20261209.44";
+import { previewCatalogChangeKey } from "../lib/previewRoomCatalog.js?v=20261210.1";
 import { API_BASE, isLocalPreview } from "../lib/siteConfig.js?v=20261207.22";
 
 const slideDuration = 4000;

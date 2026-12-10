@@ -1,12 +1,16 @@
 # Balinsasayaw Stays — Tasks & Roadmap
 
-## Current two-property release work (2026-12-07)
+## Current two-property release work (2026-12-10)
 
 - [x] Add The Guesthouse and Kerusso Haven room catalogs, client rates, property selection, Kerusso photos, and server price quotes.
 - [x] Keep legacy Guesthouse bookings blocking until their room types are reconciled; isolate Kerusso availability and payment confirmation.
-- [ ] Confirm physical unit counts per room type, Kerusso breakfast inclusion, and Guesthouse Triple/Quadruple room photos with the owner.
-- [ ] Verify the PayMongo `payment.paid` webhook, deposit policy, and full MySQL/payment flow in the configured environment.
-- [ ] Release the backend before the frontend, then verify both live deployments.
+- [x] Add the rooftop hero rotation and gallery navigation for the new Guesthouse photos.
+- [x] Consolidate pending bookings under Bookings. Add in-place Accept and Decline, booking Trash, and the room Trash countdown and empty action.
+- [x] Add responsive trend filters, five-row totals pagination, and the two-column forecast and check-outs layout on large screens.
+- [x] Implement owner email-code sign-in and password changes, single-use password reset, and session revocation.
+- [ ] Confirm physical unit counts, Kerusso breakfast, Guesthouse Triple and Quadruple photos, and each property's approved payment details.
+- [ ] Configure the production owner email and verified sender. Verify sign-in codes, password change codes, and reset links with the owner.
+- [ ] Release the backend first, then the frontend. Verify the manual booking and payment review flow, booking conflicts, and Trash in the deployed environment.
 
 Older tasks below are historical and may refer to removed admin routes or the one-property catalog.
 
@@ -23,7 +27,9 @@ Status legend: **[x]** done · **[ ]** to do · **[~]** needs owner action (conf
 
 ---
 
-## Next tasks (when you return)
+## Historical PayMongo tasks (2026-12-02)
+
+These tasks belong to the former gateway flow. PayMongo go-live remains parked under the current manual payment direction.
 
 1. [~] **Add `payment.paid` to the PayMongo webhook** (owner curl) — required for in-site QR Ph auto-confirm. Exact command in [`HANDOFF.md`](HANDOFF.md) "NEXT SESSION".
 2. [ ] **Test the payment** — QR Ph is not safely testable in test mode (no `test_url`; never scan the test QR with a real wallet). Plumbing test via dashboard "Send test event"; full test only when live.

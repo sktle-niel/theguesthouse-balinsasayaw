@@ -8,6 +8,8 @@ Static booking site for The Guesthouse and Kerusso Haven by Balinsasayaw in Puer
 2. Selecting an available room opens `booking.html` with a stay summary and guest details form. The page checks availability, saves a pending booking, then displays its reference and server price quote.
 3. Guests open the GCash or Bank Transfer dropdown. Each dropdown shows the selected hotel's approved receiving QR when configured, with contact instructions as the fallback. Staff check payment and availability before confirming the stay. See `HANDOFF.md` for the remaining staff dashboard work.
 
+If a retry returns a booking the hotel has already confirmed or cancelled, checkout shows that status and the saved reference. Payment options are shown for pending bookings.
+
 The frontend is static HTML, CSS, and native JavaScript modules. The sibling TypeScript API in `../backend-guesth` handles booking data. Customer checkout no longer calls the legacy PayMongo endpoints.
 
 ## Layout
@@ -16,7 +18,7 @@ The frontend is static HTML, CSS, and native JavaScript modules. The sibling Typ
 | --- | --- |
 | `index.html` | Guest-facing sections and stay search |
 | `booking.html`, `js/booking.js` | Room summary, guest details, pending request, and manual payment options |
-| `admin.html`, `js/admin.js`, `css/admin.css` | Staff booking desk with paginated bookings, pending review, stay schedule, and history |
+| `admin.html`, `js/admin.js`, `css/admin.css` | Booking Overview, pending bookings, stay schedule, history, and booking Trash |
 | `rooms.html` | Hotel filter, search controls, and room availability |
 | `css/style.css` | Design tokens, layout, components, responsive rules |
 | `js/main.js` | Page wiring and booking state transitions |
@@ -26,6 +28,8 @@ The frontend is static HTML, CSS, and native JavaScript modules. The sibling Typ
 | `js/lib/roomSearch.js` | Per-tab search and selected-room handoff |
 | `js/lib/catalog.js` | Property details, room copy, photos, and initial rates; the API owns the payable quote |
 | `js/components/roomManagement.js` | Admin room editor, property tabs, and Room Trash |
+| `js/components/featuredPromoAdmin.js` | Featured promotion selection and poster upload |
+| `js/components/heroSlideshow.js`, `js/components/gallery.js` | Rooftop hero transitions, gallery navigation, and lightbox |
 | `js/lib/bookingApi.js` | JSON API calls and HTTP errors |
 | `js/components/` | Reusable property and room cards, select controls, gallery, and form controls |
 | `assets/` | Client photos and Black Swallow logo |
@@ -46,18 +50,29 @@ Start the loopback preview server:
 python scripts/preview.py
 ```
 
-Open `http://127.0.0.1:8787/` or `http://127.0.0.1:8787/rooms.html`. The static preview shows live availability and rates. Choose a room and use sample guest details to view the manual payment options. The preview does not send booking requests or show booking references.
+Open `http://127.0.0.1:8787/` or `http://127.0.0.1:8787/rooms.html`. The static preview reads the public catalog, availability, and published photos. Choose a room and use sample guest details to view the manual payment options. The preview does not send booking requests or show booking references.
 
-At `/admin`, use **Open dashboard preview** to exercise the filters and pagination with sample bookings. The Overview line chart filters confirmed bookings and saved quotes by day, month, or year using Palawan request dates. Amounts represent original booking quotes. Older records without a saved quote still count as bookings and are flagged separately. The overview also shows the stay forecast, reserved room-nights, upcoming check-outs, and latest pending requests.
+At `/admin`, use **Open dashboard preview** to exercise the dashboard with sample bookings. Preview accounts use sample credentials. Production sign-in uses the configured administrator email and verified sender. **Account Information** shows the **Administrator / Owner** role and the email for login codes, password-change codes, and reset links. **Forgot password?** requests a single-use link. [Administrator sign-in setup](../backend-guesth/README.md#administrator-sign-in)
 
-Staff can use **Delete** in Bookings or History to move a record to Trash, then
-use **Undo** within 30 seconds or restore it from Trash. After a cancellation,
-**Undo** is also available for 30 seconds. **Reopen** in History returns a
-cancelled booking to Pending for manual review and acceptance.
+## Booking desk
+
+Booking Overview groups confirmed bookings and saved quotes by Palawan request date. Records without a saved quote still count as bookings and are flagged in the breakdown. The trend filters appear inline above 1040 px and open from the filter icon at smaller widths. **View totals by date** shows up to five rows per page with Back and Next. **Stay forecast** and **Upcoming check-outs** appear side by side above 1040 px and stack at smaller widths.
+
+Bookings shows pending requests. Old Pending Review links open Bookings. Accepted and declined bookings appear in History. A green dot marks unseen requests created in the last 24 hours. Leaving Bookings marks requests shown there as seen for the current dashboard session.
+
+Staff use **Accept** or **Decline** on pending requests. Both show a toast and update the current page in place. Staff can use **Delete** in History to move a record to Trash, then
+use **Undo** within 30 seconds or restore it from Trash within 30 days. **Empty Trash**
+permanently removes all bookings in Trash after confirmation. Booking actions update
+the current list in place. After staff decline a booking, **Undo** is available
+for 30 seconds. **Reopen** in History returns a declined booking to Pending for
+manual review and acceptance.
 
 The **Room management** page has separate The Guesthouse and Kerusso Haven tabs.
 Staff can add or edit room details and photos, enable or disable listings, and
-restore rooms from Room Trash within 30 days. Use **Promo** on a room card to
+restore rooms from Room Trash within 30 days. Each card in Trash shows how many
+days remain. **Empty Trash** permanently removes trashed rooms from both
+properties after confirmation and keeps room names in past bookings.
+Use **Promo** on a room card to
 schedule a percentage discount. **Terminate discount** ends the room promo
 or the selected general discount for new bookings after confirmation.
 **Add room** also accepts an optional promo. **General discount** can target
@@ -68,17 +83,17 @@ can choose one current or upcoming room or general promo per property. Upload a
 JPEG, PNG, or WebP poster to feature it. The home banner opens when the first
 poster is ready and cycles through the featured promos every four seconds.
 The floating **Promo** button opens it again while a featured promo is available.
-The Rooms and checkout pages display the original amount
-struck through beside the discounted amount. Room edits in the local admin
+For eligible stay dates, the Rooms and checkout pages display the original
+amount struck through beside the discounted amount. Room edits in the local admin
 preview are saved only in that browser and are visible in its customer preview.
 
-Run the date, property, and availability checks with `node --test tests/bookingDates.test.mjs`.
+Run `node --check js/main.js` and `node --check js/admin.js` for JavaScript syntax, `git diff --check` for patch whitespace, and `node --test tests/bookingDates.test.mjs` for date, property, and availability checks.
 
 ## Deployment
 
-Hostinger deploys the frontend from Git `main` to `public_html`. The backend is a separate Hostinger Web App. A push to `main` deploys that repository, so coordinate API and frontend changes.
+Hostinger deploys the frontend from Git `main` to `public_html`. The backend is a separate Hostinger Web App. A push to `main` deploys that repository. Release the backend first when work spans both repositories. [Current release handoff](HANDOFF.md)
 
-Hostinger caches CSS and JS. When changing JavaScript, bump the `?v=` query in the `index.html` module script and every module import; bump the CSS query when changing CSS. Keep backend secrets out of this repository.
+Hostinger caches CSS and JavaScript. Bump `?v=` on the changed assets in the loading HTML pages and module imports. Keep backend secrets out of this repository.
 
 ## Contact
 

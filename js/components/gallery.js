@@ -3,6 +3,8 @@ export function initGallery() {
   const viewport = gallery.querySelector("#gallery-viewport");
   const track = gallery.querySelector("#gallery-track");
   const controls = gallery.querySelector(".gallery-nav");
+  const previousScroll = controls.querySelector('[data-scroll="-1"]');
+  const nextScroll = controls.querySelector('[data-scroll="1"]');
   const items = Array.from(track.querySelectorAll(".g-item"));
   const photos = items.map((item) => {
     const image = item.querySelector("img");
@@ -69,8 +71,19 @@ export function initGallery() {
   });
 
   function updateControls() {
-    controls.hidden = viewport.scrollWidth <= viewport.clientWidth + 1;
+    const focused = document.activeElement;
+    const maxScroll = viewport.scrollWidth - viewport.clientWidth;
+    previousScroll.hidden = viewport.scrollLeft <= 1;
+    nextScroll.hidden = viewport.scrollLeft >= maxScroll - 1;
+    controls.hidden = previousScroll.hidden && nextScroll.hidden;
+
+    if (focused === previousScroll && previousScroll.hidden) {
+      (nextScroll.hidden ? items[0] : nextScroll)?.focus({ preventScroll: true });
+    } else if (focused === nextScroll && nextScroll.hidden) {
+      (previousScroll.hidden ? items[0] : previousScroll)?.focus({ preventScroll: true });
+    }
   }
+  viewport.addEventListener("scroll", updateControls, { passive: true });
   if (typeof ResizeObserver !== "undefined") {
     const resizeObserver = new ResizeObserver(updateControls);
     resizeObserver.observe(viewport);

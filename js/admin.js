@@ -2,12 +2,19 @@ import { API_BASE, isLocalPreview } from "./lib/siteConfig.js?v=20261207.21";
 import { addDays, fromISO, toISO, todayInPalawanISO } from "./lib/dates.js?v=20261207.18";
 import { PROPERTIES, ROOMS } from "./lib/catalog.js?v=20261209.32";
 import { drawBookingTrend, sampleBookingTrend, trendPointLabel } from "./lib/bookingTrend.js?v=20261209.20";
-import { initRoomManagement } from "./components/roomManagement.js?v=20261209.44";
-import { initFeaturedPromoAdmin } from "./components/featuredPromoAdmin.js?v=20261209.44";
+import { initRoomManagement } from "./components/roomManagement.js?v=20261210.20";
+import { initFeaturedPromoAdmin } from "./components/featuredPromoAdmin.js?v=20261210.5";
+import { initAdminModalPickers } from "./components/adminModalPickers.js?v=20261210.3";
+import { initCustomSelects } from "./components/customSelects.js?v=20261210.11";
 
 const byId = (id) => document.getElementById(id);
+const isPendingView = (name) => name === "bookings" || name === "review";
+const hasStatusFilter = (name) => !isPendingView(name) && name !== "schedule";
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const motionTiming = { duration: 160, easing: "ease-out" };
 const apiBase = isLocalPreview ? "http://127.0.0.1:3000" : API_BASE;
 const pageSize = 10;
+const trendRowsPerPage = 5;
 const overviewLimit = 5;
 const analyticsDays = 7;
 const viewTitles = {
@@ -20,23 +27,27 @@ const viewTitles = {
   rooms: "Room management",
   featured: "Featured promos",
 };
-const statuses = { confirmed: "Accepted", cancelled: "Cancelled" };
+const statusLabels = { pending: "Pending", confirmed: "Accepted", cancelled: "Declined" };
 const bookingNotices = {
-  cancelled: "Booking cancelled.", delete: "Booking moved to Trash.",
+  cancelled: "Booking declined.", delete: "Booking moved to Trash.",
   restore: "Booking restored from Trash.", reopen: "Booking returned to Pending.",
 };
 const bookingConfirmations = {
   confirmed: { title: "Accept booking?", description: "Verify the guest’s payment before accepting this booking.", button: "Accept booking" },
-  cancelled: { title: "Cancel booking?", description: "You’ll have 30 seconds to undo the cancellation.", button: "Cancel booking" },
+  cancelled: { title: "Decline booking?", description: "You’ll have 30 seconds to undo this change.", button: "Decline booking" },
   delete: { title: "Move booking to Trash?", description: "You’ll have 30 seconds to undo the deletion.", button: "Move to Trash" },
 };
 const undoWindowMs = 30_000;
+const trashRetentionMs = 30 * 24 * 60 * 60 * 1000;
 const shortDate = new Intl.DateTimeFormat("en-PH", { month: "short", day: "numeric", year: "numeric" });
 const monthAndDay = new Intl.DateTimeFormat("en-PH", { month: "short", day: "numeric" });
 const countFormat = new Intl.NumberFormat("en-PH");
 const currencyFormat = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });
 const login = byId("admin-login");
 const appShell = byId("admin-app");
+const workspace = byId("admin-content");
+const sidebar = byId("admin-sidebar");
+const sidebarToggle = byId("sidebar-toggle");
 const loginForm = byId("login-form");
 const emailInput = byId("admin-email");
 const passwordInput = byId("admin-password");
@@ -46,6 +57,7 @@ const mfaStep = byId("mfa-step");
 const loginSubmit = byId("login-submit");
 const loginBack = byId("login-back");
 const loginNote = byId("login-note");
+const loginForgot = byId("login-forgot");
 const previewNote = byId("preview-note");
 const loginError = byId("login-error");
 const sessionToast = byId("session-toast");
@@ -55,11 +67,15 @@ const empty = byId("empty-state");
 const listError = byId("list-error");
 const noticeList = byId("booking-notice-list");
 const noticeTemplate = byId("booking-notice-template");
+const trashToolbar = byId("booking-trash-toolbar");
+const emptyTrashButton = byId("empty-booking-trash");
+const emptyTrashDialog = byId("empty-booking-trash-dialog");
 const analyticsPanel = byId("booking-analytics");
 const trendFilters = byId("trend-filters");
-const trendPeriod = byId("trend-period");
-const trendMonth = byId("trend-month");
-const trendYear = byId("trend-year");
+const trendFilterButton = byId("open-trend-filters");
+const trendFilterDialog = byId("trend-filter-dialog");
+const trendDialogFilters = byId("trend-dialog-filters");
+const compactTrendFilters = window.matchMedia("(max-width: 1040px)");
 const trendMetric = byId("trend-metric");
 const trendChart = byId("trend-chart");
 const trendPlot = byId("trend-plot");
@@ -70,26 +86,40 @@ const trendAnnouncement = byId("trend-point-announcement");
 const trendResult = byId("trend-result");
 const trendStatus = byId("trend-status");
 const trendBreakdown = byId("trend-breakdown");
+const trendPagination = byId("trend-pagination");
+const trendPageBack = byId("trend-page-back");
+const trendPageNext = byId("trend-page-next");
+const trendPageLabel = byId("trend-page-label");
 const stayForecast = byId("stay-forecast");
-const propertyNights = byId("property-nights");
 const overviewActivity = byId("overview-activity");
 const upcomingCheckoutsList = byId("upcoming-checkouts");
 const pendingCard = byId("overview-pending");
-const pendingFeedback = byId("pending-feedback");
 const recentPendingList = byId("recent-pending");
 const syncStatus = byId("sync-status");
 const refreshButton = byId("refresh-button");
 const accountMenu = byId("account-menu");
 const accountToggle = byId("account-toggle");
 const accountDialog = byId("account-info-dialog");
+const passwordDialog = byId("password-dialog");
+const passwordForm = byId("password-form");
+const passwordError = byId("password-error");
+const passwordSubmit = byId("password-submit");
+const passwordCancel = byId("password-cancel");
+const recoveryEmail = byId("recovery-email");
+const currentPassword = byId("current-password");
+const newPassword = byId("new-password");
+const confirmPassword = byId("confirm-password");
+const passwordCode = byId("password-code");
+const changeForgot = byId("change-forgot");
 const logoutButton = byId("logout-button");
 const openPreview = byId("open-preview");
 const searchForm = byId("booking-search-form");
 const filterButton = byId("open-filters");
 const filterDialog = byId("booking-filter-dialog");
+const filterError = byId("booking-filter-error");
 const confirmationDialog = byId("booking-confirmation");
 const confirmBookingButton = byId("confirm-booking-change");
-const dialogs = [accountDialog, filterDialog];
+const dialogs = [accountDialog, passwordDialog, filterDialog, trendFilterDialog, emptyTrashDialog];
 const filterForm = byId("booking-filters");
 const search = byId("booking-search");
 const statusFilter = byId("booking-status");
@@ -100,11 +130,24 @@ const scheduleSelection = byId("schedule-selection");
 const pager = byId("booking-pagination");
 const previousPage = byId("previous-page");
 const nextPage = byId("next-page");
-const viewLinks = [...document.querySelectorAll("[data-view][href]")];
+const viewLinks = [...document.querySelectorAll("[data-view][href]:not([hidden])")];
 const updatingBookings = new Set();
 const activeBookingNotices = new Map();
+const seenRecentBookings = new Set();
+const displayedRecentBookings = new Set();
+const bookingRowData = new WeakMap();
+const bookingExits = new Set();
 
 let adminToken = "";
+let signedInEmail = "";
+let ownerAuthEnabled = false;
+let loginChallenge = "";
+let passwordMode;
+let passwordChangeChallenge = "";
+const authTokenPattern = /^[A-Za-z0-9_-]{43}$/;
+const resetFragment = /^#reset=([A-Za-z0-9_-]{43})$/.exec(window.location.hash);
+let resetToken = resetFragment?.[1] ?? "";
+if (window.location.hash.startsWith("#reset=")) window.history.replaceState(null, "", window.location.pathname + window.location.search);
 let previewSession = false;
 let previewRecords = [];
 let authStep = "credentials";
@@ -114,19 +157,26 @@ let query = "";
 let page = 1;
 let loadController;
 let trendController;
+let appliedTrendFilters;
 let trendData;
+let trendBreakdownPage = 0;
 let trendLayout;
 let selectedTrendPoint = -1;
 let session = 0;
 let sessionToastTimer;
 let noticeTimer;
 let resolveBookingConfirmation;
+let viewAnimation;
+let toastMessageAnimation;
+let emptyingTrash = false;
+let trashCanBeEmptied = false;
 
 const PREVIEW_ACCOUNT = Object.freeze({
   email: "preview@balinsasayaw.local",
   password: "PreviewAccess!2026",
   mfa: "123456",
 });
+let previewPassword = PREVIEW_ACCOUNT.password;
 
 const catalogAdminOptions = {
   request, apiBase, isPreview: () => previewSession,
@@ -140,13 +190,22 @@ const roomManagement = initRoomManagement(catalogAdminOptions);
 const featuredPromoAdmin = initFeaturedPromoAdmin(catalogAdminOptions);
 
 for (const property of PROPERTIES) propertyFilter.add(new Option(property.shortName, property.id));
-for (let month = 1; month <= 12; month++) {
-  const date = `2026-${String(month).padStart(2, "0")}-01`;
-  trendMonth.add(new Option(trendPointLabel(date, "month", true), String(month)));
+const filterPickers = initAdminModalPickers(filterDialog);
+for (const option of trendFilters.elements.period.options) {
+  trendDialogFilters.elements.period.add(option.cloneNode(true));
 }
+for (const form of [trendFilters, trendDialogFilters]) {
+  for (let month = 1; month <= 12; month++) {
+    const date = `2026-${String(month).padStart(2, "0")}-01`;
+    form.elements.month.add(new Option(trendPointLabel(date, "month", true), String(month)));
+  }
+}
+const trendDropdowns = initCustomSelects(["#trend-period", "#trend-month", "#trend-metric"], { floating: true });
+const trendDialogPickers = initAdminModalPickers(trendFilterDialog);
 
 function previewBookings() {
-  const today = fromISO(todayInPalawanISO());
+  const todayISO = todayInPalawanISO();
+  const today = fromISO(todayISO);
   const dateAt = (offset) => toISO(addDays(today, offset));
   const [guesthouse, kerusso] = PROPERTIES;
   const first = [
@@ -174,7 +233,8 @@ function previewBookings() {
       reference: "PREVIEW-" + String(index + 1).padStart(3, "0"),
       guestName, property, room: { name: room }, revision: 0, deletedAt: null,
       checkin: dateAt(checkin), checkout: dateAt(checkout), adults: 2, children: 0, status,
-      createdDate: createdDates[index], amountMinor: rate ? rate * (checkout - checkin) * 100 : null,
+      createdDate: createdDates[index], recent: createdDates[index] === todayISO,
+      amountMinor: rate ? rate * (checkout - checkin) * 100 : null,
     };
   });
 }
@@ -182,7 +242,8 @@ function previewBookings() {
 async function request(path, { method = "GET", body, signal, binary = false } = {}) {
   const response = await fetch(apiBase + path, {
     method, signal, cache: "no-store",
-    headers: { Accept: binary ? "image/*" : "application/json", ...(body ? { "Content-Type": "application/json" } : {}), "X-Admin-Token": adminToken },
+    headers: { Accept: binary ? "image/*" : "application/json", ...(body ? { "Content-Type": "application/json" } : {}),
+      ...(adminToken && { "X-Admin-Token": adminToken }) },
     body: body ? JSON.stringify(body) : undefined,
   });
   if (binary && response.ok) return response.blob();
@@ -215,10 +276,16 @@ function bookingButton(booking, change, label, variant) {
   return button;
 }
 
-function bookingRow(booking, allowActions) {
+function bookingRow(booking, allowActions, isNew = false) {
   const row = create("article", "booking-row");
   row.dataset.bookingReference = booking.reference;
+  row.dataset.bookingRevision = String(booking.revision ?? "");
+  bookingRowData.set(row, booking);
   const guest = create("div", "booking-primary");
+  if (isNew) {
+    row.classList.add("is-new");
+    guest.append(create("span", "visually-hidden", "New booking"));
+  }
   guest.append(create("strong", "", booking.guestName), create("span", "", booking.reference));
   const room = create("div", "booking-meta");
   room.append(create("strong", "", booking.room?.name || "Room unavailable"),
@@ -228,24 +295,48 @@ function bookingRow(booking, allowActions) {
   dates.append(create("strong", "", formatDate(booking.checkin) + " – " + formatDate(booking.checkout)));
   if (Number.isInteger(guests) && guests > 0) dates.append(create("span", "", guests + (guests === 1 ? " guest" : " guests")));
   row.append(guest, room, dates);
-  const showStatus = Object.hasOwn(statuses, booking.status) && view !== "review" && view !== "schedule";
+  const hasStatusColumn = view === "bookings";
+  const showStatus = Object.hasOwn(statusLabels, booking.status) &&
+    (hasStatusColumn || (booking.status !== "pending" && view !== "review" && view !== "schedule"));
+  const status = showStatus ? create("span", "booking-status " + booking.status, statusLabels[booking.status]) : null;
+  if (hasStatusColumn) {
+    row.classList.add("has-status-column");
+    if (status) row.append(status);
+  }
   const canChange = allowActions && (booking.status === "pending" || booking.status === "confirmed");
-  const canOrganize = view === "bookings" || view === "history";
-  if (canChange || showStatus || canOrganize || view === "trash") {
+  const canDelete = view === "history";
+  const canReopen = booking.status === "cancelled" && canDelete;
+  if (canChange || canReopen || canDelete || view === "trash" || (status && !hasStatusColumn)) {
     const actions = create("div", "booking-actions");
     if (canChange) {
       if (booking.status === "pending") actions.append(bookingButton(booking, "confirmed", "Accept", "primary"));
-      actions.append(bookingButton(booking, "cancelled", "Cancel", "danger"));
+      actions.append(bookingButton(booking, "cancelled", "Decline", "danger"));
     }
-    if (canOrganize) {
-      if (booking.status === "cancelled") actions.append(bookingButton(booking, "reopen", "Reopen", "secondary"));
-      actions.append(bookingButton(booking, "delete", "Delete", "danger"));
-    }
+    if (canReopen) actions.append(bookingButton(booking, "reopen", "Reopen", "secondary"));
+    if (canDelete) actions.append(bookingButton(booking, "delete", "Delete", "danger"));
     if (view === "trash") actions.append(bookingButton(booking, "restore", "Restore", "primary"));
-    if (showStatus) actions.append(create("span", "booking-status " + booking.status, statuses[booking.status]));
+    if (status && !hasStatusColumn) actions.append(status);
     row.append(actions);
   }
   return row;
+}
+
+function reconcileBookingRows(container, nextRows) {
+  const references = new Set(nextRows.map((row) => row.dataset.bookingReference));
+  const existing = new Map();
+  for (const row of [...container.children]) {
+    const reference = row.dataset.bookingReference;
+    if (references.has(reference)) existing.set(reference, row);
+    else row.remove();
+  }
+  let cursor = container.firstElementChild;
+  for (const candidate of nextRows) {
+    const previous = existing.get(candidate.dataset.bookingReference);
+    const row = previous?.isEqualNode(candidate) ? previous : candidate;
+    if (previous && previous !== row) previous.replaceWith(row);
+    if (row === cursor || previous === cursor) cursor = row.nextElementSibling;
+    else container.insertBefore(row, cursor);
+  }
 }
 
 function renderOverviewBookings(list, emptyMessage, bookings, dateField) {
@@ -266,11 +357,9 @@ function renderOverviewBookings(list, emptyMessage, bookings, dateField) {
 
 function clearOverview() {
   pendingCard.hidden = true;
-  pendingFeedback.textContent = "";
   analyticsPanel.hidden = true;
   clearTrend();
   stayForecast.replaceChildren();
-  propertyNights.replaceChildren();
   overviewActivity.hidden = true;
   upcomingCheckoutsList.replaceChildren();
   recentPendingList.replaceChildren();
@@ -295,24 +384,50 @@ function clearTrend() {
   trendController?.abort();
   trendController = undefined;
   trendData = undefined;
+  trendBreakdownPage = 0;
   trendLayout = undefined;
   hideTrendPoint();
   trendResult.hidden = true;
   trendStatus.textContent = "";
   trendBreakdown.replaceChildren();
+  trendPagination.hidden = true;
+  trendPageLabel.textContent = "";
   byId("trend-bookings-total").textContent = "";
   byId("trend-amount-total").textContent = "";
 }
 
-function updateTrendInputs() {
+function defaultTrendFilters() {
   const [year, month] = todayInPalawanISO().split("-").map(Number);
-  const daily = trendPeriod.value === "day";
-  byId("trend-month-field").hidden = !daily;
-  trendMonth.disabled = !daily;
-  byId("trend-year-label").textContent = trendPeriod.value === "year" ? "Through year" : "Year";
-  const lastMonth = Number(trendYear.value) === year ? month : 12;
-  for (const option of trendMonth.options) option.disabled = Number(option.value) > lastMonth;
-  if (Number(trendMonth.value) > lastMonth) trendMonth.value = String(lastMonth);
+  return { period: "day", year, month };
+}
+
+function updateTrendInputs(form) {
+  const { year: currentYear, month: currentMonth } = defaultTrendFilters();
+  const { period, year, month } = form.elements;
+  const daily = period.value === "day";
+  month.parentElement.hidden = month.disabled = !daily;
+  form.querySelector("[data-trend-year-label]").textContent = period.value === "year" ? "Through year" : "Year";
+  const lastMonth = Number(year.value) === currentYear ? currentMonth : 12;
+  for (const option of month.options) option.disabled = Number(option.value) > lastMonth;
+  if (Number(month.value) > lastMonth) month.value = String(lastMonth);
+  if (form === trendDialogFilters) trendDialogPickers.refresh();
+  else for (const dropdown of trendDropdowns) dropdown.refresh();
+}
+
+function fillTrendFilters(form, filters) {
+  const { period, year, month } = form.elements;
+  year.max = String(defaultTrendFilters().year);
+  period.value = filters.period;
+  year.value = String(filters.year);
+  month.value = String(filters.month);
+  updateTrendInputs(form);
+}
+
+function updateTrendFilterButton() {
+  const defaults = defaultTrendFilters();
+  const active = Object.keys(defaults).some((field) => defaults[field] !== appliedTrendFilters[field]);
+  trendFilterButton.classList.toggle("has-filters", active);
+  trendFilterButton.setAttribute("aria-label", active ? "Trend filters (active)" : "Trend filters");
 }
 
 function formatTrendAmount(amount) {
@@ -392,6 +507,27 @@ function redrawTrend() {
   if (selectedTrendPoint >= 0) showTrendPoint(selectedTrendPoint);
 }
 
+function renderTrendBreakdown(requestedPage = trendBreakdownPage) {
+  if (!trendData) return;
+  const { points, period } = trendData;
+  const pageCount = Math.ceil(points.length / trendRowsPerPage);
+  trendBreakdownPage = Math.max(0, Math.min(requestedPage, pageCount - 1));
+  const start = trendBreakdownPage * trendRowsPerPage;
+  trendBreakdown.replaceChildren(...points.slice(start, start + trendRowsPerPage).map(({ date, bookings, amountMinor, missingAmounts }) => {
+    const row = create("tr");
+    const heading = create("th", "", trendPointLabel(date, period));
+    heading.scope = "row";
+    const amount = create("td", "", formatTrendAmount(amountMinor));
+    if (missingAmounts) amount.append(create("small", "trend-status", `${missingAmounts} without quote`));
+    row.append(heading, create("td", "", countFormat.format(bookings)), amount);
+    return row;
+  }));
+  trendPagination.hidden = pageCount <= 1;
+  trendPageBack.disabled = trendBreakdownPage === 0;
+  trendPageNext.disabled = trendBreakdownPage === pageCount - 1;
+  trendPageLabel.textContent = `Page ${trendBreakdownPage + 1} of ${pageCount}`;
+}
+
 function renderTrend(data, period) {
   const { points } = data;
   const maxPoints = { day: 31, month: 12, year: 5 }[period];
@@ -415,26 +551,16 @@ function renderTrend(data, period) {
   const range = first === last ? first : `${first} – ${last}`;
   trendStatus.textContent = bookings ? range : `${range} · No confirmed bookings in this period.`;
 
-  trendBreakdown.replaceChildren(...points.map(({ date, bookings, amountMinor, missingAmounts }) => {
-    const row = create("tr");
-    const heading = create("th", "", trendPointLabel(date, period));
-    heading.scope = "row";
-    const amount = create("td", "", formatTrendAmount(amountMinor));
-    if (missingAmounts) amount.append(create("small", "trend-status", `${missingAmounts} without quote`));
-    row.append(heading, create("td", "", countFormat.format(bookings)), amount);
-    return row;
-  }));
   trendData = data;
+  renderTrendBreakdown();
   trendResult.hidden = false;
   redrawTrend();
 }
 
-async function loadTrend() {
-  clearTrend();
-  if (!trendFilters.reportValidity()) return;
-  const period = trendPeriod.value;
-  const year = Number(trendYear.value);
-  const month = Number(trendMonth.value);
+async function loadTrend(preserve = false) {
+  if (preserve) trendController?.abort();
+  else clearTrend();
+  const { period, year, month } = appliedTrendFilters;
   const controller = new AbortController();
   trendController = controller;
   trendStatus.textContent = "Loading trend…";
@@ -457,10 +583,8 @@ async function loadTrend() {
   }
 }
 
-function renderAnalytics({ stayDays, properties } = {}) {
-  if (!validAnalyticsDays(stayDays, ["checkins", "checkouts"]) ||
-      !Array.isArray(properties) || properties.length !== PROPERTIES.length ||
-      PROPERTIES.some(({ id }) => !validCount(properties.find((property) => property?.propertyId === id)?.roomNights))) {
+function renderAnalytics({ stayDays } = {}) {
+  if (!validAnalyticsDays(stayDays, ["checkins", "checkouts"])) {
     throw new Error("Invalid booking analytics.");
   }
 
@@ -473,28 +597,22 @@ function renderAnalytics({ stayDays, properties } = {}) {
     return row;
   }));
 
-  propertyNights.replaceChildren(...PROPERTIES.map(({ id, shortName }) => {
-    const row = create("div");
-    const { roomNights } = properties.find(({ propertyId }) => propertyId === id);
-    row.append(create("dt", "", shortName), create("dd", "", countFormat.format(roomNights)));
-    return row;
-  }));
   analyticsPanel.hidden = false;
 }
 
-function renderSummary({ analytics, upcomingCheckouts, recentPending }) {
+function renderSummary({ analytics, upcomingCheckouts, recentPending }, preserve) {
   if (![upcomingCheckouts, recentPending].every((bookings) => Array.isArray(bookings) && bookings.length <= overviewLimit)) {
     throw new Error("Invalid booking summary.");
   }
   renderAnalytics(analytics);
   renderOverviewBookings(upcomingCheckoutsList, byId("upcoming-checkouts-empty"), upcomingCheckouts, "checkout");
   const pending = recentPending.filter((booking) => booking?.status === "pending");
-  recentPendingList.replaceChildren(...pending.map((booking) => bookingRow(booking, true)));
+  reconcileBookingRows(recentPendingList, pending.map((booking) => bookingRow(booking, true)));
   byId("recent-pending-empty").hidden = pending.length > 0;
   pendingCard.hidden = false;
   byId("upcoming-schedule").dataset.date = upcomingCheckouts[0]?.checkout ?? "";
   overviewActivity.hidden = false;
-  loadTrend();
+  loadTrend(preserve);
 }
 
 function renderPage(data) {
@@ -504,14 +622,23 @@ function renderPage(data) {
   page = data.page;
   const pages = Math.max(1, Math.ceil(data.total / pageSize));
   if (page > pages) throw new Error("Invalid booking page.");
-  const actions = view === "bookings" || view === "review";
-  list.replaceChildren(...data.bookings.map((booking) => bookingRow(booking, actions)));
+  const actions = isPendingView(view);
+  reconcileBookingRows(list, data.bookings.map((booking) => {
+    const { recent, reference } = booking;
+    const isNew = actions && recent === true && typeof reference === "string" && !seenRecentBookings.has(reference);
+    if (isNew) displayedRecentBookings.add(reference);
+    return bookingRow(booking, actions, isNew);
+  }));
   empty.textContent = view === "trash" && !query && !Object.keys(filters).length ? "Trash is empty." : "No matching bookings.";
   empty.hidden = data.bookings.length > 0;
   pager.hidden = pages <= 1;
   previousPage.disabled = page <= 1;
   nextPage.disabled = page >= pages;
   byId("page-number").textContent = "Page " + page + " of " + pages;
+  if (view === "trash") {
+    trashCanBeEmptied = data.total > 0 || Boolean(query) || Object.keys(filters).length > 0;
+    emptyTrashButton.disabled = emptyingTrash || !trashCanBeEmptied;
+  }
 }
 
 function sampleAnalytics(today, accepted) {
@@ -525,12 +652,7 @@ function sampleAnalytics(today, accepted) {
       checkouts: accepted.filter(({ checkout }) => checkout === date).length,
     };
   });
-  const properties = PROPERTIES.map(({ id }) => ({
-    propertyId: id,
-    roomNights: stayDays.reduce((total, { date }) => total + accepted.filter((booking) =>
-      booking.property.id === id && booking.checkin <= date && date < booking.checkout).length, 0),
-  }));
-  return { stayDays, properties };
+  return { stayDays };
 }
 
 function sampleSummary() {
@@ -550,8 +672,10 @@ function sampleSummary() {
 function samplePage(params) {
   const query = params.query?.toLowerCase() || "";
   const dateField = params.movement === "checkout" ? "checkout" : "checkin";
+  const cutoff = Date.now() - trashRetentionMs;
   const matching = previewRecords.filter((booking) =>
     (Boolean(booking.deletedAt) === (params.scope === "trash")) &&
+    (!booking.deletedAt || booking.deletedAt > cutoff) &&
     (params.scope !== "review" || booking.status === "pending") &&
     (params.scope !== "history" || booking.status !== "pending") &&
     (params.scope !== "schedule" || booking.status === "confirmed") &&
@@ -566,17 +690,21 @@ function samplePage(params) {
   return { bookings: matching.slice(start, start + pageSize), page: selectedPage, pageSize, total: matching.length };
 }
 
-async function loadView() {
+async function loadView({ preserve = false } = {}) {
   loadController?.abort();
   const controller = new AbortController();
   loadController = controller;
   listError.textContent = "";
-  empty.hidden = true;
-  pager.hidden = true;
-  previousPage.disabled = true;
-  nextPage.disabled = true;
-  list.replaceChildren();
-  clearOverview();
+  if (!preserve) {
+    empty.hidden = true;
+    pager.hidden = true;
+    previousPage.disabled = true;
+    nextPage.disabled = true;
+    trashCanBeEmptied = false;
+    emptyTrashButton.disabled = true;
+    list.replaceChildren();
+    clearOverview();
+  }
   if (view === "rooms" || view === "featured") {
     refreshButton.disabled = false;
     syncStatus.textContent = "";
@@ -586,14 +714,15 @@ async function loadView() {
   syncStatus.textContent = "Loading…";
 
   try {
-    const params = { scope: view === "bookings" ? "all" : view, ...filters, ...(query && { query }), page, pageSize };
+    const params = { scope: isPendingView(view) ? "review" : view, ...filters, ...(query && { query }), page, pageSize };
     const data = view === "overview"
       ? previewSession ? sampleSummary() : await request("/api/admin/bookings/summary", { signal: controller.signal })
       : previewSession ? samplePage(params) : await request("/api/admin/bookings/search", {
         method: "POST", body: params, signal: controller.signal,
       });
+    if (preserve && bookingExits.size) await Promise.all(bookingExits);
     if (controller.signal.aborted) return;
-    if (view === "overview") renderSummary(data);
+    if (view === "overview") renderSummary(data, preserve);
     else renderPage(data);
   } catch (error) {
     if (controller.signal.aborted) return;
@@ -615,7 +744,7 @@ async function loadView() {
 function readFilters() {
   return {
     ...(propertyFilter.value && { property: propertyFilter.value }),
-    ...(view !== "review" && view !== "schedule" && statusFilter.value && { status: statusFilter.value }),
+    ...(hasStatusFilter(view) && statusFilter.value && { status: statusFilter.value }),
     ...(dateFilter.value && { date: dateFilter.value }),
     ...(view === "schedule" && { movement: movement.value }),
   };
@@ -642,15 +771,17 @@ function showFilters() {
   statusFilter.value = filters.status ?? "";
   dateFilter.value = filters.date ?? "";
   movement.value = filters.movement ?? "checkin";
+  filterError.textContent = "";
+  filterPickers.refresh();
   filterButton.focus({ preventScroll: true });
   filterDialog.showModal();
 }
 
 function showAccountInformation() {
   accountMenu.open = false;
-  byId("account-access").textContent = previewSession ? "Local preview" : "Staff";
-  byId("preview-account-details").hidden = !previewSession;
-  byId("preview-account-email").textContent = previewSession ? PREVIEW_ACCOUNT.email : "";
+  byId("account-email").textContent = signedInEmail;
+  accountDialog.querySelector(".account-email-note").textContent = previewSession
+    ? "Sample account for local preview." : "Sign-in codes, password change codes, and reset links go to this address.";
   accountToggle.focus({ preventScroll: true });
   accountDialog.showModal();
 }
@@ -678,17 +809,31 @@ function applySearch() {
 
 function locationView() {
   const hash = window.location.hash.slice(1).toLowerCase();
+  if (hash === "review") return "bookings";
   if (Object.hasOwn(viewTitles, hash)) return hash;
   const name = new URLSearchParams(window.location.search).get("view");
+  if (name === "review") return "bookings";
   return Object.hasOwn(viewTitles, name) ? name : "overview";
 }
 
 function openView(nextView, focus = false, filterOverrides = {}) {
+  if (nextView === "review") nextView = "bookings";
   accountMenu.open = false;
   if (filterDialog.open) filterDialog.close();
+  if (trendFilterDialog.open) trendFilterDialog.close();
   if (confirmationDialog.open) finishBookingConfirmation();
+  if (emptyTrashDialog.open) emptyTrashDialog.close();
   if (nextView !== "rooms") roomManagement.close();
   if (nextView !== "featured") featuredPromoAdmin.close();
+  if (nextView !== view) {
+    // Keep dots visible until staff leaves the view, then clear only the bookings shown there.
+    for (const reference of displayedRecentBookings) seenRecentBookings.add(reference);
+    displayedRecentBookings.clear();
+    viewAnimation?.cancel();
+    if (!reducedMotion.matches) {
+      viewAnimation = workspace.animate([{ opacity: .72, translate: "0 4px" }, { opacity: 1, translate: "0 0" }], motionTiming);
+    }
+  }
   view = nextView;
   for (const notice of activeBookingNotices.values()) {
     notice.viewTrash.hidden = view === "trash" || notice.change !== "delete";
@@ -696,16 +841,17 @@ function openView(nextView, focus = false, filterOverrides = {}) {
   const title = byId("workspace-title");
   title.textContent = viewTitles[view];
   byId("overview-panel").hidden = view !== "overview";
+  if (view !== "overview") for (const dropdown of trendDropdowns) dropdown.close();
   byId("list-panel").hidden = view === "overview" || view === "rooms" || view === "featured";
   byId("rooms-panel").hidden = view !== "rooms";
   byId("featured-panel").hidden = view !== "featured";
   byId("review-note").hidden = view !== "review";
-  byId("status-filter").hidden = view === "review" || view === "schedule";
+  trashToolbar.hidden = view !== "trash";
+  byId("status-filter").hidden = !hasStatusFilter(view);
   statusFilter.options[1].disabled = view === "history";
   statusFilter.options[1].hidden = view === "history";
   byId("movement-filter").hidden = view !== "schedule";
   byId("date-label").textContent = view === "schedule" ? "Stay date" : "Check-in date";
-  dateFilter.required = view === "schedule";
   for (const link of viewLinks) {
     const active = link.dataset.view === view;
     link.classList.toggle("is-active", active);
@@ -720,45 +866,55 @@ function openView(nextView, focus = false, filterOverrides = {}) {
   loadFirstPage();
 }
 
-function setAuthStep(step) {
+function setAuthStep(step, focus = true) {
   authStep = step;
   const credentials = step === "credentials";
   credentialsStep.hidden = !credentials;
   mfaStep.hidden = credentials;
   loginBack.hidden = credentials;
   loginSubmit.textContent = credentials ? "Continue" : "Verify access";
-  loginNote.textContent = credentials ? "Sign in with your staff account." : "Enter your verification code.";
+  const demo = isLocalPreview && !ownerAuthEnabled;
+  if (credentials) {
+    loginChallenge = "";
+    mfaInput.value = "";
+  }
+  loginNote.textContent = credentials
+    ? demo ? "Use the local preview account." : "Sign in with your administrator email and password."
+    : demo ? "Enter the preview verification code." : "Enter the verification code sent to your email.";
   loginError.textContent = "";
-  (credentials ? emailInput : mfaInput).focus();
+  if (focus) (credentials ? emailInput : mfaInput).focus();
 }
 
 function hideSessionToast() {
   window.clearTimeout(sessionToastTimer);
   sessionToast.hidden = true;
-  sessionToastMessage.textContent = "";
 }
 
 function showSuccessToast(message) {
   window.clearTimeout(sessionToastTimer);
+  const replacing = !sessionToast.hidden;
   sessionToast.hidden = false;
   sessionToastMessage.textContent = message;
+  toastMessageAnimation?.cancel();
+  if (replacing && !reducedMotion.matches) {
+    toastMessageAnimation = sessionToastMessage.animate([{ opacity: .4 }, { opacity: 1 }], motionTiming);
+  }
   sessionToastTimer = window.setTimeout(hideSessionToast, 4000);
 }
 
-function enterDashboard({ preview = false } = {}) {
+function enterDashboard({ preview = false, email = PREVIEW_ACCOUNT.email } = {}) {
   session++;
   previewSession = preview;
+  signedInEmail = email;
   if (preview) previewRecords = previewBookings();
   login.hidden = true;
   appShell.hidden = false;
   refreshButton.hidden = preview;
   byId("today-label").textContent = formatDate(todayInPalawanISO());
-  const [year, month] = todayInPalawanISO().split("-").map(Number);
-  trendPeriod.value = "day";
+  appliedTrendFilters = defaultTrendFilters();
   trendMetric.value = "amountMinor";
-  trendYear.max = trendYear.value = String(year);
-  trendMonth.value = String(month);
-  updateTrendInputs();
+  fillTrendFilters(trendFilters, appliedTrendFilters);
+  updateTrendFilterButton();
   openView(locationView(), true);
   showSuccessToast("You’re logged in.");
 }
@@ -774,16 +930,23 @@ function setBookingBusy(reference, busy) {
   if (notice) notice.undoButton.disabled = busy;
 }
 
-function removeBookingNotice(reference) {
+function removeBookingNotice(reference, animate = true) {
   const notice = activeBookingNotices.get(reference);
   if (!notice) return;
   if (notice.element.contains(document.activeElement)) byId("workspace-title").focus({ preventScroll: true });
-  notice.element.remove();
   activeBookingNotices.delete(reference);
   if (!activeBookingNotices.size) {
     window.clearInterval(noticeTimer);
     noticeTimer = undefined;
   }
+  if (!animate || reducedMotion.matches) {
+    notice.element.remove();
+    return;
+  }
+  notice.element.inert = true;
+  notice.element.classList.add("is-closing");
+  const transitions = notice.element.getAnimations().map((animation) => animation.finished);
+  Promise.allSettled(transitions).then(() => notice.element.remove());
 }
 
 function refreshBookingNotices() {
@@ -800,7 +963,7 @@ function refreshBookingNotices() {
 
 function showBookingNotice(change, result) {
   const { reference, revision, status } = result;
-  removeBookingNotice(reference);
+  removeBookingNotice(reference, false);
   const element = noticeTemplate.content.firstElementChild.cloneNode(true);
   const action = change === "delete" ? "restore" : change === "cancelled" ? "reopen" : null;
   const notice = {
@@ -832,6 +995,7 @@ function showBookingNotice(change, result) {
 function changePreviewBooking({ reference, revision }, change) {
   const booking = previewRecords.find((record) => record.reference === reference);
   const invalid = !booking || revision !== booking.revision || (change === "restore" ? !booking.deletedAt : booking.deletedAt) ||
+    (change === "restore" && booking.deletedAt <= Date.now() - trashRetentionMs) ||
     (change === "reopen" && booking.status !== "cancelled") || (change === "confirmed" && booking.status !== "pending") ||
     (change === "cancelled" && booking.status === "cancelled");
   if (invalid) throw new Error("This booking changed. Refresh the list and try again.");
@@ -873,19 +1037,56 @@ function finishBookingConfirmation(confirmed = false) {
   resolve?.(confirmed);
 }
 
+function removeResolvedBookingRow(row) {
+  if (reducedMotion.matches) {
+    row.remove();
+    return;
+  }
+  row.inert = true;
+  const animation = row.animate([
+    { opacity: 1, translate: "0 0" },
+    { opacity: 0, translate: "-18px 0" },
+  ], { ...motionTiming, fill: "forwards" });
+  const finished = animation.finished.catch(() => {}).then(() => {
+    row.remove();
+    bookingExits.delete(finished);
+  });
+  bookingExits.add(finished);
+  return finished;
+}
+
+function applySavedBookingChange(change, result) {
+  const container = view === "overview" ? recentPendingList : list;
+  const row = [...container.children].find((item) => item.dataset.bookingReference === result.reference);
+  if (!row) return;
+  const { status } = result;
+  const matchesScope = {
+    overview: status === "pending", review: status === "pending", history: status !== "pending",
+    schedule: status === "confirmed", bookings: status === "pending", trash: false,
+  };
+  if (change === "delete" || !matchesScope[view] || (filters.status && status !== filters.status)) {
+    if ((isPendingView(view) || view === "overview") && (change === "confirmed" || change === "cancelled")) {
+      return removeResolvedBookingRow(row);
+    }
+    row.remove();
+  } else {
+    const booking = { ...bookingRowData.get(row), status, revision: result.revision };
+    const allowActions = view === "overview" || isPendingView(view);
+    row.replaceWith(bookingRow(booking, allowActions, row.classList.contains("is-new")));
+  }
+}
+
 async function updateBooking(booking, change) {
   const reference = booking.reference;
   if (updatingBookings.has(reference)) return;
   const activeSession = session;
-  const startedOnOverview = view === "overview";
   if (Object.hasOwn(bookingConfirmations, change) && !await confirmBookingChange(booking, change)) return;
   if (session !== activeSession || updatingBookings.has(reference)) return;
   setBookingBusy(reference, true);
   listError.textContent = "";
-  if (startedOnOverview) pendingFeedback.textContent = "";
   let savedResult;
   try {
-    const body = Object.hasOwn(statuses, change) ? { status: change } : { action: change };
+    const body = change === "confirmed" || change === "cancelled" ? { status: change } : { action: change };
     if (validCount(booking.revision)) body.revision = booking.revision;
     else if (body.action) throw new Error("Refresh the list before changing this booking.");
     const result = previewSession ? changePreviewBooking(booking, change)
@@ -893,7 +1094,7 @@ async function updateBooking(booking, change) {
         method: "PATCH", body,
       });
     const expectedStatus = { confirmed: "confirmed", cancelled: "cancelled", reopen: "pending" }[change] ?? booking.status;
-    if (result.reference !== reference || result.status !== expectedStatus) {
+    if (result.reference !== reference || result.status !== expectedStatus || !validCount(result.revision)) {
       throw new Error("The booking update could not be verified. Refresh the list and try again.");
     }
     savedResult = result;
@@ -912,15 +1113,59 @@ async function updateBooking(booking, change) {
   }
 
   if (!savedResult || session !== activeSession) return;
+  const updatedView = view;
+  if (view !== "rooms" && view !== "featured") loadController?.abort();
+  await applySavedBookingChange(change, savedResult);
+  if (session !== activeSession) return;
   if (Object.hasOwn(bookingNotices, change)) showBookingNotice(change, savedResult);
   else removeBookingNotice(reference);
-  await loadView();
-  if (session === activeSession && change === "confirmed" && startedOnOverview && !pendingCard.hidden) {
-    pendingFeedback.textContent = "Booking accepted.";
+  if (change === "confirmed") showSuccessToast("Booking accepted.");
+  if (view === updatedView && view !== "rooms" && view !== "featured") await loadView({ preserve: true });
+}
+
+async function emptyBookingTrash() {
+  if (emptyingTrash || view !== "trash") return;
+  const activeSession = session;
+  emptyingTrash = true;
+  emptyTrashButton.disabled = true;
+  listError.textContent = "";
+  try {
+    let deleted;
+    if (previewSession) {
+      const before = previewRecords.length;
+      previewRecords = previewRecords.filter((booking) => !booking.deletedAt);
+      deleted = before - previewRecords.length;
+    } else {
+      ({ deleted } = await request("/api/admin/bookings/trash/empty", { method: "POST", body: { confirm: true } }));
+      if (!validCount(deleted)) throw new Error("Could not verify that Trash was emptied. Refresh to check.");
+    }
+    if (session !== activeSession) return;
+    for (const [reference, notice] of activeBookingNotices) {
+      if (notice.change === "delete") removeBookingNotice(reference);
+    }
+    showSuccessToast(deleted ? "Booking Trash emptied." : "Booking Trash is already empty.");
+    if (view === "trash") {
+      renderPage({ bookings: [], page: 1, pageSize, total: 0 });
+      await loadView({ preserve: true });
+    }
+  } catch (error) {
+    if (session !== activeSession) return;
+    if (error.status === 401) {
+      signOut();
+      loginError.textContent = "Session expired. Sign in again.";
+    } else if (view === "trash") {
+      listError.textContent = error.status === 429 ? "Too many updates. Wait a minute and try again." : error.message;
+    }
+  } finally {
+    if (session === activeSession) {
+      emptyingTrash = false;
+      if (view === "trash") emptyTrashButton.disabled = !trashCanBeEmptied;
+    }
   }
 }
 
 function signOut() {
+  for (const dropdown of trendDropdowns) dropdown.close();
   hideSessionToast();
   roomManagement.close();
   featuredPromoAdmin.close();
@@ -928,8 +1173,13 @@ function signOut() {
   loadController?.abort();
   loadController = undefined;
   updatingBookings.clear();
-  for (const reference of activeBookingNotices.keys()) removeBookingNotice(reference);
+  emptyingTrash = false;
+  seenRecentBookings.clear();
+  displayedRecentBookings.clear();
+  for (const reference of activeBookingNotices.keys()) removeBookingNotice(reference, false);
   adminToken = "";
+  signedInEmail = "";
+  byId("account-email").textContent = "";
   previewRecords = [];
   previewSession = false;
   accountMenu.open = false;
@@ -953,22 +1203,34 @@ function signOut() {
 
 loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (loginSubmit.disabled || (!isLocalPreview && !ownerAuthEnabled)) return;
+  const demo = isLocalPreview && !ownerAuthEnabled;
   loginSubmit.disabled = true;
+  loginBack.disabled = true;
+  loginForgot.inert = true;
+  openPreview.disabled = true;
   try {
     if (authStep === "credentials") {
       const email = emailInput.value.trim().toLowerCase();
       const password = passwordInput.value;
-      if (!email || !password) { loginError.textContent = "Enter your email and password."; return; }
-      if (isLocalPreview) {
-        if (email !== PREVIEW_ACCOUNT.email || password !== PREVIEW_ACCOUNT.password) {
+      if (!emailInput.validity.valid || !password) {
+        loginError.textContent = "Enter a valid email address and password.";
+        return;
+      }
+      if (demo) {
+        if (email !== PREVIEW_ACCOUNT.email || password !== previewPassword) {
           loginError.textContent = "Use the local preview account provided for this UI review.";
           return;
         }
-        previewNote.hidden = false;
-        setAuthStep("mfa");
-        return;
+      } else {
+        const data = await request("/api/admin/auth/login", { method: "POST", body: { email, password } });
+        if (typeof data.challenge !== "string" || !authTokenPattern.test(data.challenge)) {
+          throw new Error("Could not verify the sign-in request.");
+        }
+        loginChallenge = data.challenge;
       }
-      loginError.textContent = "Staff authentication is not connected yet.";
+      passwordInput.value = "";
+      setAuthStep("mfa");
       return;
     }
 
@@ -976,13 +1238,135 @@ loginForm.addEventListener("submit", async (event) => {
       loginError.textContent = "Enter the six-digit verification code.";
       return;
     }
-    if (isLocalPreview && mfaInput.value === PREVIEW_ACCOUNT.mfa) {
-      enterDashboard({ preview: true });
-    } else {
-      loginError.textContent = "The verification code is not valid.";
+    if (demo) {
+      if (mfaInput.value === PREVIEW_ACCOUNT.mfa) enterDashboard({ preview: true });
+      else loginError.textContent = "The verification code is not valid.";
+      return;
     }
+    const { session: token, account } = await request("/api/admin/auth/verify", {
+      method: "POST", body: { challenge: loginChallenge, code: mfaInput.value },
+    });
+    if (typeof token !== "string" || !authTokenPattern.test(token) || typeof account?.email !== "string" ||
+        !account.email.includes("@") || account.email.length > 254) throw new Error("Could not verify this account.");
+    adminToken = token;
+    loginChallenge = "";
+    loginForm.reset();
+    enterDashboard({ email: account.email });
+  } catch (error) {
+    loginError.textContent = error.message;
   } finally {
     loginSubmit.disabled = false;
+    loginBack.disabled = false;
+    loginForgot.inert = false;
+    openPreview.disabled = false;
+  }
+});
+
+function setPasswordMode(mode) {
+  passwordMode = mode;
+  const forgot = mode === "forgot";
+  const changing = mode === "change";
+  const verifying = mode === "verify";
+  for (const [field, visible] of [[recoveryEmail, forgot], [currentPassword, changing],
+    [newPassword, changing || mode === "reset"], [confirmPassword, changing || mode === "reset"], [passwordCode, verifying]]) {
+    field.parentElement.hidden = field.disabled = !visible;
+    field.required = visible;
+  }
+  changeForgot.hidden = forgot;
+  changeForgot.textContent = mode === "reset" ? "Request a new reset link" : "Forgot current password?";
+  byId("password-dialog-title").textContent = {
+    change: "Change password", forgot: "Reset password", reset: "Set a new password", verify: "Verify password change",
+  }[mode];
+  byId("password-dialog-note").textContent = forgot
+    ? "Enter your account email to request a password reset link."
+    : verifying
+      ? previewSession ? "Enter the preview verification code." : "Enter the verification code sent to your account email."
+      : "Use at least 12 characters. You’ll sign in again after saving.";
+  passwordSubmit.textContent = {
+    forgot: "Send reset link", change: "Send verification code", verify: "Verify and save", reset: "Save password",
+  }[mode];
+  return forgot ? recoveryEmail : changing ? currentPassword : verifying ? passwordCode : newPassword;
+}
+
+function openPasswordDialog(mode) {
+  passwordForm.reset();
+  passwordError.textContent = "";
+  passwordChangeChallenge = "";
+  const field = setPasswordMode(mode);
+  recoveryEmail.value = signedInEmail || emailInput.value;
+  if (accountDialog.open) accountDialog.close();
+  if (!passwordDialog.open) passwordDialog.showModal();
+  field.focus({ preventScroll: true });
+}
+
+passwordCancel.addEventListener("click", () => passwordDialog.close());
+passwordDialog.addEventListener("cancel", (event) => { if (passwordSubmit.disabled) event.preventDefault(); });
+passwordDialog.addEventListener("close", () => {
+  if (passwordDialog.open) return;
+  passwordForm.reset();
+  resetToken = "";
+  passwordChangeChallenge = "";
+});
+for (const [link, mode] of [[loginForgot, "forgot"], [changeForgot, "forgot"], [byId("open-change-password"), "change"]]) {
+  link.addEventListener("click", (event) => { event.preventDefault(); openPasswordDialog(mode); });
+}
+passwordForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (passwordSubmit.disabled) return;
+  const mode = passwordMode;
+  const demo = previewSession || (isLocalPreview && !ownerAuthEnabled);
+  if ((mode === "change" || mode === "reset") && newPassword.value !== confirmPassword.value) {
+    passwordError.textContent = "The new passwords must match.";
+    confirmPassword.focus();
+    return;
+  }
+  passwordError.textContent = "";
+  passwordSubmit.disabled = passwordCancel.disabled = changeForgot.inert = true;
+  try {
+    if (mode === "forgot") {
+      if (!demo) await request("/api/admin/auth/forgot-password", { method: "POST", body: { email: recoveryEmail.value.trim() } });
+      passwordDialog.close();
+      showSuccessToast(demo ? "Reset link request preview. No email was sent." : "If that account exists, a reset link will be sent.");
+      return;
+    }
+    if (mode === "change") {
+      if (demo) {
+        if (currentPassword.value !== previewPassword) {
+          passwordError.textContent = "The current password is incorrect.";
+          return;
+        }
+      } else {
+        const data = await request("/api/admin/auth/change-password/code", { method: "POST", body: { current: currentPassword.value } });
+        if (typeof data.challenge !== "string" || !authTokenPattern.test(data.challenge)) throw new Error("Could not verify the code request.");
+        passwordChangeChallenge = data.challenge;
+      }
+      currentPassword.value = confirmPassword.value = "";
+      setPasswordMode("verify").focus({ preventScroll: true });
+      return;
+    }
+    if (demo) {
+      if (passwordCode.value !== PREVIEW_ACCOUNT.mfa) {
+        passwordError.textContent = "The verification code is not valid.";
+        return;
+      }
+      previewPassword = newPassword.value;
+    } else {
+      const resetting = mode === "reset";
+      const body = resetting ? { token: resetToken } : { challenge: passwordChangeChallenge, code: passwordCode.value };
+      const data = await request(`/api/admin/auth/${resetting ? "reset" : "change"}-password`, {
+        method: "POST", body: { ...body, password: newPassword.value },
+      });
+      if (data.changed !== true) throw new Error("Could not verify the password update.");
+    }
+    signOut();
+    showSuccessToast("Password updated. Sign in with your new password.");
+  } catch (error) {
+    if ((mode === "change" || mode === "verify") && error.status === 401) {
+      signOut();
+      loginError.textContent = error.message;
+    } else passwordError.textContent = error.message;
+  } finally {
+    passwordSubmit.disabled = passwordCancel.disabled = changeForgot.inert = false;
   }
 });
 
@@ -1001,14 +1385,46 @@ function followView(event) {
 }
 
 loginBack.addEventListener("click", () => setAuthStep("credentials"));
-trendPeriod.addEventListener("change", updateTrendInputs);
-trendYear.addEventListener("change", updateTrendInputs);
-trendFilters.addEventListener("submit", (event) => {
-  event.preventDefault();
-  updateTrendInputs();
-  loadTrend();
+for (const form of [trendFilters, trendDialogFilters]) {
+  for (const input of [form.elements.period, form.elements.year]) {
+    input.addEventListener("change", () => updateTrendInputs(form));
+  }
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    updateTrendInputs(form);
+    const { period, year, month } = form.elements;
+    appliedTrendFilters = { period: period.value, year: Number(year.value), month: Number(month.value) };
+    if (form === trendDialogFilters) {
+      fillTrendFilters(trendFilters, appliedTrendFilters);
+      trendFilterDialog.close();
+    }
+    updateTrendFilterButton();
+    loadTrend();
+  });
+}
+trendFilterButton.addEventListener("click", () => {
+  fillTrendFilters(trendDialogFilters, appliedTrendFilters);
+  trendFilterButton.focus({ preventScroll: true });
+  trendFilterDialog.showModal();
+});
+byId("close-trend-filters").addEventListener("click", () => trendFilterDialog.close());
+byId("reset-trend-filters").addEventListener("click", () => fillTrendFilters(trendDialogFilters, defaultTrendFilters()));
+compactTrendFilters.addEventListener("change", ({ matches }) => {
+  for (const dropdown of trendDropdowns) dropdown.close();
+  if (matches && trendFilters.contains(document.activeElement)) trendFilterButton.focus({ preventScroll: true });
+  if (!matches && trendFilterDialog.open) {
+    trendFilterDialog.close();
+    byId("trend-period-trigger").focus({ preventScroll: true });
+  }
 });
 trendMetric.addEventListener("change", redrawTrend);
+for (const [button, step, otherButton] of [[trendPageBack, -1, trendPageNext], [trendPageNext, 1, trendPageBack]]) {
+  button.addEventListener("click", () => {
+    const wasFocused = document.activeElement === button;
+    renderTrendBreakdown(trendBreakdownPage + step);
+    if (wasFocused && button.disabled) otherButton.focus({ preventScroll: true });
+  });
+}
 window.addEventListener("resize", redrawTrend);
 trendPlot.addEventListener("pointermove", (event) => {
   if (event.pointerType !== "touch") selectTrendPoint(event);
@@ -1024,7 +1440,26 @@ trendPlot.addEventListener("blur", hideTrendPoint);
 document.addEventListener("pointerdown", (event) => {
   if (selectedTrendPoint >= 0 && !trendPlot.contains(event.target)) hideTrendPoint();
 });
-refreshButton.addEventListener("click", loadView);
+refreshButton.addEventListener("click", () => loadView({ preserve: true }));
+emptyTrashButton.addEventListener("click", () => {
+  emptyTrashDialog.returnValue = "";
+  emptyTrashDialog.showModal();
+});
+emptyTrashDialog.addEventListener("close", () => {
+  if (emptyTrashDialog.returnValue === "empty") void emptyBookingTrash();
+});
+sidebarToggle.addEventListener("click", () => {
+  sidebar.hidden = !sidebar.hidden;
+  sidebar.inert = sidebar.hidden;
+  const label = sidebar.hidden ? "Expand sidebar" : "Collapse sidebar";
+  sidebarToggle.setAttribute("aria-expanded", String(!sidebar.hidden));
+  sidebarToggle.setAttribute("aria-label", label);
+  sidebarToggle.title = label;
+  redrawTrend();
+});
+appShell.addEventListener("transitionend", (event) => {
+  if (event.target === appShell && event.propertyName === "grid-template-columns") redrawTrend();
+});
 byId("open-account-info").addEventListener("click", showAccountInformation);
 document.addEventListener("click", dismissAccountMenu);
 document.addEventListener("focusin", dismissAccountMenu);
@@ -1035,6 +1470,7 @@ accountMenu.addEventListener("keydown", (event) => {
   accountToggle.focus();
 });
 logoutButton.addEventListener("click", () => {
+  if (adminToken) void request("/api/admin/auth/logout", { method: "POST" }).catch(() => {});
   signOut();
   showSuccessToast("You’re logged out.");
 });
@@ -1070,8 +1506,14 @@ for (const dialog of dialogs) {
 filterForm.addEventListener("submit", (event) => {
   event.preventDefault();
   if (!filterForm.reportValidity()) return;
+  if (view === "schedule" && !dateFilter.value) {
+    filterError.textContent = "Select a stay date.";
+    filterPickers.focusDate();
+    return;
+  }
   applyFilters(readFilters());
 });
+filterForm.addEventListener("change", () => { filterError.textContent = ""; });
 byId("clear-filters").addEventListener("click", () => applyFilters(defaultFilters()));
 previousPage.addEventListener("click", () => {
   if (pager.hidden || previousPage.disabled) return;
@@ -1085,7 +1527,19 @@ nextPage.addEventListener("click", () => {
 });
 
 if (isLocalPreview) {
+  setAuthStep("credentials", false);
+  loginForm.hidden = false;
   previewNote.hidden = false;
   openPreview.hidden = false;
   openPreview.addEventListener("click", () => enterDashboard({ preview: true }));
 }
+void request("/api/admin/auth/config").then((data) => {
+  ownerAuthEnabled = data.enabled === true;
+  if (ownerAuthEnabled && !login.hidden && authStep === "credentials") {
+    loginForm.hidden = false;
+    setAuthStep("credentials", false);
+    if (resetToken) openPasswordDialog("reset");
+  } else if (!ownerAuthEnabled && !isLocalPreview) loginNote.textContent = "Staff sign-in is unavailable on this site.";
+}).catch(() => {
+  if (!isLocalPreview) loginNote.textContent = "Staff sign-in could not load. Refresh to try again.";
+});

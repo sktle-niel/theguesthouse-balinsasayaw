@@ -2,6 +2,8 @@
 
 Apply these rules to every change in this repository. Read `PRODUCT.md` and the current backend contract before changing booking or payment behavior. Preserve existing user changes.
 
+The [handoff](HANDOFF.md) records the current release state. The [README](README.md) covers local preview and admin workflows. API details are in the [backend README](../backend-guesth/README.md).
+
 ## Safety and privacy
 
 - Treat all browser input and server responses as untrusted. The backend validates every booking, payment, and lookup independently.
@@ -26,7 +28,7 @@ Apply these rules to every change in this repository. Read `PRODUCT.md` and the 
 - Keep state transitions explicit. Handle loading, success, HTTP errors, network failure, retries, and stale responses.
 - For the expected 30–100 visits per day, use simple code and modest network polling. Stop polling when the dialog closes, the tab is hidden, or a terminal state is reached.
 - Do not add caches or frameworks without evidence of a bottleneck. Keep image sizes and script payloads small.
-- Explain non-obvious decisions in comments; remove obsolete comments and dead code. Update the JS `?v=` in `index.html` and all module imports when JavaScript changes. Update the CSS `?v=` when CSS changes.
+- Explain non-obvious decisions in comments; remove obsolete comments and dead code. Update the JS `?v=` in `index.html` and all module imports when JavaScript changes. Update the CSS `?v=` when CSS changes. Dedicated pages such as `admin.html`, `booking.html`, and `rooms.html` have their own asset versions.
 
 ## Change checks
 

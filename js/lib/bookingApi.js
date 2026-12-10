@@ -1,5 +1,5 @@
 import { isLocalPreview } from "./siteConfig.js?v=20261207.22";
-import { previewCustomerCatalog } from "./previewRoomCatalog.js?v=20261209.44";
+import { previewCustomerCatalog } from "./previewRoomCatalog.js?v=20261210.1";
 
 async function requestJson(url, options) {
   const response = await fetch(url, options);

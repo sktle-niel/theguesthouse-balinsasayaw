@@ -1,26 +1,36 @@
 # Balinsasayaw Stays — Current handoff and historical notes
 
-## Current direction (2026-12-09)
+## Current handoff (2026-12-10)
 
-The client chose manual payment verification. Checkout saves a pending booking and displays the server quote and booking reference. Guests contact the selected property for official GCash or bank transfer instructions. Bank logos identify example apps. Visa is shown for in-person card inquiries.
+The client chose manual payment verification. Checkout saves a pending booking before displaying the server quote, booking reference, and payment options. Guests use the selected property's approved GCash or bank transfer QR when configured, or contact the property for payment instructions. Staff verify payment and availability before accepting a stay.
 
 ### Frontend and backend review branches
 
-Review the work on `feat/two-property-booking` in both repositories. Hostinger deploys from `main`. Coordinate the backend deployment first so the managed catalog and staff endpoints are ready for the frontend.
+The work is on `feat/two-property-booking` in both repositories and has been checked locally. Hostinger deploys from `main`. Deploy the backend first so the managed catalog, owner authentication, and Trash endpoints are ready for the frontend.
 
-- **Customer booking**. The two properties have separate room catalogs. Availability and pricing are verified by the backend. Eligible stays show the crossed-out original price beside the discounted amount. Booked quotes are kept even when the room price or a promo changes.
-- **Staff booking desk**. Overview includes confirmed booking trends, recent pending requests, upcoming check-outs, and a stay forecast. Booking lists support search, filters, and pagination. Staff mutations use confirmation dialogs and toasts. Booking cancellation and soft delete offer 30-second undo. Staff can also restore from Trash or reopen a cancellation for review.
-- **Room Management**. Staff can add photos, edit rooms, enable or disable listings, and restore rooms within 30 days. In Room Promo or General Discount, choose a start date and a duration of up to 21 days. General discounts can apply to either property or both. The highest eligible discount applies per stay night. Use **Terminate discount** to remove a room or scoped discount from new quotes.
-- **Featured Promos**. Feature one existing room or general promo per property and upload the poster. The home page opens as soon as the first eligible poster is ready on each visit. The poster-only carousel advances every four seconds, with left and right arrows and a floating **Promo** button to reopen it. If a featured discount is terminated or expires, it drops out of the carousel. The button and popup disappear when the last featured promo is gone. The local preview updates across tabs after staff changes. On a live open page, the home banner rechecks on return, before reopening, and every 30 seconds while the popup is visible.
-- **Local review**. Run `python scripts/preview.py` and open `http://127.0.0.1:8787/admin`. Choose **Open dashboard preview**. Room and poster edits in this mode are local to the browser. The sample promo setup is local-only.
+- **Customer site.** The two properties have separate room catalogs and photos. The backend checks availability and pricing and preserves the saved quote when prices or promos change. The homepage hero rotates through The Guesthouse rooftop photos with a fade. Gallery and lightbox arrows disappear at their respective ends.
+- **Booking Overview.** The confirmed booking trend groups current accepted bookings and saved quotes by their request date in Palawan. Trend filters open from the filter icon at 1040 px and below. **View totals by date** shows up to five rows per page. **Stay forecast** and **Upcoming check-outs** share a row above 1040 px and stack at smaller widths.
+- **Booking desk.** **Bookings** shows pending requests and their recent-item indicators. The former **Pending Review** route opens Bookings. Accepted and declined records appear in **Booking history**. Accept and Decline update the current page in place and show a toast. Declining and moving a booking to Trash offer a 30-second Undo. Staff can restore a booking within 30 days, empty booking Trash after confirmation, or reopen a declined request.
+- **Room Management.** Staff manage both catalogs and room photos, listing visibility, and dated discounts. Room Trash cards show days remaining in the 30-day restore window. **Empty Trash** applies to both properties after confirmation. Room names remain available to historical bookings. Room promos and general discounts support up to 21 Palawan stay nights, and the highest eligible discount applies each night.
+- **Featured Promos.** Staff choose one eligible offer per property from the floating dropdown and upload a poster. The home promo opens when the first poster is ready, advances every four seconds, and can be reopened with the **Promo** button. Expired and terminated offers drop out. Browser preview changes appear in other local tabs.
+- **Owner account.** **Account information** shows the configured administrator email and the **Administrator / Owner** role. Sign-in and password changes use email verification codes. **Forgot password?** sends a single-use reset link that expires after 30 minutes. Password updates revoke existing owner sessions.
+
+### Local verification
+
+Run `python scripts/preview.py` in the frontend repository and open `http://127.0.0.1:8787/admin`. **Open dashboard preview** uses sample bookings and stores room and poster changes in that browser. To run the API locally, configure the backend environment and run `npm.cmd run dev` in `../backend-guesth`. Use a local database and test inbox for authentication and Trash checks.
+
+- Chrome checks covered the Overview trend, filters, table pagination, booking desk, account dialogs, and Room Trash on mobile and desktop. The latest layout places the forecast and check-outs side by side on large screens.
+- Disposable MariaDB checks covered the owner email code, password change, single-use reset, session revocation, and Room Trash cleanup. These checks used a simulated mail provider and sample data.
+- Frontend checks use `node --check js/main.js`, `node --check js/admin.js`, `git diff --check`, and `node --test tests/bookingDates.test.mjs`.
+- Backend checks use `npm.cmd run typecheck`, `npm.cmd run build`, `git diff --check`, and `node --test tests/bookingRules.test.cjs tests/twoPropertyBooking.test.cjs`.
 
 ### Next work
 
-- **Staff login and release verification**. Connect `/admin` to real staff authentication and keep preview access local. Verify the complete manual acceptance and cancellation workflow with a staff account, including concurrent acceptance and booking conflicts. Decide how to retire the unused PayMongo endpoints and webhooks while retaining reconciliation records.
-- **Shared code**. Review reuse of the backend room-overlap query across booking creation, payment eligibility, and transactional confirmation. Keep room locking in the transaction. Continue sharing frontend request handling and Palawan date helpers and keep module cache versions aligned.
-- **Property details**. Confirm physical room counts, Kerusso breakfast, Guesthouse Triple/Quadruple photo mapping, and each property's official receiving details or bank-issued QR and amount policy before production release.
+- **Owner sign-in.** Set `ADMIN_OWNER_EMAIL`, `ADMIN_OWNER_PASSWORD_HASH`, `ADMIN_OWNER_EMAIL_FROM`, `ADMIN_OWNER_FRONTEND_ORIGIN`, and `RESEND_API_KEY` in the backend environment. Add the frontend origin to `FRONTEND_ORIGIN`. Verify live sign-in codes, password change codes, and reset-link delivery with the owner after deployment. See the [backend setup](../backend-guesth/README.md#administrator-sign-in).
+- **Property details.** Confirm physical room counts, Kerusso breakfast, Guesthouse Triple and Quadruple room photos, and each property's official receiving details and amount policy before release. See the [product facts](PRODUCT.md).
+- **Release verification.** Deploy the backend before the frontend and verify the full manual booking flow with the owner. Exercise availability conflicts, Accept and Decline, and both Trash views using sample or approved test records. Track the remaining work in [TASKS.md](TASKS.md).
 
-The PayMongo setup and go-live directions below are historical. Follow the manual workflow for new release work.
+The PayMongo setup below is historical. Its go-live remains parked while the client uses manual payments.
 
 ## Historical local work (2026-12-07)
 
@@ -33,16 +43,6 @@ The notes below are historical and may mention deleted admin routes, old room na
 > **Update 2026-12-07:** The private `/admin` booking desk and token-guarded `/api/admin` routes are active again. Staff acceptance uses the same room lock and overlap check as the PayMongo webhook. The dashboard token is supplied through `ADMIN_DASHBOARD_TOKEN` and is never stored in the browser.
 > The public booking status form and guest detail lookup API were also removed. Frontend booking save now completes before payment can start. Payment exceptions are recorded in the backend `payment_issues` table for reconciliation.
 > **Refactor:** Frontend JavaScript now uses native modules in `js/lib/` and `js/components/`; serve the folder over HTTP for local preview. Backend code is grouped under `src/db/`, `src/domain/`, and `src/services/`. Live availability has no sample fallback. See each repository's README for the current layout.
-
-Last updated: 2026-12-02.
-
-This file is the entry point when resuming work. It records the current live
-state, the deploy flow, and the remaining tasks with exact steps, so a later
-session can pick up without re-discovering everything. For the full history see
-[`TASKS.md`](TASKS.md); backend details are in
-[`../backend-guesth/README.md`](../backend-guesth/README.md).
-
----
 
 ## Historical next-session notes (2026-12-02)
 
@@ -82,7 +82,7 @@ session can pick up without re-discovering everything. For the full history see
 
 ---
 
-## System overview (what is live)
+## Historical deployment snapshot (2026-12-02)
 
 Two repositories, two Hostinger deployments, both on the **Premium** plan,
 both wired to **GitHub auto-deploy** (push to `main` = auto-redeploy).
@@ -144,7 +144,7 @@ confirms the booking by `reference` (sent in the PaymentIntent metadata).
 
 ---
 
-## Deploy flow (how to ship a change)
+## Historical deploy notes (2026-12-02)
 
 - **Frontend change:** edit files → bump `?v=` in `index.html` → commit →
   `git push origin main`. Hostinger auto-deploys to `public_html`.
@@ -156,7 +156,7 @@ confirms the booking by `reference` (sent in the PaymentIntent metadata).
 
 ---
 
-## Remaining tasks (deferred — do later)
+## Historical deferred tasks (2026-12-02)
 
 ### 1. PayMongo webhook — auto-confirm paid bookings  (DONE in TEST mode)
 `POST /api/paymongo/webhook` verifies the `Paymongo-Signature` HMAC and confirms

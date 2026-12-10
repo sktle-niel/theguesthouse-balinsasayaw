@@ -1,12 +1,19 @@
 import { DEFAULT_ROOMS, GENERAL_PROMO_SCOPES, PROPERTIES, peso, validPromotion, validRoomId } from "../lib/catalog.js?v=20261209.32";
 import { addDays, fromISO, nightsBetween, toISO, todayInPalawanISO } from "../lib/dates.js?v=20261207.18";
-import { listPreviewCatalog, savePreviewGeneralPromotion, savePreviewRoom } from "../lib/previewRoomCatalog.js?v=20261209.44";
+import { emptyPreviewRoomTrash, listPreviewCatalog, savePreviewGeneralPromotion, savePreviewRoom } from "../lib/previewRoomCatalog.js?v=20261210.1";
 import { photoTypes, preparePhoto, photoPayload } from "../lib/catalogImages.js?v=20261209.39";
+import { initAdminModalPickers } from "./adminModalPickers.js?v=20261210.3";
 
 const maxPromoDuration = 21;
 const promoDurations = [1, 2, 3, 5, 7, 10, 14, maxPromoDuration];
 const defaultPromoDuration = 7;
 const invalidPromo = "Choose a valid promo start date and a duration of up to 21 days.";
+const dayMs = 86_400_000;
+const roomTrashDate = new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Manila" });
+
+function trashDeadline(room) {
+  return room.deletedAt ? Date.parse(room.restoreUntil) : NaN;
+}
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -60,7 +67,17 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
   const generalFields = generalForm.elements;
   const generalError = byId("room-general-error");
   const removeGeneral = byId("room-general-remove");
+  const toolbarActions = byId("room-manager-actions");
   const trash = byId("room-trash-toggle");
+  const trashBack = byId("room-trash-back");
+  const trashActions = byId("room-trash-actions");
+  const trashNote = byId("room-trash-note");
+  const emptyTrash = byId("empty-room-trash");
+  const emptyTrashDialog = byId("empty-room-trash-dialog");
+  const emptyTrashForm = byId("empty-room-trash-form");
+  const emptyTrashError = byId("empty-room-trash-error");
+  const emptyTrashCancel = byId("empty-room-trash-cancel");
+  const emptyTrashConfirm = byId("empty-room-trash-confirm");
   const editor = byId("room-editor");
   const form = byId("room-editor-form");
   const fields = form.elements;
@@ -74,6 +91,7 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
   const promoError = byId("room-promo-error");
   const removePromo = byId("room-promo-remove");
   const removeDialog = byId("room-remove-dialog");
+  const removeButtonTemplate = byId("room-remove-button-template");
   const terminateDialog = byId("discount-terminate-dialog");
   const cardPhotos = new Set();
   let editorPhoto;
@@ -90,6 +108,12 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
   let removing;
   let promoting;
   let pendingTermination;
+  let countdownTimer;
+
+  for (const promotionFields of [fields, promoFields, generalFields]) fillPromotion(promotionFields, null);
+  const editorPickers = initAdminModalPickers(editor);
+  const promoPickers = initAdminModalPickers(promoDialog);
+  const generalPickers = initAdminModalPickers(generalDialog);
 
   function report(issue, destination = error) {
     if (issue.status === 401) onExpired();
@@ -137,9 +161,10 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
     }
     const actions = node("div", "room-card-actions");
     if (room.deletedAt) {
-      const expires = new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Manila" });
-      const deadline = new Date(room.restoreUntil);
-      if (Number.isFinite(deadline.getTime())) body.append(node("p", "room-card-detail", `Restore by ${expires.format(deadline)} (Palawan)`));
+      const deadline = node("time", "room-trash-countdown");
+      deadline.dateTime = new Date(trashDeadline(room)).toISOString();
+      deadline.title = `Restore by ${roomTrashDate.format(new Date(deadline.dateTime))} (Palawan)`;
+      body.append(deadline);
       actions.append(button("Restore", () => changeRoom(room, "restore"), "primary"));
     } else {
       actions.append(button("Edit", (event) => openEditor(room, event.currentTarget)),
@@ -147,13 +172,17 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
       if (hasPromotion && room.promotion.end >= today) {
         actions.append(button("Terminate discount", () => terminateRoomDiscount(room), "danger"));
       }
-      actions.append(button(room.enabled ? "Disable" : "Enable", () => changeRoom(room, room.enabled ? "disable" : "enable")),
-        button("Remove", () => {
-          removing = room;
-          byId("room-remove-name").textContent = room.name;
-          removeDialog.returnValue = "";
-          removeDialog.showModal();
-        }, "danger"));
+      actions.append(button(room.enabled ? "Disable" : "Enable", () => changeRoom(room, room.enabled ? "disable" : "enable")));
+      const removeButton = removeButtonTemplate.content.firstElementChild.cloneNode(true);
+      removeButton.setAttribute("aria-label", `Move ${room.name} to Room Trash`);
+      removeButton.disabled = busy;
+      removeButton.addEventListener("click", () => {
+        removing = room;
+        byId("room-remove-name").textContent = room.name;
+        removeDialog.returnValue = "";
+        removeDialog.showModal();
+      });
+      article.append(removeButton);
     }
     for (const control of actions.querySelectorAll("button")) control.disabled = busy;
     body.append(actions);
@@ -161,17 +190,46 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
     return article;
   }
 
-  function render() {
+  function updateEmptyTrashButton(now = Date.now()) {
+    emptyTrash.disabled = busy || !rooms.some((room) => trashDeadline(room) > now);
+  }
+
+  function updateTrashCountdowns(now = Date.now()) {
+    clearTimeout(countdownTimer);
+    if (!active || !inTrash || document.hidden) return;
+    let nextUpdate = Infinity;
+    for (const countdown of list.querySelectorAll(".room-trash-countdown")) {
+      const deadline = Date.parse(countdown.dateTime);
+      const days = Math.ceil((deadline - now) / dayMs);
+      if (deadline <= now) {
+        render(now);
+        return;
+      }
+      countdown.textContent = days === 1 ? "1 day left" : `${days} days left`;
+      nextUpdate = Math.min(nextUpdate, deadline - (days - 1) * dayMs);
+    }
+    // Rooms in the other property tab also affect whether Empty Trash is available.
+    for (const room of rooms) {
+      const deadline = trashDeadline(room);
+      if (deadline > now) nextUpdate = Math.min(nextUpdate, deadline);
+    }
+    updateEmptyTrashButton(now);
+    if (Number.isFinite(nextUpdate)) countdownTimer = setTimeout(updateTrashCountdowns, nextUpdate - now);
+  }
+
+  function render(now = Date.now()) {
     releaseCardPhotos();
-    const shown = rooms.filter((room) => room.property === property && Boolean(room.deletedAt) === inTrash);
+    const shown = rooms.filter((room) => room.property === property && (inTrash ? trashDeadline(room) > now : !room.deletedAt));
     const today = todayInPalawanISO();
     list.replaceChildren(...shown.map((room) => card(room, today)));
     if (!shown.length) list.append(node("p", "admin-section-note", inTrash ? "No rooms in Trash for this property." : "No rooms for this property."));
-    add.hidden = inTrash;
+    toolbarActions.hidden = inTrash;
+    trashBack.hidden = !inTrash;
+    trashActions.hidden = trashNote.hidden = !inTrash;
+    updateEmptyTrashButton(now);
+    updateTrashCountdowns(now);
     add.disabled = busy;
     generalButton.disabled = busy || generalPromotions.length !== GENERAL_PROMO_SCOPES.length;
-    trash.textContent = inTrash ? "Back to rooms" : "Room Trash";
-    trash.setAttribute("aria-pressed", String(inTrash));
     for (const tab of tabs) {
       const selected = tab.dataset.roomProperty === property;
       tab.setAttribute("aria-selected", String(selected));
@@ -217,6 +275,7 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
 
   function updateAddPromoFields() {
     addPromoFields.hidden = addPromoFields.disabled = !fields.add_promo.checked || Boolean(editing);
+    if (addPromoFields.disabled) editorPickers.close();
   }
 
   async function openEditor(room, trigger) {
@@ -227,6 +286,7 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
     const stamp = generation;
     form.reset();
     fillPromotion(fields, null);
+    editorPickers.refresh();
     editorError.textContent = "";
     byId("room-editor-title").textContent = room ? "Edit room" : "Add room";
     fields.room_name.value = room?.name ?? "";
@@ -258,6 +318,7 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
     promoError.textContent = "";
     byId("room-promo-name").textContent = room.name;
     fillPromotion(promoFields, room.promotion);
+    promoPickers.refresh();
     removePromo.hidden = !room.promotion;
     trigger.focus({ preventScroll: true });
     promoDialog.showModal();
@@ -277,10 +338,17 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
 
   function setBusy(pending) {
     busy = pending;
+    if (pending) {
+      for (const picker of [editorPickers, promoPickers, generalPickers]) picker.close();
+    }
     add.disabled = pending;
+    updateEmptyTrashButton();
+    emptyTrashConfirm.disabled = emptyTrashCancel.disabled = pending;
     generalFields.scope.disabled = pending;
     generalButton.disabled = pending || generalPromotions.length !== GENERAL_PROMO_SCOPES.length;
-    for (const control of panel.querySelectorAll(".room-card-actions button, .room-editor button")) control.disabled = pending;
+    for (const control of panel.querySelectorAll(".room-card-remove, .room-card-actions button, .room-editor button")) {
+      if (!control.closest(".modal-date-calendar, .cs-panel")) control.disabled = pending;
+    }
   }
 
   async function commitChange(persist, { message, modal, destination = error }) {
@@ -357,6 +425,7 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
     const config = selectedGeneralDiscount();
     generalError.textContent = "";
     fillPromotion(generalFields, config?.promotion);
+    generalPickers.refresh();
     removeGeneral.hidden = !config?.promotion;
   }
 
@@ -383,7 +452,32 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
       next.focus();
     });
   }
-  trash.addEventListener("click", () => { inTrash = !inTrash; render(); });
+  function showTrash(value) {
+    inTrash = value;
+    render();
+    (inTrash ? trashBack : trash).focus({ preventScroll: true });
+  }
+
+  trash.addEventListener("click", () => showTrash(true));
+  trashBack.addEventListener("click", () => showTrash(false));
+  document.addEventListener("visibilitychange", () => updateTrashCountdowns());
+  emptyTrash.addEventListener("click", () => {
+    emptyTrashError.textContent = "";
+    emptyTrashDialog.showModal();
+  });
+  emptyTrashCancel.addEventListener("click", () => emptyTrashDialog.close());
+  emptyTrashDialog.addEventListener("cancel", (event) => { if (busy) event.preventDefault(); });
+  emptyTrashForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    await commitChange(async () => {
+      const result = isPreview() ? await emptyPreviewRoomTrash()
+        : await request("/api/admin/rooms/trash/empty", { method: "POST", body: { confirm: true } });
+      if (!Number.isSafeInteger(result?.deleted) || result.deleted < 0) {
+        throw new Error("Could not verify that Room Trash was emptied. Refresh to check.");
+      }
+    }, { message: "Room Trash emptied.", modal: emptyTrashDialog, destination: emptyTrashError });
+    if (active && inTrash && !emptyTrashDialog.open && emptyTrash.disabled) trashBack.focus({ preventScroll: true });
+  });
   add.addEventListener("click", (event) => openEditor(null, event.currentTarget));
   fields.add_promo.addEventListener("change", updateAddPromoFields);
   form.addEventListener("submit", saveEditor);
@@ -402,11 +496,17 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
     openGeneralScope();
     generalButton.focus({ preventScroll: true });
     generalDialog.showModal();
+    byId("room-general-scope-trigger").focus({ preventScroll: true });
   });
   generalFields.scope.addEventListener("change", openGeneralScope);
   generalForm.addEventListener("submit", (event) => {
     event.preventDefault();
     if (busy || !generalForm.reportValidity()) return;
+    if (!generalFields.promo_start.value) {
+      generalError.textContent = "Select a start date.";
+      generalPickers.focusDate();
+      return;
+    }
     const promotion = readPromotion(generalFields);
     if (!validPromotion(promotion)) { generalError.textContent = invalidPromo; return; }
     changeGeneralDiscount(selectedGeneralDiscount(), promotion);
@@ -443,6 +543,7 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
       active = false;
       generation++;
       load?.abort();
+      clearTimeout(countdownTimer);
       setBusy(false);
       removing = null;
       pendingTermination = null;
@@ -453,6 +554,7 @@ export function initRoomManagement({ request, apiBase, isPreview, onExpired, not
       if (promoDialog.open) promoDialog.close();
       if (generalDialog.open) generalDialog.close();
       if (removeDialog.open) removeDialog.close();
+      if (emptyTrashDialog.open) emptyTrashDialog.close();
       if (terminateDialog.open) terminateDialog.close();
       releaseCardPhotos();
       list.replaceChildren();

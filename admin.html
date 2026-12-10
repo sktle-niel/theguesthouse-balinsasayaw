@@ -5,17 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Booking desk · Balinsasayaw Stays</title>
   <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
   <link rel="icon" href="assets/black-swallow.png?v=20261207.1" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/admin.css?v=20261209.43">
-  <script type="module" src="js/admin.js?v=20261209.44"></script>
+  <link rel="stylesheet" href="css/admin.css?v=20261210.24">
+  <script type="module" src="js/admin.js?v=20261210.25"></script>
 </head>
 <body class="admin-body">
   <div class="session-toast-region" role="status" aria-atomic="true">
     <div class="session-toast" id="session-toast" hidden>
-      <span class="session-toast-icon" aria-hidden="true">
+      <span class="admin-toast-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>
       </span>
       <span id="session-toast-message"></span>
@@ -30,17 +31,18 @@
     </header>
     <div class="admin-login-content">
       <h1 id="login-title">Staff sign-in</h1>
-      <p class="login-note" id="login-note">Sign in to the booking desk with your staff account.</p>
-      <form id="login-form" method="post" novalidate>
+      <p class="login-note" id="login-note">Checking staff sign-in availability…</p>
+      <form id="login-form" method="post" novalidate hidden>
         <div class="login-step" id="credentials-step">
           <div class="login-field">
             <label for="admin-email">Email address</label>
-            <input id="admin-email" name="email" type="email" autocomplete="username" required>
+            <input id="admin-email" name="email" type="email" autocomplete="username" maxlength="254" required>
           </div>
           <div class="login-field">
             <label for="admin-password">Password</label>
-            <input id="admin-password" name="password" type="password" autocomplete="current-password" required>
+            <input id="admin-password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
           </div>
+          <a class="admin-text-link" id="login-forgot" href="#forgot-password">Forgot password?</a>
         </div>
         <div class="login-step" id="mfa-step" hidden>
           <p class="mfa-context">Enter the six-digit verification code.</p>
@@ -60,8 +62,43 @@
     </div>
   </section>
 
+  <dialog class="admin-dialog password-dialog" id="password-dialog" aria-labelledby="password-dialog-title" aria-describedby="password-dialog-note">
+    <form class="admin-dialog-content" id="password-form" method="post">
+      <header class="admin-dialog-heading">
+        <h2 id="password-dialog-title">Change password</h2>
+        <button class="icon-button" id="password-cancel" type="button" aria-label="Close password dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+      <p class="admin-section-note" id="password-dialog-note"></p>
+      <div class="login-field">
+        <label for="recovery-email">Email address</label>
+        <input id="recovery-email" type="email" autocomplete="username" maxlength="254">
+      </div>
+      <div class="login-field">
+        <label for="current-password">Current password</label>
+        <input id="current-password" type="password" autocomplete="current-password" maxlength="128">
+      </div>
+      <div class="login-field">
+        <label for="new-password">New password</label>
+        <input id="new-password" type="password" autocomplete="new-password" minlength="12" maxlength="128">
+      </div>
+      <div class="login-field">
+        <label for="confirm-password">Confirm new password</label>
+        <input id="confirm-password" type="password" autocomplete="new-password" minlength="12" maxlength="128">
+      </div>
+      <div class="login-field" hidden>
+        <label for="password-code">Verification code</label>
+        <input id="password-code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" disabled>
+      </div>
+      <p class="admin-error" id="password-error" role="alert"></p>
+      <button class="admin-button admin-button-primary" id="password-submit" type="submit">Change password</button>
+      <a class="admin-text-link" id="change-forgot" href="#forgot-password">Forgot current password?</a>
+    </form>
+  </dialog>
+
   <div class="admin-shell" id="admin-app" hidden>
-    <aside class="admin-sidebar">
+    <aside class="admin-sidebar" id="admin-sidebar">
       <div class="admin-brand" aria-hidden="true">
         <img src="assets/black-swallow.png" width="22" height="19" alt="">
       </div>
@@ -74,7 +111,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15"/><path d="M8 3v4M16 3v4M4 10h16M8 14h3M8 17h6"/></svg>
           <span>Bookings</span>
         </a>
-        <a href="#review" data-view="review">
+        <a href="#review" data-view="review" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H5v15h14V5h-3m-8 0V3h8v2m-8 0h8m-7 8 2 2 4-4"/></svg>
           <span>Pending review</span>
         </a>
@@ -105,7 +142,12 @@
 
     <main class="admin-main">
       <header class="admin-topbar">
-        <strong class="admin-topbar-title">Balinsasayaw Stays</strong>
+        <div class="admin-topbar-heading">
+          <button class="icon-button" id="sidebar-toggle" type="button" aria-label="Collapse sidebar" title="Collapse sidebar" aria-expanded="true" aria-controls="admin-sidebar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+          </button>
+          <strong class="admin-topbar-title">Balinsasayaw Stays</strong>
+        </div>
         <div class="admin-topbar-actions">
           <span class="admin-date" id="today-label"></span>
           <button class="icon-button" id="refresh-button" type="button" aria-label="Refresh bookings" title="Refresh bookings" hidden>
@@ -131,9 +173,11 @@
             </button>
           </form>
           <dl class="account-info">
-            <div><dt>Access</dt><dd id="account-access"></dd></div>
-            <div id="preview-account-details" hidden><dt>Preview email</dt><dd id="preview-account-email"></dd></div>
+            <div><dt>Role</dt><dd id="account-access">Administrator / Owner</dd></div>
+            <div><dt>Email address</dt><dd id="account-email"></dd></div>
           </dl>
+          <p class="account-email-note">Sign-in codes, password change codes, and reset links go to this address.</p>
+          <a class="admin-text-link" id="open-change-password" href="#change-password">Change password</a>
         </div>
       </dialog>
       <dialog class="admin-dialog booking-confirmation" id="booking-confirmation" aria-labelledby="booking-confirmation-title" aria-describedby="booking-confirmation-target booking-confirmation-description">
@@ -147,10 +191,23 @@
           </div>
         </form>
       </dialog>
+      <dialog class="admin-dialog booking-confirmation" id="empty-booking-trash-dialog" aria-labelledby="empty-booking-trash-title" aria-describedby="empty-booking-trash-description">
+        <form class="admin-dialog-content" method="dialog">
+          <header class="admin-dialog-heading"><h2 id="empty-booking-trash-title">Empty booking Trash?</h2></header>
+          <p id="empty-booking-trash-description">This permanently removes all bookings in Trash, including ones hidden by filters. This action can’t be undone.</p>
+          <div class="booking-confirm-actions">
+            <button class="admin-button admin-button-secondary" type="submit" value="back" autofocus>Go back</button>
+            <button class="admin-button admin-button-danger" type="submit" value="empty">Empty Trash</button>
+          </div>
+        </form>
+      </dialog>
       <p class="admin-error list-error" id="list-error" role="alert"></p>
       <div class="booking-notices" id="booking-notice-list"></div>
       <template id="booking-notice-template">
         <div class="booking-notice">
+          <span class="admin-toast-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>
+          </span>
           <div class="booking-notice-copy">
             <p data-notice-message role="status"></p>
             <small data-notice-reference></small>
@@ -167,19 +224,45 @@
         <h1 id="workspace-title" tabindex="-1">Booking overview</h1>
         <section id="rooms-panel" aria-labelledby="workspace-title" hidden>
           <div class="room-manager-toolbar">
-            <div class="room-property-tabs" role="tablist" aria-label="Properties">
-              <button class="admin-button admin-button-secondary" type="button" role="tab" id="room-tab-guesthouse" data-room-property="guesthouse" aria-selected="true" aria-controls="room-catalog-list">The Guesthouse</button>
-              <button class="admin-button admin-button-secondary" type="button" role="tab" id="room-tab-kerusso" data-room-property="kerusso" aria-selected="false" aria-controls="room-catalog-list" tabindex="-1">Kerusso Haven</button>
+            <div class="room-manager-navigation">
+              <button class="icon-button room-trash-back" id="room-trash-back" type="button" aria-label="Back to rooms" aria-controls="room-catalog-list" title="Back to rooms" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+              </button>
+              <div class="room-property-tabs" role="tablist" aria-label="Properties">
+                <button class="admin-button admin-button-secondary" type="button" role="tab" id="room-tab-guesthouse" data-room-property="guesthouse" aria-selected="true" aria-controls="room-catalog-list">The Guesthouse</button>
+                <button class="admin-button admin-button-secondary" type="button" role="tab" id="room-tab-kerusso" data-room-property="kerusso" aria-selected="false" aria-controls="room-catalog-list" tabindex="-1">Kerusso Haven</button>
+              </div>
             </div>
-            <div class="room-manager-actions">
-              <button class="admin-button admin-button-secondary" type="button" id="room-trash-toggle" aria-pressed="false">Room Trash</button>
-              <button class="admin-button admin-button-secondary" type="button" id="room-general-promo" aria-haspopup="dialog" disabled>General discount</button>
-              <button class="admin-button admin-button-primary" type="button" id="room-add">Add room</button>
+            <div class="room-manager-actions" id="room-manager-actions">
+              <button class="admin-button admin-button-secondary" type="button" id="room-general-promo" aria-haspopup="dialog" aria-label="General discount" title="General discount" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9-9-9Z"/><circle cx="8" cy="8" r="1"/></svg>
+                <span class="room-toolbar-label">General discount</span>
+                <span class="room-toolbar-short" aria-hidden="true">Discount</span>
+              </button>
+              <div class="room-list-actions">
+                <button class="admin-button admin-button-primary" type="button" id="room-add">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                  Add room
+                </button>
+                <button class="admin-button admin-button-secondary" type="button" id="room-trash-toggle" aria-controls="room-catalog-list" aria-label="Room Trash" title="Room Trash">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/></svg>
+                  <span class="room-toolbar-label">Room Trash</span>
+                </button>
+              </div>
+            </div>
+            <div class="room-manager-actions" id="room-trash-actions" hidden>
+              <button class="admin-button admin-button-danger" id="empty-room-trash" type="button" aria-haspopup="dialog" aria-controls="empty-room-trash-dialog" disabled>Empty Trash</button>
             </div>
           </div>
+          <p class="admin-section-note" id="room-trash-note" hidden>Rooms in Trash are permanently removed 30 days after deletion.</p>
           <p class="admin-section-note" id="room-manager-status" role="status"></p>
           <p class="admin-error" id="room-manager-error" role="alert"></p>
           <div id="room-catalog-list" class="room-catalog-list" role="tabpanel" aria-labelledby="room-tab-guesthouse"></div>
+          <template id="room-remove-button-template">
+            <button class="icon-button room-card-remove" type="button" aria-haspopup="dialog" aria-controls="room-remove-dialog" title="Move to Room Trash">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/></svg>
+            </button>
+          </template>
           <dialog class="admin-dialog room-editor" id="room-editor" aria-labelledby="room-editor-title">
             <form class="admin-dialog-content" id="room-editor-form" method="post">
               <header class="admin-dialog-heading">
@@ -201,35 +284,50 @@
                 <fieldset class="room-editor-fields" id="room-add-promo-fields" hidden disabled>
                   <legend>Promo dates apply to stay nights</legend>
                   <label>Discount (%)<input name="discount" type="number" min="1" max="99" step="1" inputmode="numeric" required></label>
-                  <label>Start date<input name="promo_start" type="date" required></label>
-                  <label>Duration<select name="promo_duration" required></select></label>
+                  <div class="modal-picker-field">
+                    <label for="room-add-promo-date">Start date</label>
+                    <input id="room-add-promo-date" name="promo_start" type="date" data-modal-date required>
+                  </div>
+                  <div class="modal-picker-field">
+                    <label for="room-add-promo-duration">Duration</label>
+                    <select id="room-add-promo-duration" name="promo_duration" data-modal-select required></select>
+                  </div>
                 </fieldset>
               </div>
               <p class="admin-error" id="room-editor-error" role="alert"></p>
               <button class="admin-button admin-button-primary" id="room-save" type="submit">Save room</button>
             </form>
           </dialog>
-          <dialog class="admin-dialog room-editor" id="room-general-dialog" aria-labelledby="room-general-title">
-            <form class="admin-dialog-content" id="room-general-form" method="post">
+          <dialog class="admin-dialog room-editor room-discount-dialog" id="room-general-dialog" aria-labelledby="room-general-title">
+            <form class="admin-dialog-content room-discount-form" id="room-general-form" method="post">
               <header class="admin-dialog-heading">
                 <h2 id="room-general-title">General discount</h2>
                 <button class="icon-button" id="room-general-close" type="button" aria-label="Close general discount">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
                 </button>
               </header>
-              <label>Apply to<select name="scope" autofocus>
-                <option value="all">Both properties</option>
-                <option value="guesthouse">The Guesthouse only</option>
-                <option value="kerusso">Kerusso Haven only</option>
-              </select></label>
+              <div class="modal-picker-field">
+                <label for="room-general-scope">Apply to</label>
+                <select id="room-general-scope" name="scope" data-modal-select>
+                  <option value="all">Both properties</option>
+                  <option value="guesthouse">The Guesthouse only</option>
+                  <option value="kerusso">Kerusso Haven only</option>
+                </select>
+              </div>
               <p class="room-card-detail room-promo-target">Each stay night uses the highest eligible discount.</p>
-              <div class="room-editor-fields">
+              <div class="room-discount-values">
                 <label>Discount (%)<input name="discount" type="number" min="1" max="99" step="1" inputmode="numeric" required></label>
-                <label>Start date<input name="promo_start" type="date" required></label>
-                <label>Duration<select name="promo_duration" required></select></label>
+                <div class="modal-picker-field">
+                  <label for="room-general-duration">Duration</label>
+                  <select id="room-general-duration" name="promo_duration" data-modal-select required></select>
+                </div>
+              </div>
+              <div class="modal-picker-field">
+                <label for="room-general-date">Start date</label>
+                <input id="room-general-date" name="promo_start" type="date" data-modal-date required>
               </div>
               <p class="admin-error" id="room-general-error" role="alert"></p>
-              <div class="room-manager-actions">
+              <div class="room-manager-actions room-discount-actions">
                 <button class="admin-button admin-button-danger" id="room-general-remove" type="button" hidden>Terminate discount</button>
                 <button class="admin-button admin-button-primary" type="submit">Save discount</button>
               </div>
@@ -247,13 +345,30 @@
               <p class="room-card-detail room-promo-target">Discount applies to stay nights within these dates.</p>
               <div class="room-editor-fields">
                 <label>Discount (%)<input name="discount" type="number" min="1" max="99" step="1" inputmode="numeric" required autofocus></label>
-                <label>Start date<input name="promo_start" type="date" required></label>
-                <label>Duration<select name="promo_duration" required></select></label>
+                <div class="modal-picker-field">
+                  <label for="room-promo-date">Start date</label>
+                  <input id="room-promo-date" name="promo_start" type="date" data-modal-date required>
+                </div>
+                <div class="modal-picker-field">
+                  <label for="room-promo-duration">Duration</label>
+                  <select id="room-promo-duration" name="promo_duration" data-modal-select required></select>
+                </div>
               </div>
               <p class="admin-error" id="room-promo-error" role="alert"></p>
               <div class="room-manager-actions">
                 <button class="admin-button admin-button-danger" id="room-promo-remove" type="button" hidden>Terminate discount</button>
                 <button class="admin-button admin-button-primary" id="room-promo-save" type="submit">Save promo</button>
+              </div>
+            </form>
+          </dialog>
+          <dialog class="admin-dialog booking-confirmation" id="empty-room-trash-dialog" aria-labelledby="empty-room-trash-title" aria-describedby="empty-room-trash-description">
+            <form class="admin-dialog-content" id="empty-room-trash-form" method="dialog">
+              <header class="admin-dialog-heading"><h2 id="empty-room-trash-title">Empty Room Trash?</h2></header>
+              <p id="empty-room-trash-description">This permanently removes rooms in Trash from both properties. This action can’t be undone.</p>
+              <p class="admin-error" id="empty-room-trash-error" role="alert"></p>
+              <div class="booking-confirm-actions">
+                <button class="admin-button admin-button-secondary" id="empty-room-trash-cancel" type="button" autofocus>Cancel</button>
+                <button class="admin-button admin-button-danger" id="empty-room-trash-confirm" type="submit">Empty Trash</button>
               </div>
             </form>
           </dialog>
@@ -263,7 +378,7 @@
               <p class="booking-confirmation-target" id="room-remove-name"></p>
               <p>Guests will stop seeing this room. You can restore it from Room Trash for 30 days.</p>
               <div class="booking-confirm-actions">
-                <button class="admin-button admin-button-secondary" value="back" autofocus>Go back</button>
+                <button class="admin-button admin-button-secondary" value="back" autofocus>Cancel</button>
                 <button class="admin-button admin-button-danger" value="remove">Move to Trash</button>
               </div>
             </form>
@@ -290,7 +405,7 @@
                 <h2></h2>
                 <p class="room-card-detail featured-selection-status"></p>
               </header>
-              <label>Promo<select name="promo" required><option value="">Select an existing promo</option></select></label>
+              <label class="modal-picker-field"><span>Promo</span><select name="promo" required><option value="">Select an existing promo</option></select></label>
               <label>Poster<input type="file" name="poster" accept="image/jpeg,image/png,image/webp" required></label>
               <img class="featured-poster" alt="Current promo poster" hidden>
               <p class="admin-error featured-form-error" role="alert"></p>
@@ -310,12 +425,32 @@
                   <p>Grouped by request date in Palawan</p>
                 </header>
                 <form class="trend-controls" id="trend-filters" method="post" aria-label="Filter confirmed booking trend">
-                  <label>Show by<select id="trend-period"><option value="day">Day</option><option value="month">Month</option><option value="year">Year</option></select></label>
-                  <label id="trend-month-field">Month<select id="trend-month"></select></label>
-                  <label><span id="trend-year-label">Year</span><input type="number" id="trend-year" min="1970" step="1" required></label>
+                  <label class="modal-picker-field"><span>Show by</span><select id="trend-period" name="period"><option value="day">Day</option><option value="month">Month</option><option value="year">Year</option></select></label>
+                  <label class="modal-picker-field" id="trend-month-field"><span>Month</span><select id="trend-month" name="month"></select></label>
+                  <label><span id="trend-year-label" data-trend-year-label>Year</span><input type="number" id="trend-year" name="year" min="1970" step="1" required></label>
                   <button class="admin-button admin-button-primary" type="submit">Apply</button>
                 </form>
+                <button class="icon-button filter-button trend-filter-button" id="open-trend-filters" type="button" aria-label="Trend filters" title="Trend filters" aria-haspopup="dialog" aria-controls="trend-filter-dialog">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h8m4 0h4M12 3v6M4 12h3m4 0h9M11 9v6M4 18h10m4 0h2m-6-3v6"/></svg>
+                </button>
               </div>
+              <dialog class="admin-dialog" id="trend-filter-dialog" aria-labelledby="trend-filter-title">
+                <form class="admin-dialog-content booking-filters" id="trend-dialog-filters" method="dialog">
+                  <header class="admin-dialog-heading">
+                    <h2 id="trend-filter-title">Trend filters</h2>
+                    <button class="icon-button" id="close-trend-filters" type="button" aria-label="Close trend filters" autofocus>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                    </button>
+                  </header>
+                  <label class="modal-picker-field"><span>Show by</span><select id="trend-dialog-period" name="period" data-modal-select></select></label>
+                  <label class="modal-picker-field"><span>Month</span><select id="trend-dialog-month" name="month" data-modal-select></select></label>
+                  <label><span data-trend-year-label>Year</span><input id="trend-dialog-year" type="number" name="year" min="1970" step="1" required></label>
+                  <div class="filter-actions">
+                    <button class="admin-button admin-button-secondary" id="reset-trend-filters" type="button">Reset</button>
+                    <button class="admin-button admin-button-primary" type="submit">Apply filters</button>
+                  </div>
+                </form>
+              </dialog>
               <p class="trend-status" id="trend-status" role="status"></p>
               <div id="trend-result" hidden>
                 <div class="trend-summary">
@@ -323,7 +458,7 @@
                     <div><dt>Confirmed bookings</dt><dd id="trend-bookings-total"></dd></div>
                     <div><dt>Saved quote total</dt><dd id="trend-amount-total"></dd></div>
                   </dl>
-                  <label class="trend-metric">Chart<select id="trend-metric"><option value="bookings">Bookings</option><option value="amountMinor">Amount</option></select></label>
+                  <label class="trend-metric modal-picker-field"><span>Chart</span><select id="trend-metric"><option value="bookings">Bookings</option><option value="amountMinor">Amount</option></select></label>
                 </div>
                 <div class="trend-plot" id="trend-plot" tabindex="0" role="group" aria-label="Booking trend chart. Use the left and right arrow keys to explore dates.">
                   <canvas class="trend-chart" id="trend-chart" aria-hidden="true"></canvas>
@@ -345,50 +480,53 @@
                     <thead><tr><th scope="col">Date</th><th scope="col">Bookings</th><th scope="col">Saved quotes</th></tr></thead>
                     <tbody id="trend-breakdown"></tbody>
                   </table>
+                  <nav class="trend-pagination" id="trend-pagination" aria-label="Totals by date pages" hidden>
+                    <button class="admin-button admin-button-secondary" id="trend-page-back" type="button" aria-controls="trend-breakdown" disabled>Back</button>
+                    <span id="trend-page-label" role="status"></span>
+                    <button class="admin-button admin-button-secondary" id="trend-page-next" type="button" aria-controls="trend-breakdown" disabled>Next</button>
+                  </nav>
                 </details>
               </div>
             </section>
-            <section class="overview-section overview-pending" id="overview-pending" aria-labelledby="recent-pending-title" hidden>
+            <section class="overview-section" id="overview-pending" aria-labelledby="recent-pending-title" hidden>
               <header class="overview-section-header">
                 <h2 id="recent-pending-title">Latest pending requests</h2>
-                <a href="#review">Pending review</a>
+                <a href="#bookings">View bookings</a>
               </header>
-              <p class="admin-section-note pending-feedback" id="pending-feedback" role="status"></p>
               <div class="booking-list" id="recent-pending"></div>
               <p class="overview-empty" id="recent-pending-empty" hidden>No booking requests pending review.</p>
             </section>
-            <section class="overview-section" aria-labelledby="forecast-title">
-              <header class="analytics-heading">
-                <h2 id="forecast-title">Stay forecast</h2>
-                <p id="forecast-period"></p>
-              </header>
-              <table class="forecast-table" aria-labelledby="forecast-title">
-                <thead><tr><th scope="col">Date</th><th scope="col">Check-ins</th><th scope="col">Check-outs</th></tr></thead>
-                <tbody id="stay-forecast"></tbody>
-              </table>
-            </section>
-            <section class="overview-section" aria-labelledby="property-nights-title">
-              <header class="analytics-heading">
-                <h2 id="property-nights-title">Reserved room-nights</h2>
-                <p>Confirmed stays over the next seven nights</p>
-              </header>
-              <dl class="property-nights" id="property-nights"></dl>
-            </section>
+            <div class="overview-stays">
+              <section class="overview-section" aria-labelledby="forecast-title">
+                <header class="analytics-heading">
+                  <h2 id="forecast-title">Stay forecast</h2>
+                  <p id="forecast-period"></p>
+                </header>
+                <table class="forecast-table" aria-labelledby="forecast-title">
+                  <thead><tr><th scope="col">Date</th><th scope="col">Check-ins</th><th scope="col">Check-outs</th></tr></thead>
+                  <tbody id="stay-forecast"></tbody>
+                </table>
+              </section>
+              <section class="overview-section" id="overview-activity" aria-labelledby="upcoming-checkouts-title" hidden>
+                <header class="overview-section-header">
+                  <div>
+                    <h2 id="upcoming-checkouts-title">Upcoming check-outs</h2>
+                    <p>Today and the next two days</p>
+                  </div>
+                  <a href="#schedule" id="upcoming-schedule" data-movement="checkout">Stay schedule</a>
+                </header>
+                <ul class="overview-bookings" id="upcoming-checkouts"></ul>
+                <p class="overview-empty" id="upcoming-checkouts-empty" hidden>No check-outs in this period.</p>
+              </section>
+            </div>
           </div>
-          <section class="overview-section overview-activity" id="overview-activity" aria-labelledby="upcoming-checkouts-title" hidden>
-            <header class="overview-section-header">
-              <div>
-                <h2 id="upcoming-checkouts-title">Upcoming check-outs</h2>
-                <p>Today and the next two days</p>
-              </div>
-              <a href="#schedule" id="upcoming-schedule" data-movement="checkout">Stay schedule</a>
-            </header>
-            <ul class="overview-bookings" id="upcoming-checkouts"></ul>
-            <p class="overview-empty" id="upcoming-checkouts-empty" hidden>No check-outs in this period.</p>
-          </section>
         </section>
         <section id="list-panel" aria-labelledby="workspace-title" hidden>
           <p class="admin-section-note" id="review-note" hidden>Verify the payment before accepting a request.</p>
+          <div class="booking-trash-toolbar" id="booking-trash-toolbar" hidden>
+            <p class="admin-section-note">Bookings in Trash are permanently removed 30 days after deletion.</p>
+            <button class="admin-button admin-button-danger" id="empty-booking-trash" type="button" aria-haspopup="dialog" aria-controls="empty-booking-trash-dialog" disabled>Empty Trash</button>
+          </div>
           <div class="booking-toolbar">
             <form class="booking-search-form" id="booking-search-form" method="post" role="search" aria-label="Search bookings">
               <input id="booking-search" type="search" aria-label="Search by guest name or booking reference" placeholder="Guest or ref." maxlength="80" autocomplete="off" enterkeyhint="search">
@@ -409,22 +547,31 @@
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
                 </button>
               </header>
-              <label>Property<select id="booking-property"><option value="">All properties</option></select></label>
-              <label id="status-filter">Status
-                <select id="booking-status">
+              <div class="modal-picker-field">
+                <label for="booking-property">Property</label>
+                <select id="booking-property" data-modal-select><option value="">All properties</option></select>
+              </div>
+              <div class="modal-picker-field" id="status-filter">
+                <label for="booking-status">Status</label>
+                <select id="booking-status" data-modal-select>
                   <option value="">All statuses</option>
                   <option value="pending">Pending</option>
                   <option value="confirmed">Accepted</option>
-                  <option value="cancelled">Cancelled</option>
+                  <option value="cancelled">Declined</option>
                 </select>
-              </label>
-              <label><span id="date-label">Check-in date</span><input type="date" id="booking-date"></label>
-              <label id="movement-filter" hidden>Movement
-                <select id="booking-movement">
+              </div>
+              <div class="modal-picker-field">
+                <label id="date-label" for="booking-date">Check-in date</label>
+                <input type="date" id="booking-date" data-modal-date data-clear-date>
+              </div>
+              <div class="modal-picker-field" id="movement-filter" hidden>
+                <label for="booking-movement">Movement</label>
+                <select id="booking-movement" data-modal-select>
                   <option value="checkin">Check-ins</option>
                   <option value="checkout">Check-outs</option>
                 </select>
-              </label>
+              </div>
+              <p class="admin-error" id="booking-filter-error" role="alert"></p>
               <div class="filter-actions">
                 <button class="admin-button admin-button-secondary" id="clear-filters" type="button">Reset</button>
                 <button class="admin-button admin-button-primary" type="submit">Apply filters</button>

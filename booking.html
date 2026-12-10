@@ -8,8 +8,8 @@
   <title>Request a booking · Balinsasayaw Stays</title>
   <link rel="icon" href="assets/black-swallow.png" type="image/png">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="css/style.css?v=20261209.42">
-  <script type="module" src="js/booking.js?v=20261209.44"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261210.4">
+  <script type="module" src="js/booking.js?v=20261210.4"></script>
 </head>
 <body>
   <header class="results-header">
@@ -66,12 +66,12 @@
         <section class="checkout-panel" id="booking-payment" aria-labelledby="payment-title" hidden>
           <h2 id="payment-title" tabindex="-1">Payment options</h2>
           <div class="checkout-request" id="booking-request-saved" hidden>
-            <p><strong>Booking request received</strong></p>
+            <p><strong id="booking-result-title"></strong></p>
             <p>Booking reference <strong id="payment-reference"></strong></p>
-            <p>Your stay is pending. Contact the hotel with your reference to arrange payment. Staff will verify it before confirming your stay.</p>
+            <p id="booking-result-message"></p>
           </div>
           <p id="payment-preview-note" hidden>Preview only. Your booking request was not sent.</p>
-          <ul class="checkout-methods" aria-label="Ways to arrange payment">
+          <ul class="checkout-methods" id="checkout-methods" aria-label="Ways to arrange payment">
             <li>
               <details class="checkout-method" name="checkout-payment-method" data-payment-method="gcash">
                 <summary><img src="assets/img/gcash-logo.png" width="24" height="24" alt="">GCash</summary>

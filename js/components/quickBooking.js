@@ -1,4 +1,4 @@
-import { initDateRangePicker } from "./dateRangePicker.js?v=20261207.18";
+import { initDateRangePicker } from "./dateRangePicker.js?v=20261210.11";
 
 const MAX_GUESTS = 4;
 
@@ -74,5 +74,5 @@ export function initQuickBooking({ today, checkinInput, checkoutInput, adultsInp
     children = Math.min(MAX_GUESTS - adults, Math.max(0, nextChildren));
     updateGuests();
   }
-  return { getGuests: () => ({ adults, children }), setGuests, showDates: dates.show };
+  return { getGuests: () => ({ adults, children }), showDates: dates.show };
 }
