@@ -1,13 +1,14 @@
-import { API_BASE } from "./lib/siteConfig.js?v=20261210.38";
+import { API_BASE } from "./lib/siteConfig.js?v=20261211.1";
 import { fromISO, todayInPalawanISO } from "./lib/dates.js?v=20261207.18";
 import { PROPERTIES } from "./lib/catalog.js?v=20261210.38";
-import { initRoomManagement } from "./components/roomManagement.js?v=20261210.38";
-import { initFeaturedPromoAdmin } from "./components/featuredPromoAdmin.js?v=20261210.38";
-import { initAdminModalPickers } from "./components/adminModalPickers.js?v=20261210.33";
-import { initAdminBookingTrend } from "./components/adminBookingTrend.js?v=20261210.38";
+import { initRoomManagement } from "./components/roomManagement.js?v=20261211.10";
+import { initFeaturedPromoAdmin } from "./components/featuredPromoAdmin.js?v=20261211.10";
+import { initPaymentGatewayAdmin } from "./components/paymentGatewayAdmin.js?v=20261211.10";
+import { initAdminModalPickers } from "./components/adminModalPickers.js?v=20261211.10";
+import { initAdminBookingTrend } from "./components/adminBookingTrend.js?v=20261211.10";
 import { createElement as create } from "./lib/dom.js?v=20261210.1";
-import { initAdminAccount } from "./components/adminAccount.js?v=20261210.38";
-import { createBookingRowRenderer } from "./components/adminBookingRows.js?v=20261210.1";
+import { initAdminAccount } from "./components/adminAccount.js?v=20261211.9";
+import { createBookingRowRenderer } from "./components/adminBookingRows.js?v=20261211.6";
 import { setSkeletonLoading, trackSkeletonImages } from "./lib/skeleton.js?v=20261210.2";
 
 trackSkeletonImages();
@@ -29,6 +30,7 @@ const viewTitles = {
   trash: "Trash",
   rooms: "Room management",
   featured: "Featured promos",
+  payment: "Payment Gateway",
 };
 const bookingNotices = {
   cancelled: "Booking declined.", delete: "Booking moved to Trash.",
@@ -67,6 +69,7 @@ const pendingCard = byId("overview-pending");
 const recentPendingList = byId("recent-pending");
 const syncStatus = byId("sync-status");
 const refreshButton = byId("refresh-button");
+const refreshIcon = refreshButton.querySelector("svg");
 const searchForm = byId("booking-search-form");
 const filterButton = byId("open-filters");
 const filterDialog = byId("booking-filter-dialog");
@@ -90,6 +93,8 @@ const seenRecentBookings = new Set();
 const displayedRecentBookings = new Set();
 const bookingExits = new Set();
 
+const ownerViews = ["trash", "rooms", "featured", "payment"];
+let adminRole;
 let view = "overview";
 let filters = {};
 let query = "";
@@ -100,6 +105,7 @@ let sessionToastTimer;
 let noticeTimer;
 let resolveBookingConfirmation;
 let viewAnimation;
+let refreshAnimation;
 let toastMessageAnimation;
 let emptyingTrash = false;
 let trashCanBeEmptied = false;
@@ -111,6 +117,7 @@ const request = account.request;
 const bookingRows = createBookingRowRenderer({
   formatDate,
   isUpdating: (reference) => updatingBookings.has(reference),
+  ownerAccess: () => adminRole === "owner",
   onChange: updateBooking,
 });
 const catalogAdminOptions = {
@@ -118,8 +125,11 @@ const catalogAdminOptions = {
   notify: showSuccessToast,
   onExpired: account.expire,
 };
-const roomManagement = initRoomManagement(catalogAdminOptions);
-const featuredPromoAdmin = initFeaturedPromoAdmin(catalogAdminOptions);
+const settingsViews = {
+  rooms: initRoomManagement(catalogAdminOptions),
+  featured: initFeaturedPromoAdmin(catalogAdminOptions),
+  payment: initPaymentGatewayAdmin(catalogAdminOptions),
+};
 const trend = initAdminBookingTrend({
   onExpired: catalogAdminOptions.onExpired,
   loadData({ period, year, month }, signal) {
@@ -252,10 +262,10 @@ async function loadView({ preserve = false } = {}) {
     setSkeletonLoading(list, listLoading, false);
     clearOverview();
   }
-  if (view === "rooms" || view === "featured") {
+  if (Object.hasOwn(settingsViews, view)) {
     refreshButton.disabled = false;
     syncStatus.textContent = "";
-    return (view === "rooms" ? roomManagement : featuredPromoAdmin).open();
+    return settingsViews[view].open();
   }
   refreshButton.disabled = true;
   syncStatus.textContent = "Loading…";
@@ -356,14 +366,17 @@ function locationView() {
 }
 
 function openView(nextView, focus = false, filterOverrides = {}) {
+  if (adminRole !== "owner" && ownerViews.includes(nextView)) nextView = "bookings";
   if (nextView === "review") nextView = "bookings";
   account.closeMenu();
   if (filterDialog.open) filterDialog.close();
   if (trend.dialog.open) trend.dialog.close();
   if (confirmationDialog.open) finishBookingConfirmation();
   if (emptyTrashDialog.open) emptyTrashDialog.close();
-  if (nextView !== "rooms") roomManagement.close();
-  if (nextView !== "featured") featuredPromoAdmin.close();
+  for (const [name, settings] of Object.entries(settingsViews)) {
+    if (name !== nextView) settings.close();
+    byId(name + "-panel").hidden = name !== nextView;
+  }
   if (nextView !== view) {
     // Keep dots visible until staff leaves the view, then clear only the bookings shown there.
     for (const reference of displayedRecentBookings) seenRecentBookings.add(reference);
@@ -381,9 +394,7 @@ function openView(nextView, focus = false, filterOverrides = {}) {
   title.textContent = viewTitles[view];
   byId("overview-panel").hidden = view !== "overview";
   if (view !== "overview") trend.closeControls();
-  byId("list-panel").hidden = view === "overview" || view === "rooms" || view === "featured";
-  byId("rooms-panel").hidden = view !== "rooms";
-  byId("featured-panel").hidden = view !== "featured";
+  byId("list-panel").hidden = view === "overview" || Object.hasOwn(settingsViews, view);
   byId("review-note").hidden = view !== "review";
   trashToolbar.hidden = view !== "trash";
   byId("status-filter").hidden = !hasStatusFilter(view);
@@ -422,7 +433,12 @@ function showSuccessToast(message) {
   sessionToastTimer = window.setTimeout(hideSessionToast, 4000);
 }
 
-function openDashboard() {
+function openDashboard(role) {
+  adminRole = role;
+  for (const link of viewLinks) {
+    if (ownerViews.includes(link.dataset.view)) link.hidden = role !== "owner";
+  }
+  document.querySelector(".admin-nav-catalog").hidden = role !== "owner";
   session++;
   appShell.hidden = false;
   refreshButton.hidden = false;
@@ -602,13 +618,13 @@ async function updateBooking(booking, change) {
 
   if (!savedResult || session !== activeSession) return;
   const updatedView = view;
-  if (view !== "rooms" && view !== "featured") loadController?.abort();
+  if (!Object.hasOwn(settingsViews, view)) loadController?.abort();
   await applySavedBookingChange(change, savedResult);
   if (session !== activeSession) return;
   if (Object.hasOwn(bookingNotices, change)) showBookingNotice(change, savedResult);
   else removeBookingNotice(reference);
   if (change === "confirmed") showSuccessToast("Booking accepted.");
-  if (view === updatedView && view !== "rooms" && view !== "featured") await loadView({ preserve: true });
+  if (view === updatedView && !Object.hasOwn(settingsViews, view)) await loadView({ preserve: true });
 }
 
 async function emptyBookingTrash() {
@@ -645,10 +661,10 @@ async function emptyBookingTrash() {
 }
 
 function closeDashboard() {
+  adminRole = undefined;
   trend.closeControls();
   hideSessionToast();
-  roomManagement.close();
-  featuredPromoAdmin.close();
+  for (const settings of Object.values(settingsViews)) settings.close();
   session++;
   loadController?.abort();
   loadController = undefined;
@@ -687,7 +703,13 @@ function followView(event) {
   }
 }
 
-refreshButton.addEventListener("click", () => loadView({ preserve: true }));
+refreshButton.addEventListener("click", () => {
+  refreshAnimation?.cancel();
+  if (!reducedMotion.matches) {
+    refreshAnimation = refreshIcon.animate([{ rotate: "0deg" }, { rotate: "360deg" }], { duration: 420, easing: "ease-out" });
+  }
+  return loadView({ preserve: true });
+});
 emptyTrashButton.addEventListener("click", () => {
   emptyTrashDialog.returnValue = "";
   emptyTrashDialog.showModal();

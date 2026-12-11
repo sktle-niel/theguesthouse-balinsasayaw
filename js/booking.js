@@ -1,11 +1,12 @@
 import { isFree, parseAvailabilityResponse } from "./lib/availability.js?v=20261210.38";
-import { createBookingApi } from "./lib/bookingApi.js?v=20261210.38";
+import { createBookingApi } from "./lib/bookingApi.js?v=20261211.2";
 import { applyServerCatalog, propertyById, roomById } from "./lib/catalog.js?v=20261210.38";
 import { fromISO, nightsBetween, pretty, todayInPalawanISO } from "./lib/dates.js?v=20261207.18";
 import { readRoomSearch } from "./lib/roomSearch.js?v=20261210.38";
 import { renderPrice, stayPrice } from "./lib/roomPricing.js?v=20261210.38";
-import { API_BASE } from "./lib/siteConfig.js?v=20261210.38";
-import { addReceivingQrs } from "./components/manualPayment.js?v=20261210.29";
+import { API_BASE } from "./lib/siteConfig.js?v=20261211.1";
+import { initReceivingQrs } from "./components/manualPayment.js?v=20261211.8";
+import { initPaymentReceipt } from "./components/paymentReceipt.js?v=20261211.6";
 import { setSkeletonLoading, trackSkeletonImage, trackSkeletonImages } from "./lib/skeleton.js?v=20261210.2";
 
 const byId = (id) => document.getElementById(id);
@@ -13,7 +14,7 @@ trackSkeletonImages();
 const api = createBookingApi(API_BASE);
 const search = readRoomSearch();
 const bookingMessages = {
-  pending: ["Booking request received", "Your stay is pending. Contact the hotel with your reference to arrange payment. Staff will verify it before confirming your stay."],
+  pending: ["Booking request received", "The hotel received your receipt and will verify your payment before confirming your stay."],
   confirmed: ["Booking confirmed", "The hotel has confirmed your stay. Contact the hotel if you have questions."],
   cancelled: ["Booking cancelled", "Contact the hotel if you have questions or want to book another stay."]
 };
@@ -30,10 +31,11 @@ async function loadCheckout() {
       unavailable.hidden = false;
       return;
     }
-    if (!applyServerCatalog(await api.catalog(), API_BASE)) throw new Error("Invalid room catalog.");
+    const catalog = await api.catalog();
+    if (!applyServerCatalog(catalog, API_BASE)) throw new Error("Invalid room catalog.");
     const room = roomById(search.room);
     if (room?.property === search.property) {
-      initCheckout(search, room, propertyById(search.property));
+      initCheckout(search, room, propertyById(search.property), catalog.properties?.[search.property]?.phone);
       return;
     }
     unavailable.querySelector("p").textContent = "This room is no longer listed. Choose another room to continue.";
@@ -46,10 +48,8 @@ async function loadCheckout() {
 }
 loadCheckout();
 
-function buildReference(checkin) {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const suffix = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => alphabet[byte % alphabet.length]).join("");
-  return "TGB-" + checkin.replaceAll("-", "").slice(2) + "-" + suffix;
+function newRequestKey() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function renderStay(stay, selectedRoom, property, start, end, nights) {
@@ -80,16 +80,16 @@ function renderStay(stay, selectedRoom, property, start, end, nights) {
   renderPrice(byId("stay-price"), price.total, price.originalTotal);
 }
 
-function validateQuote(result, reference, nights) {
+function validateQuote(result, nights) {
   const quote = result?.quote;
-  return typeof result?.status === "string" && Object.hasOwn(bookingMessages, result.status) && result.reference === reference &&
+  return typeof result?.status === "string" && Object.hasOwn(bookingMessages, result.status) && typeof result.reference === "string" && /^[A-Z]{10}$/.test(result.reference) &&
     quote?.currency === "PHP" && quote.nights === nights &&
     Number.isFinite(quote.nightlyRate) && quote.nightlyRate > 0 && Number.isFinite(quote.total) && quote.total > 0 &&
     (quote.originalTotal === undefined || (Number.isFinite(quote.originalTotal) && quote.originalTotal >= quote.total &&
       Number.isInteger(quote.discountNights) && quote.discountNights > 0 && quote.discountNights <= nights));
 }
 
-function initCheckout(stay, selectedRoom, property) {
+function initCheckout(stay, selectedRoom, property, phone) {
   const start = fromISO(stay.checkin);
   const end = fromISO(stay.checkout);
   const nights = nightsBetween(start, end);
@@ -118,30 +118,74 @@ function initCheckout(stay, selectedRoom, property) {
   }
 
   renderStay(stay, selectedRoom, property, start, end, nights);
+  const paymentTitle = byId("payment-title");
+  const paymentStep = document.querySelector('[data-stage="payment"]');
+  const contact = byId("payment-contact");
+  const confirmation = byId("receipt-confirmation");
+  const guestSummary = {
+    name: byId("receipt-guest-name"), email: byId("receipt-guest-email"), phone: byId("receipt-guest-phone"),
+  };
+  const paidBy = byId("receipt-confirmation-account");
+  const showReceipt = initPaymentReceipt(byId("payment-receipt-form"), API_BASE);
+  const receivingQrs = initReceivingQrs(byId("booking-payment"), API_BASE, property);
+  const mobile = typeof phone === "string" && /^\+63(9\d{2})(\d{3})(\d{4})$/.exec(phone);
+  contact.href = mobile ? "tel:" + phone : "mailto:" + property.email;
+  contact.textContent = mobile ? "Call 0" + mobile.slice(1).join(" ") : "Email " + property.shortName;
   byId("booking-layout").hidden = false;
   const submitLabel = submit.textContent;
 
-  function showBookingResult(result) {
-    const showMethods = result.status === "pending";
-    const title = showMethods ? "Payment options" : "Booking status";
-    byId("payment-title").textContent = title;
-    document.querySelector('[data-stage="payment"]').textContent = title;
-    byId("checkout-methods").hidden = !showMethods;
+  function showBookingResult(result, transactionNumber = "") {
+    receivingQrs.close();
     const [status, message] = bookingMessages[result.status];
-    byId("booking-result-title").textContent = status;
+    paymentTitle.textContent = status;
+    paymentStep.textContent = transactionNumber ? "Receipt sent" : "Booking status";
     byId("booking-result-message").textContent = message;
     byId("payment-reference").textContent = result.reference;
-    const contact = byId("payment-contact");
-    contact.href = "mailto:" + property.email;
+    byId("payment-transaction").textContent = transactionNumber;
+    byId("payment-transaction-row").hidden = !transactionNumber;
+    byId("booking-result").hidden = false;
+    byId("checkout-methods").hidden = byId("payment-card-inquiry").hidden = true;
+    paymentTitle.focus();
+  }
+
+  function showReceiptConfirmation(result, receipt, guest) {
+    showBookingResult(result, receipt.reference);
+    for (const [field, element] of Object.entries(guestSummary)) element.textContent = guest[field];
+    byId("receipt-confirmation-booking").textContent = result.reference;
+    byId("receipt-confirmation-transaction").textContent = receipt.reference;
+    paidBy.textContent = typeof receipt.accountName === "string" ? receipt.accountName : "";
+    byId("receipt-confirmation-account-row").hidden = !paidBy.textContent;
+    byId("receipt-confirmation-email").textContent = ["queued", "sent"].includes(receipt.emailStatus)
+      ? "Please check your email for your booking reference. It may take a moment to arrive."
+      : "Save your booking reference. Contact the hotel if you need a copy.";
+    confirmation.showModal();
+  }
+
+  function clearGuestSummary() {
+    for (const element of Object.values(guestSummary)) element.textContent = "";
+    paidBy.textContent = "";
+  }
+
+  confirmation.addEventListener("close", () => {
+    clearGuestSummary();
+    paymentTitle.focus();
+  });
+
+  function openPayment(result, requestKey, guest) {
     contact.hidden = false;
-    if (showMethods) addReceivingQrs(byId("booking-payment"), property);
     for (const stageIndicator of document.querySelectorAll("[data-stage]")) {
       if (stageIndicator.dataset.stage === "payment") stageIndicator.setAttribute("aria-current", "step");
       else stageIndicator.removeAttribute("aria-current");
     }
     byId("guest-details").hidden = true;
     byId("booking-payment").hidden = false;
-    byId("payment-title").focus();
+    if (result.status !== "pending") {
+      showBookingResult(result);
+      return;
+    }
+    void receivingQrs.show(requestKey);
+    showReceipt(requestKey, (receipt) => showReceiptConfirmation(result, receipt, guest));
+    paymentTitle.focus();
   }
 
   async function checkAvailability() {
@@ -152,7 +196,7 @@ function initCheckout(stay, selectedRoom, property) {
     availability.classList.add("visually-hidden");
     availabilitySkeleton.hidden = false;
     try {
-      const snapshot = await api.availability();
+      const snapshot = await api.availability(stay);
       const booked = parseAvailabilityResponse(snapshot);
       isAvailable = guests <= selectedRoom.capacity && isFree(booked, selectedRoom.id, start, end);
       availability.textContent = isAvailable
@@ -181,6 +225,8 @@ function initCheckout(stay, selectedRoom, property) {
   form.addEventListener("change", handleGuestEdit);
   window.addEventListener("pagehide", ({ persisted }) => {
     if (!persisted) return;
+    if (confirmation.open) confirmation.close();
+    clearGuestSummary();
     form.reset();
     if (!saving) lastAttempt = null;
   });
@@ -201,15 +247,15 @@ function initCheckout(stay, selectedRoom, property) {
       notes: values.get("notes").trim() || null
     };
     const fingerprint = JSON.stringify(payload);
-    if (lastAttempt?.fingerprint !== fingerprint) lastAttempt = { fingerprint, reference: buildReference(stay.checkin) };
-    const { reference } = lastAttempt;
+    if (lastAttempt?.fingerprint !== fingerprint) lastAttempt = { fingerprint, idempotencyKey: newRequestKey() };
+    const { idempotencyKey } = lastAttempt;
     saving = true;
     fields.disabled = true;
     error.textContent = "";
     submit.textContent = "Saving your booking…";
     try {
-      const result = await api.createBooking({ ...payload, reference });
-      if (!validateQuote(result, reference, nights)) {
+      const result = await api.createBooking({ ...payload, idempotencyKey });
+      if (!validateQuote(result, nights)) {
         error.textContent = "We couldn't verify your booking request. Please try again or contact the hotel.";
         return;
       }
@@ -217,7 +263,7 @@ function initCheckout(stay, selectedRoom, property) {
       renderPrice(byId("stay-price"), result.quote.total, result.quote.originalTotal);
       byId("change-room").hidden = true;
       lastAttempt = null;
-      showBookingResult(result);
+      openPayment(result, idempotencyKey, { name: payload.guest_name, email: payload.email, phone: payload.phone });
       form.reset();
     } catch (issue) {
       if (issue.status === 409) {

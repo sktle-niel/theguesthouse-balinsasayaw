@@ -1,6 +1,9 @@
 # QR Ph bank artwork
 
-The checkout highlights four banking apps. The repository also keeps artwork collected for banks in the Sender/Receiver and Sender Only categories of the [BSP QR Ph P2M participant list dated October 31, 2026](https://www.bsp.gov.ph/PaymentAndSettlement/QR%20Ph%20P2M%20Participants.pdf). The logos identify banking apps.
+The checkout highlights Maya and MariBank. The repository also keeps artwork collected for banks in the Sender/Receiver and Sender Only categories of the [BSP QR Ph P2M participant list dated October 31, 2026](https://www.bsp.gov.ph/PaymentAndSettlement/QR%20Ph%20P2M%20Participants.pdf). The logos identify banking apps.
+
+- `../payment-maya.svg` uses the [Maya consumer logo](https://www.maya.ph/maya-updates).
+- `../payment-maribank.png` uses the favicon of the [MariBank Philippines website](https://www.maribank.ph/apply).
 
 The images below were resized and saved locally as WebP. The receiving QR comes from the selected property's payment configuration. Credits for the BDO, BPI, and Metrobank SVGs are in the [project README](../../../README.md#layout).
 
@@ -12,6 +15,7 @@ The images below were resized and saved locally as WebP. The receiving QR comes 
 - `chinabank.webp` — [Chinabank](https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/16/e4/7c/16e47c87-dcc2-80e3-8479-002ec3699dfb/AppIcon-0-0-1x_U007emarketing-0-7-0-85-220.png/100x100bb.jpg)
 - `cimb.webp` — [CIMB Bank PH](https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/4d/f9/bc/4df9bc7b-6b8a-0d5c-2124-57eb570f8825/AppIcon-0-0-1x_U007emarketing-0-6-0-P3-85-220.png/100x100bb.jpg)
 - `eastwest.webp` — [EastWest Rural Bank](https://www.eastwestruralbank.com.ph/ewrb-logo.png)
+- `eastwest-bank.webp` — [EastWest Bank](https://www.eastwestbanker.com/sites/default/files/2025-07/ew-logo.png)
 - `gotyme.webp` — [GoTyme Bank](https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/d4/05/66/d4056634-2e4f-d41e-a819-4a5e1d177dea/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/100x100bb.jpg)
 - `landbank.webp` — [LANDBANK](https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/fe/45/be/fe45bea8-c770-0915-53f4-f9f2669a202f/AppIcon-0-0-1x_U007ephone-0-1-0-85-220.png/100x100bb.jpg)
 - `maribank.webp` — [MariBank](https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/46/8f/c3/468fc365-9bad-8f83-3d5b-e79161e6af66/AppIcon-PH-0-0-1x_U007emarketing-0-8-0-85-220.png/100x100bb.jpg)

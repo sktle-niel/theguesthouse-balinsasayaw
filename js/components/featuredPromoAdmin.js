@@ -2,7 +2,7 @@ import { PROPERTIES, validPromotion } from "../lib/catalog.js?v=20261210.38";
 import { preparePhoto, photoPayload } from "../lib/catalogImages.js?v=20261209.39";
 import { formatPromoDates } from "../lib/roomPricing.js?v=20261210.38";
 import { featuredPosterUrl } from "../lib/featuredPromos.js?v=20261210.38";
-import { initCustomSelects } from "./customSelects.js?v=20261210.11";
+import { initCustomSelects } from "./customSelects.js?v=20261211.10";
 import { setSkeletonLoading, trackSkeletonImage } from "../lib/skeleton.js?v=20261210.2";
 
 export function initFeaturedPromoAdmin({ request, apiBase, notify, onExpired }) {

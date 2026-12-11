@@ -1,6 +1,28 @@
 # Balinsasayaw Stays — Current handoff and historical notes
 
-## Current handoff (2026-12-10)
+## Hostinger staging handoff (2026-12-11)
+
+The backend can serve the current frontend and `/api` from the same origin.
+The checkout uses a private retry key and displays the server-issued booking
+reference after the receipt is confirmed by the API. The reference is ten uppercase
+letters. The admin frontend uses a server-managed cookie and shows the tools
+allowed for the owner or booking staff account.
+
+The payment step accepts a receipt screenshot and suggests its reference or
+transaction number using local OCR. The guest checks the number and selects **Confirm receipt**.
+The confirmation dialog shows guest details and both references. With a verified
+sender configured, the backend queues a guest acknowledgment with the booking
+reference. Staff see the number and a private receipt link while the stay is pending.
+
+The owner can publish, replace, and remove receiving QR images in **Payment
+Gateway**. Each image belongs to one property and provider. Guests with a saved
+pending booking see only the receiving options for their property.
+
+The standalone Python preview still serves the catalog. The Hostinger release
+requires database migrations, HTTPS/proxy and owner email setup, and staging
+verification. [Backend runbook](../backend-guesth/README.md#hostinger-deployment)
+
+## Previous static handoff (2026-12-10)
 
 The frontend is in static mode while the replacement backend, database, and security controls are pending. The public pages use the client-approved property details, room rates, and photos. Booking, payment, live promos, owner sign-in, and password resets are unavailable. Sample bookings, the demo owner login, and browser-only room and promo editing have been removed from the frontend.
 

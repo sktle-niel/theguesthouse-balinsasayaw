@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Booking desk · Balinsasayaw Stays</title>
   <meta name="robots" content="noindex,nofollow,noarchive">
-  <meta name="referrer" content="no-referrer">
+  <meta name="referrer" content="same-origin">
   <link rel="icon" href="assets/black-swallow.png?v=20261207.1" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/admin.css?v=20261210.38">
+  <link rel="stylesheet" href="css/admin.css?v=20261211.11">
   <link rel="stylesheet" href="css/skeleton.css?v=20261210.1">
-  <script type="module" src="js/admin.js?v=20261210.38"></script>
+  <script type="module" src="js/admin.js?v=20261211.11"></script>
 </head>
 <body class="admin-body">
   <div class="session-toast-region" role="status" aria-atomic="true">
@@ -53,11 +53,15 @@
           <a class="admin-text-link" id="login-forgot" href="#forgot-password">Request a password change</a>
         </div>
         <div class="login-step" id="mfa-step" hidden>
-          <p class="mfa-context">Enter the six-digit verification code.</p>
+          <p class="mfa-context" id="login-code-expiry">The six-digit code expires 10 minutes after you request it.</p>
           <div class="login-field">
             <label for="admin-mfa">Verification code</label>
-            <input id="admin-mfa" name="mfa" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code">
+            <input id="admin-mfa" name="mfa" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" aria-describedby="login-code-expiry">
           </div>
+          <label class="login-remember">
+            <input id="admin-remember-device" name="rememberDevice" type="checkbox">
+            Keep me signed in on this device for 7 days
+          </label>
         </div>
         <div class="login-actions">
           <button class="admin-button admin-button-primary" id="login-submit" type="submit">Continue</button>
@@ -108,7 +112,7 @@
       <div class="admin-brand" aria-hidden="true">
         <img src="assets/black-swallow.png" width="22" height="19" alt="">
       </div>
-      <nav class="admin-nav" aria-label="Owner dashboard navigation">
+      <nav class="admin-nav" aria-label="Booking dashboard navigation">
         <a class="is-active" href="#overview" data-view="overview" aria-current="page">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>
           <span>Overview</span>
@@ -141,6 +145,10 @@
           <a href="#featured" data-view="featured">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h7.25L17 9.75a1.5 1.5 0 0 1 0 2.12L11.87 17a1.5 1.5 0 0 1-2.12 0L3 10.25V3zM6.75 6.75h.01"/></svg>
             <span>Featured promos</span>
+          </a>
+          <a href="#payment" data-view="payment">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h6v6H3zm12 0h6v6h-6zM3 15h6v6H3zm12 0h3v3h-3zm6-2v3m-3 5h3"/></svg>
+            <span>Payment Gateway</span>
           </a>
         </div>
       </nav>
@@ -179,7 +187,7 @@
             </button>
           </form>
           <dl class="account-info">
-            <div><dt>Role</dt><dd id="account-access">Administrator / Owner</dd></div>
+            <div><dt>Role</dt><dd id="account-access"></dd></div>
             <div><dt>Email address</dt><dd id="account-email"></dd></div>
           </dl>
           <p class="account-email-note">Sign-in codes, password change codes, and reset links go to this address.</p>
@@ -450,6 +458,49 @@
               </div>
             </form>
           </template>
+        </section>
+        <section id="payment-panel" aria-labelledby="workspace-title" hidden>
+          <p id="payment-gateway-status" role="status"></p>
+          <p id="payment-gateway-error" class="admin-error" role="alert"></p>
+          <div class="room-manager-toolbar">
+            <div class="room-manager-navigation">
+              <div class="room-property-tabs" role="tablist" aria-label="Properties">
+                <button class="admin-button admin-button-secondary" type="button" role="tab" id="payment-tab-guesthouse" data-payment-property="guesthouse" aria-selected="true" aria-controls="payment-gateway-editor">The Guesthouse</button>
+                <button class="admin-button admin-button-secondary" type="button" role="tab" id="payment-tab-kerusso" data-payment-property="kerusso" aria-selected="false" aria-controls="payment-gateway-editor" tabindex="-1">Kerusso Haven</button>
+              </div>
+            </div>
+          </div>
+          <div class="payment-gateway-layout" id="payment-gateway-editor" role="tabpanel" aria-labelledby="payment-tab-guesthouse">
+            <form class="payment-gateway-card room-editor" id="payment-gateway-form" method="post">
+              <h2>Receiving QR</h2>
+              <p class="room-card-detail">Upload the official QR from your bank or app. Guests will see it at checkout for the selected property.</p>
+              <label class="modal-picker-field payment-provider-picker"><span>Bank or app</span>
+                <select id="payment-gateway-provider" name="provider" disabled><option value="">Select a bank or app</option></select>
+              </label>
+              <label>Recipient name (optional)<input name="recipient" type="text" maxlength="100" autocomplete="off" placeholder="Name displayed by the receiving app"></label>
+              <label>QR image<input name="photo" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="payment-qr-format"></label>
+              <p class="room-card-detail" id="payment-qr-format">PNG, JPEG or WebP, up to 1 MB.</p>
+              <div class="room-manager-actions">
+                <button class="admin-button admin-button-primary" type="submit" name="saveQr" disabled>Publish QR</button>
+                <button class="admin-button admin-button-secondary" type="button" name="removeQr" hidden>Remove QR</button>
+              </div>
+            </form>
+            <div class="payment-gateway-card">
+              <h2>QR preview</h2>
+              <p class="room-card-detail" id="payment-gateway-preview-title">Select a bank or app to see its QR.</p>
+              <img id="payment-gateway-preview" alt="Receiving QR preview" hidden>
+            </div>
+          </div>
+          <dialog class="admin-dialog booking-confirmation" id="remove-payment-qr" aria-labelledby="remove-payment-qr-title">
+            <form class="admin-dialog-content" method="dialog">
+              <header class="admin-dialog-heading"><h2 id="remove-payment-qr-title">Remove this receiving QR?</h2></header>
+              <p>Guests will no longer see this QR at checkout.</p>
+              <div class="booking-confirm-actions">
+                <button class="admin-button admin-button-secondary" value="cancel" autofocus>Cancel</button>
+                <button class="admin-button admin-button-danger" value="remove">Remove QR</button>
+              </div>
+            </form>
+          </dialog>
         </section>
         <section id="overview-panel" aria-label="Booking overview">
           <div class="analytics-grid" id="overview-loading" aria-hidden="true" hidden>

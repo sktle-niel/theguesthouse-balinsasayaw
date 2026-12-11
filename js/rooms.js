@@ -1,10 +1,10 @@
-import { createBookingApi } from "./lib/bookingApi.js?v=20261210.38";
-import { API_BASE } from "./lib/siteConfig.js?v=20261210.38";
+import { createBookingApi } from "./lib/bookingApi.js?v=20261211.2";
+import { API_BASE } from "./lib/siteConfig.js?v=20261211.1";
 import { PROPERTIES, ROOMS, propertyById, applyServerCatalog } from "./lib/catalog.js?v=20261210.38";
 import { addDays, fromISO, isStayLengthValid, MAX_STAY_NIGHTS, nightsBetween, pretty, toISO, todayInPalawanISO } from "./lib/dates.js?v=20261207.18";
 import { parseAvailabilityResponse } from "./lib/availability.js?v=20261210.38";
 import { readRoomSearch, saveRoomSearch } from "./lib/roomSearch.js?v=20261210.38";
-import { initCustomSelects } from "./components/customSelects.js?v=20261210.11";
+import { initCustomSelects } from "./components/customSelects.js?v=20261211.10";
 import { initDateRangePicker } from "./components/dateRangePicker.js?v=20261210.33";
 import { renderRoomResults } from "./components/roomResults.js?v=20261210.38";
 import { setSkeletonLoading, trackSkeletonImages } from "./lib/skeleton.js?v=20261210.2";
@@ -27,6 +27,7 @@ const today = fromISO(todayInPalawanISO());
 let booked = [];
 let state = "loading";
 let checkedAt = 0;
+let checkedStay = "";
 let requestId = 0;
 
 const saved = readRoomSearch();
@@ -106,13 +107,14 @@ async function checkRooms(forceRefresh = false) {
     render(search);
     return;
   }
-  if (!forceRefresh && state === "ready" && Date.now() - checkedAt < 30_000) { render(search); return; }
+  const stayKey = search.checkin + "/" + search.checkout;
+  if (!forceRefresh && state === "ready" && checkedStay === stayKey && Date.now() - checkedAt < 30_000) { render(search); return; }
   const thisRequest = ++requestId;
   state = "loading";
   submit.disabled = true;
   render(search);
   try {
-    const [catalog, response] = await Promise.allSettled([api.catalog(), api.availability()]);
+    const [catalog, response] = await Promise.allSettled([api.catalog(), api.availability(search)]);
     if (thisRequest !== requestId) return;
     const catalogReady = catalog.status === "fulfilled" && applyServerCatalog(catalog.value, API_BASE);
     if (catalog.status === "rejected") throw catalog.reason;
@@ -122,6 +124,7 @@ async function checkRooms(forceRefresh = false) {
     if (thisRequest !== requestId) return;
     booked = ranges;
     checkedAt = Date.now();
+    checkedStay = stayKey;
     state = "ready";
   } catch (issue) {
     if (thisRequest !== requestId) return;

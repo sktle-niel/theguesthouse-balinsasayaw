@@ -1,4 +1,4 @@
-import { requestApi } from "../lib/apiRequest.js?v=20261210.1";
+import { requestApi } from "../lib/apiRequest.js?v=20261211.2";
 import { setSkeletonLoading } from "../lib/skeleton.js?v=20261210.2";
 
 const byId = (id) => document.getElementById(id);
@@ -34,7 +34,7 @@ export function initAdminAccount({ apiBase, onSignedIn, onSignedOut, notify }) {
   const changeForgot = byId("change-forgot");
   const logoutButton = byId("logout-button");
 
-  let adminToken = "";
+  let signedIn = false;
   let signedInEmail = "";
   let ownerAuthEnabled = false;
   let loginChallenge = "";
@@ -49,11 +49,10 @@ export function initAdminAccount({ apiBase, onSignedIn, onSignedOut, notify }) {
   function request(path, { method = "GET", body, signal, binary = false } = {}) {
     if (!apiBase) return Promise.reject(new Error("Owner sign-in is currently unavailable."));
     return requestApi(apiBase + path, {
-      method, signal, cache: "no-store",
+      method, signal, cache: "no-store", credentials: "same-origin", referrerPolicy: "same-origin",
       headers: {
         Accept: binary ? "image/*" : "application/json",
         ...(body !== undefined && { "Content-Type": "application/json" }),
-        ...(adminToken && { "X-Admin-Token": adminToken }),
       },
       ...(body !== undefined && { body: JSON.stringify(body) }),
     }, { binary, fallback: "Request failed." });
@@ -84,19 +83,24 @@ export function initAdminAccount({ apiBase, onSignedIn, onSignedOut, notify }) {
     if (credentials) {
       loginChallenge = "";
       mfaInput.value = "";
+      loginForm.elements.rememberDevice.checked = false;
     }
     loginNote.textContent = credentials
-      ? "Sign in with your owner email and password."
+      ? "Sign in with your work email and password."
       : "Enter the verification code sent to your email.";
     loginError.textContent = "";
     if (focus) (credentials ? emailInput : mfaInput).focus();
   }
 
-  function signIn(email) {
-    signedInEmail = email;
+  function signIn(account, announce = false) {
+    if (typeof account?.email !== "string" || !account.email.includes("@") || account.email.length > 254 ||
+        !["owner", "staff"].includes(account.role)) throw new Error("Could not verify this account.");
+    signedIn = true;
+    signedInEmail = account.email;
+    byId("account-access").textContent = account.role === "owner" ? "Administrator / Owner" : "Booking staff";
     login.hidden = true;
-    onSignedIn();
-    notify("You’re logged in.");
+    onSignedIn(account.role);
+    if (announce) notify("You’re logged in.");
   }
 
   function closeMenu() {
@@ -104,7 +108,7 @@ export function initAdminAccount({ apiBase, onSignedIn, onSignedOut, notify }) {
   }
 
   function signOut(message = "") {
-    adminToken = "";
+    signedIn = false;
     signedInEmail = "";
     byId("account-email").textContent = "";
     closeMenu();
@@ -146,13 +150,12 @@ export function initAdminAccount({ apiBase, onSignedIn, onSignedOut, notify }) {
         loginError.textContent = "Enter the six-digit verification code.";
         return;
       }
-      const { session: token, account } = await authRequest("verify", { challenge: loginChallenge, code: mfaInput.value });
-      if (typeof token !== "string" || !authTokenPattern.test(token) || typeof account?.email !== "string" ||
-          !account.email.includes("@") || account.email.length > 254) throw new Error("Could not verify this account.");
-      adminToken = token;
+      const { account } = await authRequest("verify", {
+        challenge: loginChallenge, code: mfaInput.value, rememberDevice: loginForm.elements.rememberDevice.checked,
+      });
       loginChallenge = "";
       loginForm.reset();
-      signIn(account.email);
+      signIn(account, true);
     } catch (error) {
       loginError.textContent = error.message;
     } finally {
@@ -178,7 +181,7 @@ export function initAdminAccount({ apiBase, onSignedIn, onSignedOut, notify }) {
       change: "Change password", forgot: "Request a password change", reset: "Set a new password", verify: "Verify password change",
     }[mode];
     byId("password-dialog-note").textContent = forgot
-      ? "Enter the owner email address. We’ll send a one-time link to set a new password."
+      ? "Enter your work email address to request a one-time reset link."
       : verifying
         ? "Enter the verification code sent to your account email."
         : "Use at least 12 characters. You’ll sign in again after saving.";
@@ -226,7 +229,7 @@ export function initAdminAccount({ apiBase, onSignedIn, onSignedOut, notify }) {
       if (mode === "forgot") {
         await authRequest("forgot-password", { email: recoveryEmail.value.trim() });
         passwordDialog.close();
-        notify("If the address matches the owner account, we’ll email a reset link.");
+        notify("If the address matches an account, we’ll email a reset link.");
         return;
       }
       if (mode === "change") {
@@ -261,10 +264,18 @@ export function initAdminAccount({ apiBase, onSignedIn, onSignedOut, notify }) {
     accountMenu.open = false;
     accountToggle.focus();
   });
-  logoutButton.addEventListener("click", () => {
-    if (adminToken) void authRequest("logout").catch(() => {});
-    signOut();
-    notify("You’re logged out.");
+  logoutButton.addEventListener("click", async () => {
+    if (!signedIn || logoutButton.disabled) return;
+    logoutButton.disabled = true;
+    try {
+      await authRequest("logout");
+      signOut();
+      notify("You’re logged out.");
+    } catch {
+      notify("Could not sign out. Please try again.");
+    } finally {
+      logoutButton.disabled = false;
+    }
   });
   for (const dialog of [accountDialog, passwordDialog]) {
     dialog.addEventListener("click", (event) => {
@@ -276,7 +287,7 @@ export function initAdminAccount({ apiBase, onSignedIn, onSignedOut, notify }) {
 
   window.addEventListener("pagehide", ({ persisted }) => {
     if (!persisted) return;
-    if (adminToken) signOut();
+    if (signedIn) signOut();
     else {
       loginForm.reset();
       setAuthStep("credentials", false);
@@ -293,12 +304,16 @@ export function initAdminAccount({ apiBase, onSignedIn, onSignedOut, notify }) {
       loginNote.textContent = "Owner sign-in is currently unavailable.";
       return;
     }
-    void request("/api/admin/auth/config").then((data) => {
+    void request("/api/admin/auth/config").then(async (data) => {
       ownerAuthEnabled = data.enabled === true;
       if (ownerAuthEnabled && !login.hidden && authStep === "credentials") {
         loginForm.hidden = false;
         setAuthStep("credentials", false);
         if (resetToken) openPasswordDialog("reset");
+        else {
+          try { signIn((await request("/api/admin/auth/session")).account); }
+          catch (error) { if (error.status !== 401) throw error; }
+        }
       } else if (!ownerAuthEnabled) loginNote.textContent = "Owner sign-in is unavailable on this site.";
     }).catch(() => {
       loginNote.textContent = "Owner sign-in could not load. Refresh to try again.";
@@ -306,6 +321,8 @@ export function initAdminAccount({ apiBase, onSignedIn, onSignedOut, notify }) {
       setSkeletonLoading(loginForm, loginLoading, false);
     });
   }
+
+  window.addEventListener("pageshow", ({ persisted }) => { if (persisted) start(); });
 
   return {
     start, request, closeMenu,
