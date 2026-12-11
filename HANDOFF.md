@@ -26,8 +26,12 @@ labeled, borderless action icons, with green Enabled status, red Disabled
 status, and a red Trash icon.
 
 The standalone Python preview serves the catalog. Both GitHub review branches
-use `feat/two-property-booking`. Production setup and verification are tracked
-in the [backend handoff](../backend-guesth/HANDOFF.md) and [release tasks](TASKS.md).
+use `feat/two-property-booking`. On a new laptop, clone both repos as siblings and
+follow the [backend continuation guide](../backend-guesth/BACKEND-NEXT-STEPS.md).
+The backend snapshot carries eight rooms and two saved room promos into a new
+local database with zero bookings. The live Hostinger API returned HTTP 503, and
+verified Resend delivery is still pending. See the
+[backend handoff](../backend-guesth/HANDOFF.md) and [release tasks](TASKS.md).
 
 ## Previous static handoff (2026-12-10)
 
