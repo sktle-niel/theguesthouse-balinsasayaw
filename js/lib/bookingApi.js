@@ -1,4 +1,4 @@
-import { requestApi } from "./apiRequest.js?v=20261210.1";
+import { requestApi } from "./apiRequest.js?v=20261211.2";
 
 export function createBookingApi(origin) {
   const base = origin?.replace(/\/$/, "");
@@ -8,7 +8,10 @@ export function createBookingApi(origin) {
   }
   return {
     catalog() { return request("/api/catalog"); },
-    availability() { return request("/api/availability"); },
+    availability({ checkin, checkout }) {
+      const dates = new URLSearchParams({ checkin, checkout });
+      return request("/api/availability?" + dates);
+    },
     createBooking(payload) {
       return request("/api/bookings", {
         method: "POST",

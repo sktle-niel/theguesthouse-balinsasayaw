@@ -1,10 +1,10 @@
-export async function requestApi(url, options = {}, { binary = false, fallback = "The server could not complete this request." } = {}) {
+export async function requestApi(url, options = {}, { binary = false, fallback = "The server could not complete this request.", timeoutMs = 15_000 } = {}) {
   const { signal, ...request } = options;
   const controller = new AbortController();
   const abort = () => controller.abort(signal.reason);
   if (signal?.aborted) abort();
   else signal?.addEventListener("abort", abort, { once: true });
-  const timeout = setTimeout(() => controller.abort(), 15_000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     const response = await fetch(url, { ...request, signal: controller.signal });

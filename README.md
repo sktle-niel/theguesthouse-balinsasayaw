@@ -6,17 +6,20 @@ Static booking site for The Guesthouse and Kerusso Haven by Balinsasayaw in Puer
 
 The public site shows the published room catalog and photos for both properties. Room availability is unverified, and checkout, payment, owner sign-in, password resets, and live promos are unavailable while the API is disconnected.
 
-The shared API clients are ready for a future backend. Once the replacement serves and protects `/api` on the same origin, enable it in `js/lib/siteConfig.js` and verify the complete booking and owner flows before release. [Backend handoff](https://github.com/sktle-niel/backend-guesth/blob/feat/two-property-booking/HANDOFF.md)
+The backend can serve the site and `/api` on one origin via `FRONTEND_DIR`. A
+standalone static preview keeps its API connection disabled. See the
+[backend deployment guide](../backend-guesth/README.md#hostinger-deployment).
 
 ## Booking flow with a backend
 
 1. A guest chooses a property, dates, and guests on the home page, then moves to `rooms.html`. The room page can switch hotels and shows availability for every room type from the backend. It does not invent free rooms when the API is unavailable.
-2. Selecting an available room opens `booking.html` with a stay summary and guest details form. The page checks availability, saves a pending booking, then displays its reference and server price quote.
-3. Guests open the GCash or Bank Transfer dropdown. Each dropdown shows the selected hotel's approved receiving QR when configured, with contact instructions as the fallback. Staff check payment and availability before confirming the stay. See `HANDOFF.md` for the remaining staff dashboard work.
+2. Selecting an available room opens `booking.html` with a stay summary and guest details form. The page checks availability, saves a pending booking, then displays the server price quote and payment options.
+3. Guests open GCash, Bank Transfer, or PayPal to see the selected hotel's receiving QR when available. Bank Transfer lists the banks and apps configured for that property. For payment questions, checkout shows the property's published mobile number or an email link when a number is unavailable.
+4. After paying, guests upload a JPEG, PNG, or WebP receipt screenshot up to 3 MB. The API reads the image locally and suggests the transaction number when it finds one. Guests check or enter that number, fill in the name on the account used to pay, and select **Confirm receipt**. The server acknowledgment opens a dialog with the guest details, booking reference, transaction number, and payment account name. When email delivery is configured, the backend queues an acknowledgment email with the booking reference. The booking stays pending until staff review the payment and recheck availability.
 
 If a retry returns a booking the hotel has already confirmed or cancelled, checkout shows that status and the saved reference. Payment options are shown for pending bookings.
 
-The frontend is static HTML, CSS, and native JavaScript modules. The checkout keeps the same request reference when retrying the same booking details. The API returns the original stored quote. [Previous API contract and booking algorithm](https://github.com/sktle-niel/backend-guesth/blob/feat/two-property-booking/README.md#booking-and-availability-algorithm)
+The frontend is static HTML, CSS, and native JavaScript modules. The checkout reuses its private retry key for the same booking details. The API returns the saved quote and a ten-letter public reference such as `HAWKDJHKJA`. [Previous API contract and booking algorithm](https://github.com/sktle-niel/backend-guesth/blob/feat/two-property-booking/README.md#booking-and-availability-algorithm)
 
 ## Layout
 
@@ -24,6 +27,7 @@ The frontend is static HTML, CSS, and native JavaScript modules. The checkout ke
 | --- | --- |
 | `index.html` | Guest-facing sections and stay search |
 | `booking.html`, `js/booking.js` | Room summary, guest details, pending request, and manual payment options |
+| `js/components/paymentReceipt.js` | Receipt image upload, detected or manually entered transaction number, and submission |
 | `admin.html`, `js/admin.js`, `css/admin.css` | Booking Overview, pending bookings, stay schedule, history, and booking Trash |
 | `rooms.html` | Hotel filter, search controls, and room availability |
 | `css/style.css` | Design tokens, layout, components, responsive rules |
@@ -34,10 +38,11 @@ The frontend is static HTML, CSS, and native JavaScript modules. The checkout ke
 | `js/lib/roomSearch.js` | Per-tab search and selected-room handoff |
 | `js/lib/catalog.js` | Property details, room copy, photos, and initial rates; the API owns the payable quote |
 | `js/components/roomManagement.js` | Admin room editor, property tabs, and Room Trash |
-| `js/components/adminAccount.js` | Owner sign-in, password flows, and in-memory API session |
+| `js/components/adminAccount.js` | Owner and staff sign-in, password flows, and cookie-based session UI |
 | `js/components/adminBookingRows.js` | Booking rows and in-place updates for the owner dashboard |
 | `js/components/adminPromotionFields.js` | Shared date selection and validation for admin discounts |
 | `js/components/featuredPromoAdmin.js` | Featured promotion selection and poster upload |
+| `js/components/paymentGatewayAdmin.js`, `js/components/manualPayment.js` | Owner receiving QR settings and guest checkout display |
 | `js/components/heroSlideshow.js`, `js/components/gallery.js` | Rooftop hero transitions, gallery navigation, and lightbox |
 | `js/lib/bookingApi.js` | JSON API calls and HTTP errors |
 | `js/lib/apiRequest.js` | Shared customer and staff request timeout, cancellation, and response handling |
@@ -47,11 +52,11 @@ The frontend is static HTML, CSS, and native JavaScript modules. The checkout ke
 | `.htaccess` | HTTPS, clean URLs, compression, cache rules |
 | `AGENTS.md` | Engineering rules for future changes |
 
-Checkout brand marks are sourced from Wikimedia Commons ([BDO](https://commons.wikimedia.org/wiki/File:BDO_Unibank_(logo).svg), [BPI](https://commons.wikimedia.org/wiki/File:Official_BPI_Logo.svg), [Metrobank](https://commons.wikimedia.org/wiki/File:Metropolitan_Bank_and_Trust_Company.svg), and [Visa](https://commons.wikimedia.org/wiki/File:Visa_Inc._logo_(2021%E2%80%93present).svg)). The BPI mark is credited to Bank of the Philippine Islands under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and displayed without visual changes.
+The stored BDO, BPI, Metrobank, and Visa assets come from Wikimedia Commons ([BDO](https://commons.wikimedia.org/wiki/File:BDO_Unibank_(logo).svg), [BPI](https://commons.wikimedia.org/wiki/File:Official_BPI_Logo.svg), [Metrobank](https://commons.wikimedia.org/wiki/File:Metropolitan_Bank_and_Trust_Company.svg), and [Visa](https://commons.wikimedia.org/wiki/File:Visa_Inc._logo_(2021%E2%80%93present).svg)). The BPI mark is credited to Bank of the Philippine Islands under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and displayed without visual changes.
 
-The bank dropdown highlights BDO, BPI, Metrobank, and UnionBank as examples of Philippine online banking options. Guests can use any participating app with the property's approved QR Ph code. [PayMongo's bank options](https://docs.paymongo.com/docs/payment-acceptance-direct-online-banking) · [Image sources](assets/img/banks/SOURCES.md)
+The bank dropdown highlights Maya (PayMaya) and MariBank. The card inquiry uses the supplied Visa, Discover, American Express, and Mastercard strip. PayPal has its own option. [Image sources](assets/img/banks/SOURCES.md)
 
-To enable a receiving QR, add the hotel's approved public QR image to `assets/img/` and set the corresponding entry in `js/components/manualPayment.js` to `{ image, recipient }`. Use the site-relative image path and the exact recipient name shown by the receiving app. The image is loaded only after the booking API acknowledges the saved request.
+Sign in as the owner and open **Payment Gateway**. Open the property's tab and choose a bank or app from the logo list. Optionally enter the recipient name shown by the receiving app and upload the property's official QR as a PNG, JPEG, or WebP up to 1 MB. Preview the image and select **Publish QR**. Each property and provider can have one published QR. Select the same pair to replace or remove it. Checkout retrieves the QR after the booking API saves an eligible pending request. Staff still verify the receipt before accepting the stay.
 
 ## Local preview
 
@@ -63,7 +68,7 @@ python scripts/preview.py
 
 Open `http://127.0.0.1:8787/` or `http://127.0.0.1:8787/rooms` to browse both properties. The local server serves frontend files. Direct requests to `/api` return HTTP 503.
 
-Open `/booking` and `/admin` to check their unavailable states. With a backend configured, owner access requires email, password, and an email verification code. **Request a password change** sends a single-use reset link to the configured owner.
+Open `/booking` and `/admin` to check their unavailable states. With a backend configured, owner and staff access requires a work email, password, and an email verification code. **Request a password change** sends a single-use reset link to the configured owner.
 
 ## Booking desk with a backend
 
@@ -101,11 +106,13 @@ Run `node --check js/main.js` and `node --check js/admin.js` for JavaScript synt
 
 ## Deployment
 
-The current frontend changes are on the `feat/two-property-booking` review branch. Hostinger deploys from Git `main` to `public_html`. Before enabling the new API, configure same-origin routing for `/api` and verify the integration. [Current release handoff](HANDOFF.md)
+The current frontend changes are on the `feat/two-property-booking` review branch. Stage the frontend with the Express backend for a same-origin Hostinger deployment. Verify the full booking and admin flows before cutover. [Current release handoff](HANDOFF.md)
 
 Hostinger caches CSS and JavaScript. Bump `?v=` on the changed assets in the loading HTML pages and module imports. Keep backend secrets out of this repository.
 
-The browser security policy restricts script requests and API connections to the same origin. Checkout and admin documents use `Cache-Control: no-store`. Browser restores clear owner session data and guest form fields. Public static assets use the existing versioned cache.
+The browser security policy restricts script requests and API connections to the same origin. Checkout and admin documents use `Cache-Control: no-store`. Browser restores clear guest form fields and recheck the server session before displaying the dashboard. Public static assets use the existing versioned cache.
+
+Admin sessions survive browser restart for up to eight hours. During sign-in, select **Keep me signed in on this device for 7 days** on the verification form to use a seven-day session. **Log out** ends the current session immediately.
 
 ## Contact
 

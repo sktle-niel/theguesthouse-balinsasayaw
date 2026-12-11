@@ -1,18 +1,18 @@
 import { focusInPanel, initFloatingPanel } from "./floatingPanel.js?v=20261210.5";
 
 // Keep the native select as the form value and fallback when JavaScript is unavailable.
-export function initCustomSelects(selectors, { floating = false } = {}) {
+export function initCustomSelects(selectors, { floating = false, iconForOption } = {}) {
   const controls = [];
   for (const selector of selectors) {
     const select = document.querySelector(selector);
     const label = select?.labels[0];
     if (!select || !label || select.hidden || !select.options.length) continue;
-    controls.push(enhanceSelect(select, label, floating));
+    controls.push(enhanceSelect(select, label, floating, iconForOption));
   }
   return controls;
 }
 
-function enhanceSelect(select, label, floating) {
+function enhanceSelect(select, label, floating, iconForOption) {
   const listeners = new AbortController();
   const { signal } = listeners;
   const field = select.parentElement;
@@ -33,6 +33,24 @@ function enhanceSelect(select, label, floating) {
   let options = [];
   let choices = [];
 
+  function renderLabel(button, option, fallback = "") {
+    const text = option?.label || fallback;
+    const value = option?.value ?? "";
+    if (button.dataset.label === text && button.dataset.optionValue === value) return;
+    button.dataset.label = text;
+    button.dataset.optionValue = value;
+    const path = iconForOption?.(value);
+    button.replaceChildren();
+    if (path) {
+      const icon = document.createElement("img");
+      icon.className = "cs-option-icon";
+      icon.alt = "";
+      icon.src = path;
+      button.append(icon);
+    }
+    button.append(text);
+  }
+
   function syncSelection() {
     const nextOptions = [...select.options];
     if (options.length !== nextOptions.length || nextOptions.some((option, index) => option !== options[index])) {
@@ -42,7 +60,6 @@ function enhanceSelect(select, label, floating) {
         const button = document.createElement("button");
         button.className = "cs-opt";
         button.type = "button";
-        button.textContent = option.label;
         button.addEventListener("click", () => {
           const changed = select.selectedIndex !== index;
           select.selectedIndex = index;
@@ -56,11 +73,11 @@ function enhanceSelect(select, label, floating) {
     }
     trigger.disabled = select.disabled;
     if (trigger.disabled) close();
-    const current = select.selectedOptions[0]?.label || "Select";
-    trigger.textContent = current;
-    trigger.setAttribute("aria-label", fieldName + ": " + current);
+    renderLabel(trigger, select.selectedOptions[0], "Select");
+    trigger.setAttribute("aria-label", fieldName + ": " + trigger.dataset.label);
     choices.forEach((button, index) => {
       const option = options[index];
+      renderLabel(button, option);
       button.disabled = option.disabled || option.closest("optgroup")?.disabled === true;
       button.parentElement.hidden = option.hidden;
       button.setAttribute("aria-pressed", String(index === select.selectedIndex));

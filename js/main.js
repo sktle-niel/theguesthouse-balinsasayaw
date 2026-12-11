@@ -3,12 +3,12 @@ import { toISO, fromISO, addDays, isStayLengthValid, MAX_STAY_NIGHTS, todayInPal
 import { readRoomSearch, saveRoomSearch } from "./lib/roomSearch.js?v=20261210.38";
 import { initGallery } from "./components/gallery.js?v=20261210.29";
 import { initHeroSlideshow } from "./components/heroSlideshow.js?v=20261210.2";
-import { initCustomSelects } from "./components/customSelects.js?v=20261210.11";
+import { initCustomSelects } from "./components/customSelects.js?v=20261211.10";
 import { initQuickBooking } from "./components/quickBooking.js?v=20261210.33";
 import { renderPropertyCards } from "./components/propertyCards.js?v=20261207.28";
-import { initHomePromo } from "./components/homePromo.js?v=20261210.38";
+import { initHomePromo } from "./components/homePromo.js?v=20261211.2";
 import { PROPERTIES, propertyById } from "./lib/catalog.js?v=20261210.38";
-import { API_BASE, isLoopback } from "./lib/siteConfig.js?v=20261210.38";
+import { API_BASE, isLoopback } from "./lib/siteConfig.js?v=20261211.1";
 import { trackSkeletonImages } from "./lib/skeleton.js?v=20261210.2";
 
 /* Balinsasayaw Stays booking page. Booking and payment state live in the API. */

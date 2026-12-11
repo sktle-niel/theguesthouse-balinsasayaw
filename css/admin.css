@@ -81,7 +81,7 @@ svg {
   color: var(--admin-ink); background: var(--admin-paper);
 }
 .icon-button:hover { background: var(--admin-soft); }
-#sidebar-toggle, #account-toggle { border: 0; }
+#sidebar-toggle, #account-toggle, #refresh-button { border: 0; }
 .account-menu { position: relative; }
 .account-menu summary { cursor: pointer; list-style: none; }
 .account-menu summary::-webkit-details-marker { display: none; }
@@ -367,6 +367,8 @@ svg {
 .login-actions { display: grid; gap: 7px; margin-top: 14px; }
 .login-actions .admin-button { width: 100%; }
 .mfa-context { margin: 0; color: var(--admin-muted); font-size: .82rem; }
+.login-remember { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: .82rem; cursor: pointer; }
+.login-remember input { width: 16px; height: 16px; margin: 0; flex: none; }
 
 @media (max-width: 860px) {
   :root { --admin-sidebar-width: 76px; }
@@ -605,6 +607,25 @@ svg {
 .featured-poster { display: block; max-width: 100%; max-height: 200px; object-fit: contain; border-radius: var(--admin-control-radius); }
 .featured-poster.skeleton-media { width: min(100%, 150px); height: 200px; }
 #featured-panel p:empty { display: none; }
+
+.payment-gateway-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; gap: 14px; }
+.payment-gateway-card { display: grid; gap: 12px; min-width: 0; padding: 16px; border: 1px solid var(--admin-line); border-radius: var(--admin-card-radius); }
+.payment-gateway-card h2 { margin: 0; font-size: 1rem; }
+.payment-gateway-card p { margin: 0; }
+.payment-provider-picker .cs-trigger, .payment-provider-picker .cs-opt {
+  display: flex; align-items: center; justify-content: flex-start; gap: 8px; overflow-wrap: anywhere;
+}
+.payment-provider-picker .cs-trigger::after { margin-inline-start: auto; }
+.payment-provider-picker .cs-option-icon {
+  width: 60px; height: 29px; flex: none; object-fit: contain;
+}
+.payment-gateway-card input[type="file"] { padding: 0; max-width: 100%; }
+.payment-gateway-card input[type="file"]::file-selector-button {
+  min-height: 42px; margin-inline-end: 10px; padding: 6px 12px; border: 0; border-inline-end: 1px solid var(--admin-line);
+  color: var(--admin-ink); background: var(--admin-soft); font: inherit; font-weight: 700; cursor: pointer;
+}
+#payment-gateway-preview { width: min(100%, 280px); height: auto; max-height: 360px; object-fit: contain; object-position: left center; }
+#payment-panel > p:empty { display: none; }
 
 .admin-login-skeleton .skeleton-control:last-child { margin-top: 10px; }
 .admin-skeleton-room-photo { --skeleton-height: auto; --skeleton-radius: 0; aspect-ratio: 16 / 9; }

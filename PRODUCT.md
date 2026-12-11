@@ -32,11 +32,11 @@ Kerusso photos in `assets/img/kerusso/` came from `C:/Users/user/Downloads/imgk`
 
 ## Booking and payment
 
-The current frontend shows the published catalog while the new backend is pending. Live availability, checkout, payment, and owner sign-in are disabled. The paragraphs below describe the integrated flow.
+The standalone preview shows the published catalog. The same-origin Express deployment enables the booking and admin flows after the database and server environment are configured.
 
-Guests choose a property, check-in/out, guests, and room. The API owns availability, room capacity, and the price quote. The frontend sends a stable booking reference and waits for a successful pending booking write before displaying the reference, server quote, and payment options. Guests use the selected property's approved GCash or bank transfer QR when configured, or contact that property for payment instructions. Bank logos are examples of apps, and Visa identifies the separate in-person card inquiry.
+Guests choose a property, check-in/out, guests, and room. The API owns availability, room capacity, and the price quote. The frontend sends a stable retry key and waits for a successful pending booking write before displaying the server quote and payment options. The owner publishes a receiving QR per property and bank or app in **Payment Gateway**. Guests can see that property's QR under GCash, Bank Transfer, or PayPal. Bank Transfer highlights Maya (PayMaya) and MariBank. Guests contact the hotel for payment details when a QR is unavailable or to ask about in-person card payments. Checkout shows a tap-to-call button when the property has a published mobile number and uses its email otherwise.
 
-Staff verify payment manually and confirm the stay after rechecking availability. The customer checkout shows that the booking request is pending and collects no payment credentials. Owner sign-in is implemented and needs production email configuration and delivery verification. [Release handoff](HANDOFF.md)
+After paying, guests upload a receipt screenshot. Checkout tries to read its reference or transaction number locally on the backend. The guest checks or enters the number, fills in the payment account holder's name, and selects **Confirm receipt**. After the API acknowledges the receipt, a dialog shows the guest details, ten-letter booking reference, transaction number, and payment account name. With email configured, the guest receives a booking request acknowledgment containing the booking reference and stay details. Staff review the private screenshot, account name, and submitted number, verify the payment manually, and confirm the stay after rechecking availability. Checkout keeps the booking pending and collects no payment credentials. Owner sign-in needs production email configuration and delivery verification. [Release handoff](HANDOFF.md)
 
 ## Owner workflow
 

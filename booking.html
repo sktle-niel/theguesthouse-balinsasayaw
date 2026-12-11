@@ -8,9 +8,9 @@
   <title>Request a booking · Balinsasayaw Stays</title>
   <link rel="icon" href="assets/black-swallow.png" type="image/png">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="css/style.css?v=20261210.32">
+  <link rel="stylesheet" href="css/style.css?v=20261211.8">
   <link rel="stylesheet" href="css/skeleton.css?v=20261210.1">
-  <script type="module" src="js/booking.js?v=20261210.38"></script>
+  <script type="module" src="js/booking.js?v=20261211.8"></script>
 </head>
 <body>
   <header class="results-header">
@@ -91,10 +91,12 @@
 
         <section class="checkout-panel" id="booking-payment" aria-labelledby="payment-title" hidden>
           <h2 id="payment-title" tabindex="-1">Payment options</h2>
-          <div class="checkout-request">
-            <p><strong id="booking-result-title"></strong></p>
-            <p>Booking reference <strong id="payment-reference"></strong></p>
+          <div class="checkout-request" id="booking-result" hidden>
             <p id="booking-result-message"></p>
+            <dl class="checkout-facts">
+              <div><dt>Booking reference</dt><dd id="payment-reference"></dd></div>
+              <div id="payment-transaction-row" hidden><dt>Transaction number</dt><dd id="payment-transaction"></dd></div>
+            </dl>
           </div>
           <ul class="checkout-methods" id="checkout-methods" aria-label="Ways to arrange payment">
             <li>
@@ -102,53 +104,106 @@
                 <summary><img src="assets/img/gcash-logo.png" width="14" height="14" alt="">GCash</summary>
                 <div class="checkout-method-body">
                   <p data-qr-fallback>Ask the hotel for its official GCash QR and the amount due before transferring.</p>
+                  <p data-qr-status role="status"></p>
                 </div>
               </details>
             </li>
             <li>
               <details class="checkout-method" name="checkout-payment-method" data-payment-method="bank">
                 <summary>
-                  <span class="visually-hidden">Bank Transfer</span>
-                  <span class="checkout-bank-logos" aria-hidden="true">
-                    <img src="assets/img/payment-bdo.svg" width="38" height="13" alt="">
-                    <img src="assets/img/payment-bpi.svg" width="23" height="18" alt="">
-                    <img src="assets/img/payment-metrobank.svg" width="54" height="11" alt="">
-                    <img src="assets/img/banks/unionbank.webp" width="44" height="11" alt="">
+                  <span>Bank Transfer</span>
+                  <span class="checkout-bank-logos">
+                    <img src="assets/img/payment-maya.svg" width="55" height="16" alt="Maya (PayMaya)">
+                    <span class="checkout-bank-mark">
+                      <img src="assets/img/payment-maribank.png" width="18" height="18" alt="">
+                      <span>MariBank</span>
+                    </span>
                   </span>
                 </summary>
                 <div class="checkout-method-body">
+                  <label class="checkout-bank-picker" data-bank-qr-picker hidden for="bank-qr-provider">
+                    Bank or app
+                    <select id="bank-qr-provider"><option value="">Select a bank or app</option></select>
+                  </label>
                   <p data-qr-fallback>Ask the hotel for its official bank QR or receiving details and the amount due before transferring.</p>
-                  <section class="checkout-bank-directory" aria-labelledby="qr-ph-bank-title">
-                    <h3 id="qr-ph-bank-title">Common QR Ph banking apps</h3>
-                    <p>Use any participating banking app once the hotel shares its official QR.</p>
-                    <ul class="checkout-bank-list">
-                      <li><img src="assets/img/payment-bdo.svg" width="60" height="21" loading="lazy" alt="BDO"></li>
-                      <li><img src="assets/img/payment-bpi.svg" width="28" height="22" loading="lazy" alt="BPI"></li>
-                      <li><img src="assets/img/payment-metrobank.svg" width="60" height="12" loading="lazy" alt="Metrobank"></li>
-                      <li><img src="assets/img/banks/unionbank.webp" width="60" height="14" loading="lazy" alt="UnionBank"></li>
-                    </ul>
-                  </section>
+                  <p data-qr-status role="status"></p>
+                </div>
+              </details>
+            </li>
+            <li>
+              <details class="checkout-method" name="checkout-payment-method" data-payment-method="paypal">
+                <summary><img src="assets/img/paypal-logo.jpg" class="checkout-paypal-logo" width="20" height="18" alt="">PayPal</summary>
+                <div class="checkout-method-body">
+                  <p data-qr-fallback>Ask the hotel for PayPal payment instructions.</p>
+                  <p data-qr-status role="status"></p>
                 </div>
               </details>
             </li>
           </ul>
           <template id="receiving-qr-template">
-            <figure class="checkout-receiving-qr" hidden>
+            <figure class="checkout-receiving-qr">
               <img width="220" height="220" alt="">
               <figcaption>
-                <p>Recipient: <strong data-qr-recipient></strong></p>
+                <p data-qr-recipient-line>Recipient: <strong data-qr-recipient></strong></p>
                 <p>Confirm the amount due with the hotel and check the recipient in your app before sending.</p>
               </figcaption>
             </figure>
           </template>
-          <p class="checkout-card-inquiry">
-            <img src="assets/img/payment-visa.svg" width="42" height="14" alt="Visa">
-            <span>Ask the hotel about in-person card payment.</span>
+          <p class="checkout-card-inquiry" id="payment-card-inquiry">
+            <img src="assets/img/payment-card-networks.png" width="176" height="44" alt="Visa, Discover, American Express, and Mastercard">
+            <span>Ask the hotel which cards it accepts in person.</span>
           </p>
-          <a class="btn btn-ink" id="payment-contact" hidden>Contact the hotel</a>
+          <a class="btn btn-line" id="payment-contact" hidden></a>
+          <form class="checkout-receipt" id="payment-receipt-form" aria-labelledby="receipt-title" method="post" hidden>
+            <h3 id="receipt-title">Upload payment receipt</h3>
+            <p>After paying, attach the screenshot from your payment app.</p>
+            <div class="checkout-receipt-picker">
+              <input class="visually-hidden" id="receipt-image" data-receipt-image type="file" accept="image/jpeg,image/png,image/webp" aria-labelledby="receipt-picker-title" aria-describedby="receipt-file-hint">
+              <label class="checkout-receipt-file" for="receipt-image">
+                <span class="checkout-receipt-icon" aria-hidden="true">↑</span>
+                <span class="checkout-receipt-file-info">
+                  <strong id="receipt-picker-title" data-receipt-picker-title>Choose receipt image</strong>
+                  <span id="receipt-file-hint" data-receipt-file-hint>JPEG, PNG, or WebP · Up to 3 MB</span>
+                </span>
+                <span class="checkout-receipt-file-action" data-receipt-file-action aria-hidden="true">Browse</span>
+              </label>
+            </div>
+            <p role="status" aria-live="polite"></p>
+            <p class="form-error" role="alert"></p>
+            <div class="checkout-receipt-details" data-receipt-details hidden>
+              <div class="field">
+                <label for="receipt-reference">Reference or transaction number</label>
+                <input id="receipt-reference" data-receipt-reference type="text" minlength="6" maxlength="64" autocomplete="off" spellcheck="false" required disabled>
+              </div>
+              <div class="field">
+                <label for="receipt-account-name">Payment account name</label>
+                <input id="receipt-account-name" data-receipt-account-name type="text" maxlength="120" autocomplete="off" aria-describedby="receipt-account-hint" required disabled>
+                <p id="receipt-account-hint">Enter the name on the GCash or bank account used to pay.</p>
+              </div>
+            </div>
+            <button class="btn btn-ink checkout-receipt-confirm" type="submit" disabled>Confirm receipt</button>
+          </form>
         </section>
       </div>
     </div>
+    <dialog class="checkout-receipt-dialog" id="receipt-confirmation" aria-labelledby="receipt-confirmation-title" aria-describedby="receipt-confirmation-status">
+      <form method="dialog">
+        <h2 id="receipt-confirmation-title">Receipt received</h2>
+        <p id="receipt-confirmation-status">The hotel will verify your payment before confirming your stay.</p>
+        <dl class="checkout-facts checkout-receipt-guest">
+          <div><dt>Guest name</dt><dd id="receipt-guest-name"></dd></div>
+          <div><dt>Email</dt><dd id="receipt-guest-email"></dd></div>
+          <div><dt>Mobile number</dt><dd id="receipt-guest-phone"></dd></div>
+        </dl>
+        <dl class="checkout-facts checkout-receipt-numbers">
+          <div><dt>Booking reference</dt><dd id="receipt-confirmation-booking"></dd></div>
+          <div><dt>Transaction number</dt><dd id="receipt-confirmation-transaction"></dd></div>
+          <div id="receipt-confirmation-account-row" hidden><dt>Payment account name</dt><dd id="receipt-confirmation-account"></dd></div>
+        </dl>
+        <p id="receipt-confirmation-email"></p>
+        <button class="btn btn-ink" type="submit" autofocus>Done</button>
+      </form>
+    </dialog>
     <noscript><p>Enable JavaScript to request a booking.</p></noscript>
   </main>
 </body>
