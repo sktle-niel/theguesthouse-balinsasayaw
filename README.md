@@ -15,7 +15,7 @@ standalone static preview keeps its API connection disabled. See the
 1. A guest chooses a property, dates, and guests on the home page, then moves to `rooms.html`. The room page can switch hotels and shows availability for every room type from the backend. It does not invent free rooms when the API is unavailable.
 2. Selecting an available room opens `booking.html` with a stay summary and guest details form. The page checks availability, saves a pending booking, then displays the server price quote and payment options.
 3. Guests open GCash, Bank Transfer, or PayPal to see the selected hotel's receiving QR when available. Bank Transfer lists the banks and apps configured for that property. For payment questions, checkout shows the property's published mobile number or an email link when a number is unavailable.
-4. After paying, guests upload a JPEG, PNG, or WebP receipt screenshot up to 3 MB. The API reads the image locally and suggests the transaction number when it finds one. Guests check or enter that number, fill in the name on the account used to pay, and select **Confirm receipt**. The server acknowledgment opens a dialog with the guest details, booking reference, transaction number, and payment account name. When email delivery is configured, the backend queues an acknowledgment email with the booking reference. The booking stays pending until staff review the payment and recheck availability.
+4. After paying, guests upload a JPEG, PNG, or WebP screenshot or clear phone photo of the completed payment up to 3 MB. The API checks the image for payment details and suggests the transaction number when available. Guests check or enter that number, fill in the name on the account used to pay, and select **Confirm receipt**. The server acknowledgment opens a dialog with the guest details, booking reference, transaction number, and payment account name. When email delivery is configured, the backend queues an acknowledgment email with the booking reference. The booking stays pending until staff review the payment and recheck availability.
 
 If a retry returns a booking the hotel has already confirmed or cancelled, checkout shows that status and the saved reference. Payment options are shown for pending bookings.
 
@@ -60,7 +60,20 @@ Sign in as the owner and open **Payment Gateway**. Open the property's tab and c
 
 ## Local preview
 
-Start the loopback preview server:
+For local booking and admin with MariaDB on Windows, run these commands from
+`../backend-guesth`:
+
+```powershell
+npm.cmd run build
+npm.cmd run preview:local
+```
+
+Open `http://127.0.0.1:8795/rooms` for guest booking or
+`http://127.0.0.1:8795/admin` for the dashboard. The frontend and API use the
+same localhost origin. Preview data and simulated mail stay on this machine.
+See the [local account and database setup](../backend-guesth/README.md#persistent-offline-preview-on-windows).
+
+For a catalog-only preview, run:
 
 ```bash
 python scripts/preview.py
@@ -74,7 +87,9 @@ Open `/booking` and `/admin` to check their unavailable states. With a backend c
 
 Booking Overview groups confirmed bookings and saved quotes by Palawan request date. Records without a saved quote still count as bookings and are flagged in the breakdown. The trend filters appear inline above 1040 px and open from the filter icon at smaller widths. **View totals by date** shows up to five rows per page with Back and Next. **Stay forecast** and **Upcoming check-outs** appear side by side above 1040 px and stack at smaller widths.
 
-Bookings shows pending requests. Old Pending Review links open Bookings. Accepted and declined bookings appear in History. A green dot marks unseen requests created in the last 24 hours. Leaving Bookings marks requests shown there as seen for the current dashboard session.
+Bookings shows pending requests. Bookings and Overview check for new requests and updated receipt details every 15 seconds while the dashboard tab is visible. Old Pending Review links open Bookings. History keeps accepted and declined bookings and lets staff reopen a declined booking. A green dot marks unseen requests created in the last 24 hours. Leaving Bookings marks requests shown there as seen for the current dashboard session.
+
+**View receipt** sits between Dates and Status in the booking list and opens the private payment image in a modal.
 
 Staff use **Accept** or **Decline** on pending requests. Both show a toast and update the current page in place. Staff can use **Delete** in History to move a record to Trash, then
 use **Undo** within 30 seconds or restore it from Trash within 30 days. **Empty Trash**
@@ -84,23 +99,29 @@ for 30 seconds. **Reopen** in History returns a declined booking to Pending for
 manual review and acceptance.
 
 The **Room management** page has separate The Guesthouse and Kerusso Haven tabs.
-Staff can add or edit room details and photos, enable or disable listings, and
+The owner can add or edit room details and photos, enable or disable listings, and
 restore rooms from Room Trash within 30 days. Each card in Trash shows how many
 days remain. **Empty Trash** permanently removes trashed rooms from both
 properties after confirmation and keeps room names in past bookings.
-Use **Promo** on a room card to
-schedule a percentage discount. **Terminate discount** ends the room promo
+Room card actions use labeled icons. Enabled rooms have a green status,
+disabled rooms have a red status, and the red Trash icon opens confirmation.
+Use the **Room promo** icon on a room card and select **Activate promo** to publish a
+percentage discount for the selected dates. Room Management shows whether a
+promo is active, scheduled, hidden while the room is disabled, or ended.
+**Terminate discount** ends the room promo
 or the selected general discount for new bookings after confirmation.
 **Add room** also accepts an optional promo. **General discount** can target
 both properties or either one separately.
-Choose a custom start and end date for up to 21 stay nights. Both dates are included, so a one-night promo uses the same date in both fields.
-Each stay night uses its highest eligible discount. In **Featured promos**, staff
+Room promos require an end date after the start date and on or after today in
+Palawan. Both dates count toward
+the 21-night limit. For a one-night general discount, choose the same date in both fields.
+Each stay night uses its highest eligible discount. In **Featured promos**, the owner
 can choose one current or upcoming room or general promo per property. Upload a
 JPEG, PNG, or WebP poster to feature it. The home banner opens when the first
 poster is ready and cycles through the featured promos every four seconds.
 The floating **Promo** button opens it again while a featured promo is available.
-For eligible stay dates, the Rooms and checkout pages display the original
-amount struck through beside the discounted amount.
+The Rooms page displays each published room promo's dates. For eligible stay
+dates, Rooms and checkout display the original amount beside the discounted amount.
 
 Run `node --check js/main.js` and `node --check js/admin.js` for JavaScript syntax, `git diff --check` for patch whitespace, and `node --test tests/bookingDates.test.mjs` for date, property, and availability checks.
 

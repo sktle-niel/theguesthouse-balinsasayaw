@@ -1,5 +1,6 @@
 import { photoPayload, photoTypes } from "../lib/catalogImages.js?v=20261209.39";
 import { initCustomSelects } from "./customSelects.js?v=20261211.10";
+import { watchSelectedFile } from "./filePicker.js?v=20261211.14";
 
 const endpoint = "/api/admin/payment-gateway";
 const maxBytes = 1024 * 1024;
@@ -20,6 +21,7 @@ function providerLogo(provider) {
 export function initPaymentGatewayAdmin({ request, apiBase, notify, onExpired }) {
   const form = document.getElementById("payment-gateway-form");
   const { provider, recipient, photo, saveQr, removeQr } = form.elements;
+  const refreshPhotoPicker = watchSelectedFile(photo);
   const tabs = [...document.querySelectorAll("[data-payment-property]")];
   const editor = document.getElementById("payment-gateway-editor");
   const [dropdown] = initCustomSelects(["#payment-gateway-provider"], { floating: true, iconForOption: providerLogo });
@@ -67,6 +69,7 @@ export function initPaymentGatewayAdmin({ request, apiBase, notify, onExpired })
       if (option.dataset.name) option.textContent = option.dataset.name + (published.has(option.value) ? " (Published)" : "");
     }
     photo.value = "";
+    refreshPhotoPicker();
     recipient.value = method?.recipient ?? "";
     clearPreview();
     removeQr.hidden = !method?.active;

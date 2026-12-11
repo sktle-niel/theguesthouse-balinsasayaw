@@ -704,6 +704,7 @@ body:has(.home-promo[open]) { overflow: hidden; }
 .results-room-status.is-unavailable { color: var(--danger); }
 .results-room-status.is-unavailable::before { background: var(--danger); }
 .results-room-pricing { margin-top: auto; margin-bottom: 10px; }
+.results-room-promo { margin: 5px 0 0; font-size: .82rem; color: var(--ok); font-weight: 600; }
 .results-room .stay-room-rate {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px;
   line-height: 1.3; margin: 0;
@@ -799,24 +800,8 @@ body:has(.home-promo[open]) { overflow: hidden; }
 .checkout-receipt p { font-size: .9rem; overflow-wrap: anywhere; }
 .checkout-receipt :is([role="status"], [role="alert"]):empty { position: absolute; }
 .checkout-receipt .form-error { margin: 0; }
-.checkout-receipt-file {
-  display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 12px; align-items: center;
-  min-height: 74px; padding: 12px; border: 1px dashed var(--line-strong); border-radius: 8px;
-  background: #fff; cursor: pointer;
-}
-.checkout-receipt-file:hover, .checkout-receipt-picker input:focus-visible + .checkout-receipt-file {
-  border-color: var(--accent-ink); background: var(--accent-soft);
-}
-.checkout-receipt-picker input:focus-visible + .checkout-receipt-file { outline: 2px solid var(--accent-ink); outline-offset: 3px; }
-.checkout-receipt-picker input:disabled + .checkout-receipt-file { opacity: .65; cursor: progress; }
-.checkout-receipt-icon {
-  display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
-  background: var(--accent-soft); color: var(--accent-ink); font-weight: 700;
-}
-.checkout-receipt-file-info { display: grid; min-width: 0; line-height: 1.4; }
-.checkout-receipt-file-info strong, .checkout-receipt-file-action { font-size: .88rem; }
-.checkout-receipt-file-info span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: .8rem; }
-.checkout-receipt-file-action { font-weight: 700; color: var(--accent-ink); }
+.checkout-contact { display: inline-flex; align-items: center; gap: 7px; }
+.checkout-contact svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .checkout-receipt .checkout-receipt-confirm { justify-self: stretch; }
 
 .checkout-receipt-dialog {

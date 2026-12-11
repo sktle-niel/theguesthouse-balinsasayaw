@@ -6,7 +6,7 @@ import { readRoomSearch } from "./lib/roomSearch.js?v=20261210.38";
 import { renderPrice, stayPrice } from "./lib/roomPricing.js?v=20261210.38";
 import { API_BASE } from "./lib/siteConfig.js?v=20261211.1";
 import { initReceivingQrs } from "./components/manualPayment.js?v=20261211.8";
-import { initPaymentReceipt } from "./components/paymentReceipt.js?v=20261211.6";
+import { initPaymentReceipt } from "./components/paymentReceipt.js?v=20261211.17";
 import { setSkeletonLoading, trackSkeletonImage, trackSkeletonImages } from "./lib/skeleton.js?v=20261210.2";
 
 const byId = (id) => document.getElementById(id);
@@ -130,7 +130,12 @@ function initCheckout(stay, selectedRoom, property, phone) {
   const receivingQrs = initReceivingQrs(byId("booking-payment"), API_BASE, property);
   const mobile = typeof phone === "string" && /^\+63(9\d{2})(\d{3})(\d{4})$/.exec(phone);
   contact.href = mobile ? "tel:" + phone : "mailto:" + property.email;
-  contact.textContent = mobile ? "Call 0" + mobile.slice(1).join(" ") : "Email " + property.shortName;
+  const contactLabel = byId("payment-contact-label");
+  if (mobile) {
+    contactLabel.textContent = "0" + mobile.slice(1).join(" ");
+    contact.setAttribute("aria-label", "Call " + contactLabel.textContent);
+    contact.querySelector("svg").removeAttribute("hidden");
+  } else contactLabel.textContent = "Email " + property.shortName;
   byId("booking-layout").hidden = false;
   const submitLabel = submit.textContent;
 
@@ -271,7 +276,7 @@ function initCheckout(stay, selectedRoom, property, phone) {
         isAvailable = false;
       } else {
         error.textContent = issue.status === 429
-          ? "Too many attempts. Please wait a minute and try again."
+          ? issue.message
           : "We couldn't save your booking. Please try again.";
       }
     } finally {

@@ -1,10 +1,10 @@
-import { fromISO } from "../lib/dates.js?v=20261207.18";
+import { fromISO, todayInPalawanISO } from "../lib/dates.js?v=20261207.18";
 import { isFree } from "../lib/availability.js?v=20261210.38";
-import { renderPrice, stayPrice } from "../lib/roomPricing.js?v=20261210.38";
+import { formatPromoDates, renderPrice, stayPrice } from "../lib/roomPricing.js?v=20261210.38";
 import { trackSkeletonImage } from "../lib/skeleton.js?v=20261210.2";
 import { createElement as element } from "../lib/dom.js?v=20261210.1";
 
-function renderRoomPricing(room, search) {
+function renderRoomPricing(room, search, promo) {
   const pricing = element("div", "results-room-pricing");
   const rate = element("p", "stay-room-rate");
   const price = stayPrice(room, search.checkin, search.checkout);
@@ -16,6 +16,9 @@ function renderRoomPricing(room, search) {
     renderPrice(rate, room.nightlyRate, null, " / night");
   }
   pricing.append(rate);
+  if (promo) {
+    pricing.append(element("p", "results-room-promo", `${promo.percent}% off eligible nights · ${formatPromoDates(promo)}`));
+  }
   return pricing;
 }
 
@@ -23,6 +26,7 @@ export function renderRoomResults(container, property, rooms, search, booked, st
   container.dataset.state = state;
   const start = fromISO(search.checkin), end = fromISO(search.checkout);
   const guests = search.adults + search.children;
+  const today = todayInPalawanISO();
   const cards = rooms.filter((room) => room.property === property.id).map((room) => {
     const card = element("article", "stay-room results-room");
     const photo = element("img");
@@ -36,7 +40,8 @@ export function renderRoomResults(container, property, rooms, search, booked, st
     const description = element("p", "results-room-description", room.description);
     const facts = element("p", "stay-room-facts", "Up to " + room.capacity + " guests" +
       (property.breakfastIncluded === true ? " · Breakfast included" : ""));
-    const pricing = renderRoomPricing(room, search);
+    const promo = state === "ready" && room.promotion?.end >= today ? room.promotion : null;
+    const pricing = renderRoomPricing(room, search, promo);
     const status = element("p", "results-room-status");
     const button = element("button", "btn btn-ink", "Book this room");
     button.type = "button";
