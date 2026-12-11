@@ -7,20 +7,22 @@
   <meta name="referrer" content="same-origin">
   <title>Request a booking · Balinsasayaw Stays</title>
   <link rel="icon" href="assets/black-swallow.png" type="image/png">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="css/style.css?v=20261211.20">
+  <link rel="stylesheet" href="css/fonts.css?v=20261211.1">
+  <link rel="preload" href="assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css?v=20261211.24">
   <link rel="stylesheet" href="css/file-picker.css?v=20261211.14">
   <link rel="stylesheet" href="css/skeleton.css?v=20261210.1">
-  <script type="module" src="js/booking.js?v=20261211.17"></script>
+  <script type="module" src="js/booking.js?v=20261211.22"></script>
 </head>
 <body>
   <header class="results-header">
     <div class="container results-header-inner">
-      <a class="brand" href="./" aria-label="Balinsasayaw Stays, home">
+      <a class="brand" href="/" aria-label="Balinsasayaw Stays, home">
         <img class="brand-mark" src="assets/black-swallow.png" width="44" height="37" alt="">
         <span class="brand-text"><strong>Balinsasayaw Stays</strong><small>Puerto Princesa · Palawan</small></span>
       </a>
-      <a class="results-home" href="rooms.html">Back to rooms</a>
+      <a class="results-home" href="/rooms">Back to rooms</a>
     </div>
   </header>
 
@@ -54,17 +56,17 @@
     <section class="checkout-panel" id="booking-empty" hidden>
       <h2>Choose a room first</h2>
       <p>Select a hotel, dates, and an available room to start your booking.</p>
-      <a class="btn btn-ink" href="rooms.html">Browse rooms</a>
+      <a class="btn btn-ink" href="/rooms">Browse rooms</a>
     </section>
     <div class="checkout-layout" id="booking-layout" aria-busy="true" hidden>
       <aside class="checkout-panel checkout-summary" aria-labelledby="stay-title">
         <h2 id="stay-title">Your stay</h2>
         <img id="stay-photo" width="400" height="280" alt="">
-        <p class="results-kicker" id="stay-hotel"></p>
         <h3 id="stay-room"></h3>
+        <p class="checkout-hotel" id="stay-hotel"></p>
         <dl class="checkout-facts" id="stay-facts"></dl>
         <p class="checkout-total"><span id="stay-price-label">Estimated total</span><strong id="stay-price"></strong></p>
-        <a id="change-room" href="rooms.html">Change room or dates</a>
+        <a id="change-room" href="/rooms">Change room or dates</a>
       </aside>
       <div class="checkout-flow">
         <ol class="checkout-progress" aria-label="Booking progress">
@@ -98,6 +100,10 @@
               <div><dt>Booking reference</dt><dd id="payment-reference"></dd></div>
               <div id="payment-transaction-row" hidden><dt>Transaction number</dt><dd id="payment-transaction"></dd></div>
             </dl>
+          </div>
+          <div class="checkout-alert" id="payment-room-taken" role="alert" hidden>
+            <p>This room was just confirmed for another guest on your dates. Please do not send payment.</p>
+            <a class="btn btn-line" href="/rooms">Choose another room</a>
           </div>
           <ul class="checkout-methods" id="checkout-methods" aria-label="Ways to arrange payment">
             <li>

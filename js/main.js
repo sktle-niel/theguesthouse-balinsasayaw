@@ -6,7 +6,7 @@ import { initHeroSlideshow } from "./components/heroSlideshow.js?v=20261210.2";
 import { initCustomSelects } from "./components/customSelects.js?v=20261211.10";
 import { initQuickBooking } from "./components/quickBooking.js?v=20261210.33";
 import { renderPropertyCards } from "./components/propertyCards.js?v=20261207.28";
-import { initHomePromo } from "./components/homePromo.js?v=20261211.2";
+import { initHomePromo } from "./components/homePromo.js?v=20261211.22";
 import { PROPERTIES, propertyById } from "./lib/catalog.js?v=20261210.38";
 import { API_BASE, isLoopback } from "./lib/siteConfig.js?v=20261211.1";
 import { trackSkeletonImages } from "./lib/skeleton.js?v=20261210.2";
@@ -155,7 +155,7 @@ import { trackSkeletonImages } from "./lib/skeleton.js?v=20261210.2";
     if (!isStayLengthValid(a, b)) { qbErr.textContent = "Choose a check-out 1 to " + MAX_STAY_NIGHTS + " nights after check-in."; guestPicker.showDates(); return; }
     qbErr.textContent = "";
     if (!rememberHeroSearch()) { qbErr.textContent = "Your dates could not be carried to the room page. Please enable session storage and try again."; return; }
-    window.location.assign("rooms.html");
+    window.location.assign("/rooms");
   });
   $(".header-book").addEventListener("click", rememberHeroSearch);
 

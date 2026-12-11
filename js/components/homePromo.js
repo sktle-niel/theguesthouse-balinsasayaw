@@ -1,4 +1,4 @@
-import { createBookingApi } from "../lib/bookingApi.js?v=20261211.2";
+import { createBookingApi } from "../lib/bookingApi.js?v=20261211.22";
 import { propertyById, validPromotion, validRoomId } from "../lib/catalog.js?v=20261210.38";
 import { todayInPalawanISO } from "../lib/dates.js?v=20261207.18";
 import { featuredPosterUrl } from "../lib/featuredPromos.js?v=20261210.38";

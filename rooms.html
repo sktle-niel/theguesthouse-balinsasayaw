@@ -7,29 +7,28 @@
   <meta name="description" content="Compare rooms at The Guesthouse and Kerusso Haven by Balinsasayaw in Puerto Princesa.">
   <meta name="theme-color" content="#3d3d3d">
   <link rel="icon" href="assets/black-swallow.png?v=20261207.1" type="image/png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261211.20">
+  <link rel="stylesheet" href="css/fonts.css?v=20261211.1">
+  <link rel="preload" href="assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css?v=20261211.24">
   <link rel="stylesheet" href="css/skeleton.css?v=20261210.1">
-  <script type="module" src="js/rooms.js?v=20261211.20"></script>
+  <script type="module" src="js/rooms.js?v=20261211.24"></script>
 </head>
 <body>
   <a class="skip" href="#room-results">Skip to rooms</a>
   <header class="results-header">
     <div class="container results-header-inner">
-      <a class="brand" href="./" aria-label="Balinsasayaw Stays, home">
+      <a class="brand" href="/" aria-label="Balinsasayaw Stays, home">
         <img class="brand-mark" src="assets/black-swallow.png" width="44" height="37" alt="">
         <span class="brand-text"><strong>Balinsasayaw Stays</strong><small>Puerto Princesa · Palawan</small></span>
       </a>
-      <a class="results-home" href="./">Back to home</a>
+      <a class="results-home" href="/">Back to home</a>
     </div>
   </header>
 
   <main class="results-main">
     <div class="container">
       <div class="results-intro">
-        <p class="results-kicker">Stay with Balinsasayaw</p>
         <h1>Find your room</h1>
         <p>Choose a hotel and dates to see the availability of every room type.</p>
       </div>
@@ -61,7 +60,7 @@
 
       <section id="room-results" aria-labelledby="results-title">
         <div class="results-heading">
-          <div><p class="results-kicker" id="results-property-name">The Guesthouse</p><h2 id="results-title">Rooms &amp; availability</h2></div>
+          <h2 id="results-title">Rooms at <span id="results-property-name">The Guesthouse</span></h2>
           <p id="results-summary" role="status" aria-live="polite">Checking availability…</p>
         </div>
         <div class="results-grid" id="results-loading" aria-hidden="true">

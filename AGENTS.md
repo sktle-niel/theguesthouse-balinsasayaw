@@ -2,7 +2,7 @@
 
 Apply these rules to every change in this repository. Read `PRODUCT.md` and the current backend contract before changing booking or payment behavior. Preserve existing user changes.
 
-The [handoff](HANDOFF.md) records the current release state. The [README](README.md) covers local preview and admin workflows. API details are in the [backend README](../backend-guesth/README.md).
+The [handoff](HANDOFF.md) records the current release state. The [README](README.md) covers local preview and admin workflows. API details are in the [backend README](../backend/README.md).
 
 ## Safety and privacy
 
@@ -35,4 +35,4 @@ The [handoff](HANDOFF.md) records the current release state. The [README](README
 - Run `node --check js/main.js` and `git diff --check` after JavaScript edits.
 - Run `node --test tests/bookingDates.test.mjs` when date or availability logic changes.
 - Exercise the booking path and its failure states before release. Verify no personal information appears in URLs or browser console output.
-- Coordinate API changes with `../backend-guesth`; update both sides and the relevant README in the same work.
+- Coordinate API changes with `../backend`; update both sides and the relevant README in the same work.
