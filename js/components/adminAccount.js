@@ -1,5 +1,6 @@
 import { requestApi } from "../lib/apiRequest.js?v=20261211.2";
 import { setSkeletonLoading } from "../lib/skeleton.js?v=20261210.2";
+import { initAdminEmailChange } from "./adminEmailChange.js?v=20261211.24";
 
 const byId = (id) => document.getElementById(id);
 const expiredMessage = "Session expired. Sign in again.";
@@ -62,6 +63,17 @@ export function initAdminAccount({ apiBase, onSignedIn, onSignedOut, notify }) {
     return request("/api/admin/auth/" + endpoint, { method: "POST", body });
   }
 
+  const emailChange = initAdminEmailChange({
+    authRequest,
+    currentEmail: () => signedInEmail,
+    onChanged: (email) => {
+      signOut();
+      emailInput.value = email;
+      notify("Email updated. Sign in with your new email address.");
+    },
+    onExpired: (message) => signOut(message),
+  });
+
   function showAccountInformation() {
     accountMenu.open = false;
     byId("account-email").textContent = signedInEmail;
@@ -93,13 +105,13 @@ export function initAdminAccount({ apiBase, onSignedIn, onSignedOut, notify }) {
   }
 
   function signIn(account, announce = false) {
-    if (typeof account?.email !== "string" || !account.email.includes("@") || account.email.length > 254 ||
-        !["owner", "staff"].includes(account.role)) throw new Error("Could not verify this account.");
+    if (typeof account?.email !== "string" || !account.email.includes("@") || account.email.length > 254) {
+      throw new Error("Could not verify this account.");
+    }
     signedIn = true;
     signedInEmail = account.email;
-    byId("account-access").textContent = account.role === "owner" ? "Administrator / Owner" : "Booking staff";
     login.hidden = true;
-    onSignedIn(account.role);
+    onSignedIn();
     if (announce) notify("You’re logged in.");
   }
 
@@ -115,6 +127,7 @@ export function initAdminAccount({ apiBase, onSignedIn, onSignedOut, notify }) {
     for (const dialog of [accountDialog, passwordDialog]) {
       if (dialog.open) dialog.close();
     }
+    emailChange.close();
     onSignedOut();
     login.hidden = false;
     loginForm.reset();
@@ -255,6 +268,12 @@ export function initAdminAccount({ apiBase, onSignedIn, onSignedOut, notify }) {
     }
   });
 
+  byId("open-change-email").addEventListener("click", (event) => {
+    event.preventDefault();
+    if (!ownerAuthEnabled || !signedIn) return;
+    accountDialog.close();
+    emailChange.open();
+  });
   byId("open-account-info").addEventListener("click", showAccountInformation);
   document.addEventListener("click", dismissAccountMenu);
   document.addEventListener("focusin", dismissAccountMenu);

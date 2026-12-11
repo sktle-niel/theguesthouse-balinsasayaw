@@ -1,4 +1,4 @@
-import { createBookingApi } from "./lib/bookingApi.js?v=20261211.2";
+import { createBookingApi } from "./lib/bookingApi.js?v=20261211.22";
 import { API_BASE } from "./lib/siteConfig.js?v=20261211.1";
 import { PROPERTIES, ROOMS, propertyById, applyServerCatalog } from "./lib/catalog.js?v=20261210.38";
 import { addDays, fromISO, isStayLengthValid, MAX_STAY_NIGHTS, nightsBetween, pretty, toISO, todayInPalawanISO } from "./lib/dates.js?v=20261207.18";
@@ -8,6 +8,7 @@ import { initCustomSelects } from "./components/customSelects.js?v=20261211.10";
 import { initDateRangePicker } from "./components/dateRangePicker.js?v=20261210.33";
 import { renderRoomResults } from "./components/roomResults.js?v=20261211.20";
 import { setSkeletonLoading, trackSkeletonImages } from "./lib/skeleton.js?v=20261210.2";
+import { createLivePoll } from "./lib/livePoll.js?v=20261211.22";
 
 trackSkeletonImages();
 const api = createBookingApi(API_BASE);
@@ -55,9 +56,13 @@ function currentSearch() {
   return { property: propertyInput.value, checkin: checkinInput.value, checkout: checkoutInput.value, adults, children };
 }
 
+// Guests compare by price, so list rooms from the lowest nightly rate (the API orders by id).
+const byNightlyRate = (first, second) =>
+  first.nightlyRate - second.nightlyRate || first.capacity - second.capacity || first.name.localeCompare(second.name);
+
 function render(search) {
   const property = propertyById(search.property);
-  document.querySelector("#results-property-name").textContent = property.name;
+  document.querySelector("#results-property-name").textContent = property.shortName;
   const nights = nightsBetween(fromISO(search.checkin), fromISO(search.checkout));
   const guests = search.adults + search.children;
   const stay = pretty(fromISO(search.checkin)) + " to " + pretty(fromISO(search.checkout)) +
@@ -69,7 +74,7 @@ function render(search) {
     setSkeletonLoading(list, skeleton, true);
     return;
   }
-  renderRoomResults(list, property, ROOMS, search, booked, state,
+  renderRoomResults(list, property, [...ROOMS].sort(byNightlyRate), search, booked, state,
     (roomId) => bookRoom(roomId, search));
   setSkeletonLoading(list, skeleton, false);
 }
@@ -85,7 +90,7 @@ function bookRoom(roomId, checkedSearch) {
     error.textContent = "Your room selection could not be carried to booking. Please enable session storage and try again.";
     return;
   }
-  window.location.assign("booking.html");
+  window.location.assign("/booking");
 }
 
 async function checkRooms(forceRefresh = false) {
@@ -137,6 +142,23 @@ async function checkRooms(forceRefresh = false) {
   }
 }
 
+const sameRanges = (first, second) => JSON.stringify(first) === JSON.stringify(second);
+
+// Accepted bookings elsewhere appear here without a reload or a loading flash.
+async function refreshAvailability() {
+  if (state !== "ready") return;
+  let search;
+  try { search = currentSearch(); } catch { return; }
+  if (checkedStay !== search.checkin + "/" + search.checkout) return;
+  const thisRequest = requestId;
+  const ranges = parseAvailabilityResponse(await api.availability(search));
+  if (thisRequest !== requestId || state !== "ready") return;
+  checkedAt = Date.now();
+  if (sameRanges(ranges, booked)) return;
+  booked = ranges;
+  render(search);
+}
+
 checkinInput.addEventListener("change", () => {
   const start = fromISO(checkinInput.value);
   if (start) {
@@ -161,5 +183,5 @@ initDateRangePicker({
   checkoutInput,
   onSelect: checkRooms
 });
-if (API_BASE) document.addEventListener("visibilitychange", () => { if (!document.hidden) checkRooms(true); });
 checkRooms();
+if (API_BASE) createLivePoll(refreshAvailability).start();

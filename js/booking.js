@@ -1,13 +1,14 @@
 import { isFree, parseAvailabilityResponse } from "./lib/availability.js?v=20261210.38";
-import { createBookingApi } from "./lib/bookingApi.js?v=20261211.2";
+import { createBookingApi } from "./lib/bookingApi.js?v=20261211.22";
 import { applyServerCatalog, propertyById, roomById } from "./lib/catalog.js?v=20261210.38";
 import { fromISO, nightsBetween, pretty, todayInPalawanISO } from "./lib/dates.js?v=20261207.18";
 import { readRoomSearch } from "./lib/roomSearch.js?v=20261210.38";
 import { renderPrice, stayPrice } from "./lib/roomPricing.js?v=20261210.38";
 import { API_BASE } from "./lib/siteConfig.js?v=20261211.1";
-import { initReceivingQrs } from "./components/manualPayment.js?v=20261211.8";
+import { initReceivingQrs } from "./components/manualPayment.js?v=20261211.22";
 import { initPaymentReceipt } from "./components/paymentReceipt.js?v=20261211.17";
 import { setSkeletonLoading, trackSkeletonImage, trackSkeletonImages } from "./lib/skeleton.js?v=20261210.2";
+import { createLivePoll } from "./lib/livePoll.js?v=20261211.22";
 
 const byId = (id) => document.getElementById(id);
 trackSkeletonImages();
@@ -171,6 +172,39 @@ function initCheckout(stay, selectedRoom, property, phone) {
     paidBy.textContent = "";
   }
 
+  function showRoomTaken() {
+    receivingQrs.close();
+    byId("checkout-methods").hidden = byId("payment-card-inquiry").hidden = byId("payment-receipt-form").hidden = true;
+    byId("payment-room-taken").hidden = false;
+    paymentTitle.textContent = "Room no longer available";
+    paymentTitle.focus();
+  }
+
+  // While the guest is paying, staff may accept another guest's overlapping stay
+  // or act on this request. Stop as soon as the receipt is in or a final state shows.
+  function watchCheckout(result, requestKey) {
+    const poll = createLivePoll(async () => {
+      let state;
+      try {
+        state = await api.checkoutStatus(requestKey);
+      } catch (issue) {
+        if (issue.status === 404) poll.stop();
+        throw issue;
+      }
+      if (state?.receiptSubmitted) return poll.stop();
+      if (state?.status !== "pending" && Object.hasOwn(bookingMessages, state?.status)) {
+        poll.stop();
+        byId("payment-receipt-form").hidden = true;
+        showBookingResult({ ...result, status: state.status });
+      } else if (state?.roomAvailable === false) {
+        poll.stop();
+        showRoomTaken();
+      }
+    });
+    poll.start();
+    return poll;
+  }
+
   confirmation.addEventListener("close", () => {
     clearGuestSummary();
     paymentTitle.focus();
@@ -188,39 +222,51 @@ function initCheckout(stay, selectedRoom, property, phone) {
       showBookingResult(result);
       return;
     }
+    availabilityPoll.stop();
+    const checkoutPoll = watchCheckout(result, requestKey);
     void receivingQrs.show(requestKey);
-    showReceipt(requestKey, (receipt) => showReceiptConfirmation(result, receipt, guest));
+    showReceipt(requestKey, (receipt) => {
+      checkoutPoll.stop();
+      showReceiptConfirmation(result, receipt, guest);
+    });
     paymentTitle.focus();
   }
 
-  async function checkAvailability() {
-    isAvailable = false;
-    submit.disabled = true;
-    retry.hidden = true;
-    availability.textContent = "Checking room availability…";
-    availability.classList.add("visually-hidden");
-    availabilitySkeleton.hidden = false;
+  // A silent check keeps the last known state on failure; the live poll retries it.
+  async function checkAvailability({ silent = false } = {}) {
+    if (!silent) {
+      isAvailable = false;
+      submit.disabled = true;
+      retry.hidden = true;
+      availability.textContent = "Checking room availability…";
+      availability.classList.add("visually-hidden");
+      availabilitySkeleton.hidden = false;
+    }
     try {
-      const snapshot = await api.availability(stay);
-      const booked = parseAvailabilityResponse(snapshot);
+      const booked = parseAvailabilityResponse(await api.availability(stay));
       isAvailable = guests <= selectedRoom.capacity && isFree(booked, selectedRoom.id, start, end);
       availability.textContent = isAvailable
         ? "Available for your selected dates."
         : "This room is no longer available for this stay. Choose another room or dates.";
+      retry.hidden = true;
     } catch (issue) {
+      if (silent) throw issue;
       availability.textContent = issue.status === 429
         ? "Too many checks. Please wait a minute before trying again."
         : "We couldn't check availability. Please try again.";
       retry.hidden = false;
     } finally {
-      availability.classList.remove("visually-hidden");
-      availabilitySkeleton.hidden = true;
+      if (!silent) {
+        availability.classList.remove("visually-hidden");
+        availabilitySkeleton.hidden = true;
+      }
       updateGuestForm();
     }
   }
 
-  retry.addEventListener("click", checkAvailability);
-  checkAvailability();
+  const availabilityPoll = createLivePoll(() => checkAvailability({ silent: true }));
+  retry.addEventListener("click", () => checkAvailability());
+  checkAvailability().then(() => availabilityPoll.start());
 
   function handleGuestEdit() {
     error.textContent = "";

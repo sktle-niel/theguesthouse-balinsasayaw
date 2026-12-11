@@ -15,7 +15,8 @@ const bankLogos = new Set(["aub", "bankcom", "chinabank", "cimb", "gotyme", "lan
 
 function providerLogo(provider) {
   const filename = Object.hasOwn(appLogos, provider) ? appLogos[provider] : bankLogos.has(provider) && "banks/" + provider + ".webp";
-  return filename ? "assets/img/" + filename : undefined;
+  // Root-absolute: the dashboard runs at nested paths such as /admin/payments.
+  return filename ? "/assets/img/" + filename : undefined;
 }
 
 export function initPaymentGatewayAdmin({ request, apiBase, notify, onExpired }) {
@@ -109,8 +110,11 @@ export function initPaymentGatewayAdmin({ request, apiBase, notify, onExpired })
       methods = data.methods.filter((method) => method && Number.isSafeInteger(method.revision) &&
         method.revision > 0 && typeof method.active === "boolean");
       renderSelection();
+      return true;
     } catch (issue) {
-      if (!controller.signal.aborted && active) report(issue);
+      if (controller.signal.aborted || !active) return;
+      report(issue);
+      return false;
     } finally {
       if (load === controller) {
         load = undefined;

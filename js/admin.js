@@ -1,14 +1,14 @@
 import { API_BASE } from "./lib/siteConfig.js?v=20261211.1";
 import { fromISO, todayInPalawanISO } from "./lib/dates.js?v=20261207.18";
 import { PROPERTIES } from "./lib/catalog.js?v=20261210.38";
-import { initRoomManagement } from "./components/roomManagement.js?v=20261211.21";
-import { initFeaturedPromoAdmin } from "./components/featuredPromoAdmin.js?v=20261211.14";
-import { initPaymentGatewayAdmin } from "./components/paymentGatewayAdmin.js?v=20261211.14";
+import { initRoomManagement } from "./components/roomManagement.js?v=20261211.25";
+import { initFeaturedPromoAdmin } from "./components/featuredPromoAdmin.js?v=20261211.22";
+import { initPaymentGatewayAdmin } from "./components/paymentGatewayAdmin.js?v=20261211.25";
 import { initAdminModalPickers } from "./components/adminModalPickers.js?v=20261211.10";
 import { initAdminBookingTrend } from "./components/adminBookingTrend.js?v=20261211.10";
 import { createElement as create } from "./lib/dom.js?v=20261210.1";
-import { initAdminAccount } from "./components/adminAccount.js?v=20261211.9";
-import { createBookingRowRenderer } from "./components/adminBookingRows.js?v=20261211.19";
+import { initAdminAccount } from "./components/adminAccount.js?v=20261211.24";
+import { createBookingRowRenderer } from "./components/adminBookingRows.js?v=20261211.24";
 import { initAdminBookingReceipt } from "./components/adminBookingReceipt.js?v=20261211.17";
 import { setSkeletonLoading, trackSkeletonImages } from "./lib/skeleton.js?v=20261210.2";
 
@@ -94,8 +94,8 @@ const seenRecentBookings = new Set();
 const displayedRecentBookings = new Set();
 const bookingExits = new Set();
 
-const ownerViews = ["trash", "rooms", "featured", "payment"];
-let adminRole;
+// The dashboard has one administrator account, so every view is available after sign-in.
+let signedIn = false;
 let view = "overview";
 let filters = {};
 let query = "";
@@ -122,7 +122,6 @@ const bookingReceipt = initAdminBookingReceipt({ request, onExpired: account.exp
 const bookingRows = createBookingRowRenderer({
   formatDate,
   isUpdating: (reference) => updatingBookings.has(reference),
-  ownerAccess: () => adminRole === "owner",
   onChange: updateBooking,
   onReceipt: bookingReceipt.open,
 });
@@ -256,7 +255,7 @@ function renderPage(data) {
 
 function scheduleBookingRefresh(delay = bookingRefreshMs) {
   window.clearTimeout(bookingRefreshTimer);
-  if (!adminRole || document.hidden || (view !== "overview" && !isPendingView(view))) return;
+  if (!signedIn || document.hidden || (view !== "overview" && !isPendingView(view))) return;
   bookingRefreshTimer = window.setTimeout(() => {
     if (document.hidden) return;
     if (loadController || updatingBookings.size || document.querySelector("dialog[open]")) {
@@ -318,6 +317,7 @@ async function loadView({ background = false, preserve = false } = {}) {
     if (controller.signal.aborted || (background && updatingBookings.size)) return;
     if (overview) renderSummary(data, preserve, background);
     else renderPage(data);
+    return true;
   } catch (error) {
     if (controller.signal.aborted) return;
     if (error.status === 401) {
@@ -327,6 +327,7 @@ async function loadView({ background = false, preserve = false } = {}) {
         ? "Too many requests. Wait a minute and try again." : "Could not load bookings. Try again.";
     }
     if (error.status === 429) nextRefresh = 60_000;
+    return false;
   } finally {
     if (backgroundRefresh === controller) backgroundRefresh = undefined;
     if (loadController === controller) {
@@ -394,17 +395,35 @@ function applySearch() {
   loadFirstPage();
 }
 
+// Each dashboard view has its own address; /admin is the overview. The server serves
+// admin.html for exactly these paths and returns 404 for any other /admin/... address.
+const viewPaths = {
+  overview: "/admin", bookings: "/admin/bookings", schedule: "/admin/schedule", history: "/admin/history",
+  trash: "/admin/trash", rooms: "/admin/rooms", featured: "/admin/promos", payment: "/admin/payments",
+};
+const pathViews = new Map(Object.entries(viewPaths).map(([name, path]) => [path, name]));
+
+function viewForPath(pathname) {
+  return pathViews.get(pathname.replace(/\/+$/, "").toLowerCase());
+}
+
 function locationView() {
-  const hash = window.location.hash.slice(1).toLowerCase();
-  if (hash === "review") return "bookings";
-  if (Object.hasOwn(viewTitles, hash)) return hash;
-  const name = new URLSearchParams(window.location.search).get("view");
-  if (name === "review") return "bookings";
-  return Object.hasOwn(viewTitles, name) ? name : "overview";
+  const fromPath = viewForPath(window.location.pathname);
+  if (fromPath && fromPath !== "overview") return fromPath;
+  // Earlier releases linked views as /admin#schedule or /admin?view=schedule; keep those bookmarks working.
+  const legacy = (window.location.hash.slice(1) || new URLSearchParams(window.location.search).get("view") || "").toLowerCase();
+  if (legacy === "review") return "bookings";
+  return Object.hasOwn(viewPaths, legacy) ? legacy : "overview";
+}
+
+/** Shows the clean address for a view; legacy hashes and queries are dropped. */
+function showViewLocation(name, push = false) {
+  const path = viewPaths[name] ?? viewPaths.overview;
+  if (window.location.pathname === path && !window.location.search && !window.location.hash) return;
+  window.history[push ? "pushState" : "replaceState"](null, "", path);
 }
 
 function openView(nextView, focus = false, filterOverrides = {}) {
-  if (adminRole !== "owner" && ownerViews.includes(nextView)) nextView = "bookings";
   if (nextView === "review") nextView = "bookings";
   account.closeMenu();
   bookingReceipt.close();
@@ -469,18 +488,16 @@ function showSuccessToast(message) {
   sessionToastTimer = window.setTimeout(hideSessionToast, 4000);
 }
 
-function openDashboard(role) {
-  adminRole = role;
-  for (const link of viewLinks) {
-    if (ownerViews.includes(link.dataset.view)) link.hidden = role !== "owner";
-  }
-  document.querySelector(".admin-nav-catalog").hidden = role !== "owner";
+function openDashboard() {
+  signedIn = true;
   session++;
   appShell.hidden = false;
   refreshButton.hidden = false;
   byId("today-label").textContent = formatDate(todayInPalawanISO());
   trend.reset();
-  openView(locationView(), true);
+  const initialView = locationView();
+  showViewLocation(initialView);
+  openView(initialView, true);
 }
 
 function setBookingBusy(reference, busy) {
@@ -691,7 +708,7 @@ async function emptyBookingTrash() {
 }
 
 function closeDashboard() {
-  adminRole = undefined;
+  signedIn = false;
   pauseBookingRefresh();
   bookingReceipt.close();
   trend.closeControls();
@@ -722,12 +739,13 @@ function closeDashboard() {
 }
 
 function followView(event) {
-  const link = event.target.closest("a[href^='#']");
-  const nextView = link?.hash.slice(1);
-  if (!nextView || !Object.hasOwn(viewTitles, nextView) ||
-      event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  // Only path links name a view; "#change-email" and similar open dialogs and resolve to the current path.
+  const link = event.target.closest("a[href^='/']");
+  const nextView = link && link.origin === window.location.origin ? viewForPath(link.pathname) : undefined;
+  // Modified clicks keep the browser default, so a view can open in a new tab.
+  if (!nextView || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  if (window.location.hash !== link.hash) window.history.pushState(null, "", link.hash);
+  showViewLocation(nextView, true);
   if (nextView !== view) {
     const { movement, date } = link.dataset;
     const filterOverrides = nextView === "schedule" && movement === "checkout" ? { movement, ...(date && { date }) } : {};
@@ -735,12 +753,16 @@ function followView(event) {
   }
 }
 
-refreshButton.addEventListener("click", () => {
+refreshButton.addEventListener("click", async () => {
   refreshAnimation?.cancel();
   if (!reducedMotion.matches) {
     refreshAnimation = refreshIcon.animate([{ rotate: "0deg" }, { rotate: "360deg" }], { duration: 420, easing: "ease-out" });
   }
-  return loadView({ preserve: true });
+  // Views resolve true after a completed reload; failures already show their inline error.
+  const refreshedView = view;
+  if (await loadView({ preserve: true }) === true && view === refreshedView) {
+    showSuccessToast(`${viewTitles[refreshedView]} refreshed.`);
+  }
 });
 emptyTrashButton.addEventListener("click", () => {
   emptyTrashDialog.returnValue = "";
@@ -767,7 +789,7 @@ document.addEventListener("visibilitychange", () => {
   else scheduleBookingRefresh(0);
 });
 window.addEventListener("pagehide", pauseBookingRefresh);
-window.addEventListener("hashchange", () => {
+window.addEventListener("popstate", () => {
   if (!appShell.hidden && locationView() !== view) openView(locationView(), true);
 });
 searchForm.addEventListener("submit", (event) => {

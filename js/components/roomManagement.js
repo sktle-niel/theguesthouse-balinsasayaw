@@ -9,6 +9,13 @@ import { setSkeletonLoading, trackSkeletonImage } from "../lib/skeleton.js?v=202
 import { createElement as node } from "../lib/dom.js?v=20261210.1";
 
 const dayMs = 86_400_000;
+
+// Catalog photo paths are page-relative; resolve them from the site root because the
+// dashboard runs at nested paths such as /admin/rooms.
+function defaultRoomImage(id) {
+  const image = DEFAULT_ROOMS.find((room) => room.id === id)?.image;
+  return image ? new URL(image, window.location.origin + "/").href : undefined;
+}
 const roomPromoRules = { minimumNights: 2, currentEnd: true };
 const roomTrashDate = new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Manila" });
 
@@ -98,7 +105,7 @@ export function initRoomManagement({ request, apiBase, onExpired, notify }) {
       const expected = `/api/room-images/${room.id}?v=${room.revision}`;
       return room.enabled && !room.deletedAt && room.photo === expected ? new URL(expected, apiBase).href : null;
     }
-    return DEFAULT_ROOMS.find(({ id }) => id === room.id)?.image;
+    return defaultRoomImage(room.id);
   }
 
   function cardButton(icon, label, action, dialog) {
@@ -240,8 +247,11 @@ export function initRoomManagement({ request, apiBase, onExpired, notify }) {
         promo?.scope === scope && Number.isSafeInteger(promo.revision) && (promo.promotion === null || validPromotion(promo.promotion)))) ? promos : [];
       catalogReady = true;
       render();
+      return true;
     } catch (issue) {
-      if (!controller.signal.aborted) report(issue);
+      if (controller.signal.aborted) return;
+      report(issue);
+      return false;
     } finally {
       if (load === controller && active) {
         setSkeletonLoading(list, skeleton, false);
@@ -294,7 +304,7 @@ export function initRoomManagement({ request, apiBase, onExpired, notify }) {
       } catch (issue) {
         if (generation === stamp && editor.open && creatingId === id) report(issue, editorError);
       }
-    } else if (room) showEditorPhoto(DEFAULT_ROOMS.find((initial) => initial.id === id)?.image);
+    } else if (room) showEditorPhoto(defaultRoomImage(id));
   }
 
   function openPromo(room, trigger) {

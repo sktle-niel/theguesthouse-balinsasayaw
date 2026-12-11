@@ -10,21 +10,23 @@ ROOT = Path(__file__).resolve().parents[1]
 PAGE_ROUTES = {
     **{path: "/index.html" for path in ("/", "/about", "/stays", "/dining", "/gallery", "/location", "/contact")},
     "/rooms": "/rooms.html",
-    "/book": "/rooms.html",
     "/booking": "/booking.html",
-    "/admin": "/admin.html",
+    # Each dashboard view has its own address, matching backend/src/frontend.ts and .htaccess.
+    **{"/admin" + view: "/admin.html" for view in ("", "/bookings", "/schedule", "/history", "/trash", "/rooms", "/promos", "/payments")},
 }
+# Old and alternate addresses move permanently to their clean URL.
+REDIRECTS = {"/index.html": "/", "/rooms.html": "/rooms", "/book": "/rooms", "/booking.html": "/booking", "/admin.html": "/admin"}
 PUBLIC_FILES = frozenset(PAGE_ROUTES.values())
 PUBLIC_DIRECTORIES = {
-    "assets": {".jpg", ".jpeg", ".png", ".svg", ".webp"},
+    "assets": {".jpg", ".jpeg", ".png", ".svg", ".webp", ".woff2"},
     "css": {".css"},
     "js": {".js"},
 }
 PAGE_CSP = "; ".join((
     "default-src 'self'",
     "script-src 'self'",
-    "style-src 'self' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
+    "style-src 'self'",
+    "font-src 'self'",
     "img-src 'self' data: blob:",
     "connect-src 'self'",
     "frame-src https://www.google.com",
@@ -57,6 +59,28 @@ class PreviewHandler(SimpleHTTPRequestHandler):
     def log_request(self, code="-", size="-"):
         self.log_message("%s %s %s", self.command, urlsplit(self.path).path, code)
 
+    def redirect(self, target):
+        query = urlsplit(self.path).query
+        self.send_response(301)
+        self.send_header("Location", target + ("?" + query if query else ""))
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def not_found(self):
+        page = ROOT / "404.html"
+        if not page.is_file():
+            self.send_error(404)
+            return
+        body = page.read_bytes()
+        self.send_response(404)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Security-Policy", PAGE_CSP)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
     def api_unavailable(self):
         body = b'{"error":"The booking API is currently unavailable."}'
         self.send_response(503)
@@ -75,11 +99,16 @@ class PreviewHandler(SimpleHTTPRequestHandler):
         if path == "/api" or path.startswith("/api/"):
             self.api_unavailable()
             return
-        route = PAGE_ROUTES.get(path.rstrip("/") or "/")
+        trimmed = path.rstrip("/").lower() or "/"
+        # Trailing slashes redirect only for known pages, so a path can never redirect off-site.
+        if trimmed in REDIRECTS or (trimmed != path and trimmed in PAGE_ROUTES):
+            self.redirect(REDIRECTS.get(trimmed, trimmed))
+            return
+        route = PAGE_ROUTES.get(trimmed)
         if route:
             self.path = path = route
-        if path not in PUBLIC_FILES and not any(path.startswith(f"/{name}/") for name in PUBLIC_DIRECTORIES):
-            self.send_error(404)
+        elif not any(path.startswith(f"/{name}/") for name in PUBLIC_DIRECTORIES):
+            self.not_found()
             return
         target = Path(self.translate_path(self.path)).resolve()
         relative = target.relative_to(ROOT) if target.is_relative_to(ROOT) else None
@@ -88,7 +117,7 @@ class PreviewHandler(SimpleHTTPRequestHandler):
             or target.suffix.lower() in PUBLIC_DIRECTORIES.get(relative.parts[0] if relative.parts else "", ())
         )
         if not target.is_file() or not published:
-            self.send_error(404)
+            self.not_found()
             return
         if self.command == "HEAD":
             super().do_HEAD()

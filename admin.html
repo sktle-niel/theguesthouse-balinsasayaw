@@ -6,14 +6,13 @@
   <title>Booking desk · Balinsasayaw Stays</title>
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="referrer" content="same-origin">
-  <link rel="icon" href="assets/black-swallow.png?v=20261207.1" type="image/png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/admin.css?v=20261211.21">
-  <link rel="stylesheet" href="css/file-picker.css?v=20261211.14">
-  <link rel="stylesheet" href="css/skeleton.css?v=20261210.1">
-  <script type="module" src="js/admin.js?v=20261211.21"></script>
+  <link rel="icon" href="/assets/black-swallow.png?v=20261207.1" type="image/png">
+  <link rel="stylesheet" href="/css/fonts.css?v=20261211.1">
+  <link rel="preload" href="/assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/admin.css?v=20261211.22">
+  <link rel="stylesheet" href="/css/file-picker.css?v=20261211.14">
+  <link rel="stylesheet" href="/css/skeleton.css?v=20261210.1">
+  <script type="module" src="/js/admin.js?v=20261211.25"></script>
 </head>
 <body class="admin-body">
   <div class="session-toast-region" role="status" aria-atomic="true">
@@ -27,7 +26,7 @@
   <section class="admin-login" id="admin-login" aria-labelledby="login-title">
     <header class="admin-login-header">
       <div class="login-brand">
-        <img src="assets/black-swallow.png" width="32" height="28" alt="">
+        <img src="/assets/black-swallow.png" width="32" height="28" alt="">
         <span>Balinsasayaw Stays</span>
       </div>
     </header>
@@ -108,46 +107,68 @@
     </form>
   </dialog>
 
+  <dialog class="admin-dialog password-dialog" id="email-dialog" aria-labelledby="email-dialog-title" aria-describedby="email-dialog-note">
+    <form class="admin-dialog-content" id="email-form" method="post">
+      <header class="admin-dialog-heading">
+        <h2 id="email-dialog-title">Change email</h2>
+        <button class="icon-button" id="email-cancel" type="button" aria-label="Close email dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+      <p class="admin-section-note" id="email-dialog-note"></p>
+      <div class="login-field">
+        <label for="new-email">New email address</label>
+        <input id="new-email" type="email" autocomplete="email" maxlength="254" required>
+      </div>
+      <div class="login-field">
+        <label for="email-current-password">Current password</label>
+        <input id="email-current-password" type="password" autocomplete="current-password" maxlength="128" required>
+      </div>
+      <div class="login-field" hidden>
+        <label for="email-code">Verification code</label>
+        <input id="email-code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" disabled>
+      </div>
+      <p class="admin-error" id="email-error" role="alert"></p>
+      <button class="admin-button admin-button-primary" id="email-submit" type="submit">Send verification code</button>
+    </form>
+  </dialog>
+
   <div class="admin-shell" id="admin-app" hidden>
     <aside class="admin-sidebar" id="admin-sidebar">
       <div class="admin-brand" aria-hidden="true">
-        <img src="assets/black-swallow.png" width="22" height="19" alt="">
+        <img src="/assets/black-swallow.png" width="22" height="19" alt="">
       </div>
       <nav class="admin-nav" aria-label="Booking dashboard navigation">
-        <a class="is-active" href="#overview" data-view="overview" aria-current="page">
+        <a class="is-active" href="/admin" data-view="overview" aria-current="page">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>
           <span>Overview</span>
         </a>
-        <a href="#bookings" data-view="bookings">
+        <a href="/admin/bookings" data-view="bookings">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15"/><path d="M8 3v4M16 3v4M4 10h16M8 14h3M8 17h6"/></svg>
           <span>Bookings</span>
         </a>
-        <a href="#review" data-view="review" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H5v15h14V5h-3m-8 0V3h8v2m-8 0h8m-7 8 2 2 4-4"/></svg>
-          <span>Pending review</span>
-        </a>
-        <a href="#schedule" data-view="schedule">
+        <a href="/admin/schedule" data-view="schedule">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v13H3zM7 3v6m10-6v6M3 11h18m-14 4h2m2 0h2m2 0h2"/></svg>
           <span>Stay schedule</span>
         </a>
-        <a href="#history" data-view="history">
+        <a href="/admin/history" data-view="history">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.5M4 4v4.5h4.5"/><path d="M12 8v4l2.5 1.5"/></svg>
           <span>Booking history</span>
         </a>
-        <a href="#trash" data-view="trash">
+        <a href="/admin/trash" data-view="trash">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3m-9 0 1 15h10l1-15M10 10v7m4-7v7"/></svg>
           <span>Trash</span>
         </a>
         <div class="admin-nav-catalog">
-          <a href="#rooms" data-view="rooms">
+          <a href="/admin/rooms" data-view="rooms">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V8m18 10v-7a2 2 0 0 0-2-2h-7v7m-9 0h18M6 12h3m-3 4v-5a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1v5"/></svg>
             <span>Room management</span>
           </a>
-          <a href="#featured" data-view="featured">
+          <a href="/admin/promos" data-view="featured">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h7.25L17 9.75a1.5 1.5 0 0 1 0 2.12L11.87 17a1.5 1.5 0 0 1-2.12 0L3 10.25V3zM6.75 6.75h.01"/></svg>
             <span>Featured promos</span>
           </a>
-          <a href="#payment" data-view="payment">
+          <a href="/admin/payments" data-view="payment">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h6v6H3zm12 0h6v6h-6zM3 15h6v6H3zm12 0h3v3h-3zm6-2v3m-3 5h3"/></svg>
             <span>Payment Gateway</span>
           </a>
@@ -188,10 +209,11 @@
             </button>
           </form>
           <dl class="account-info">
-            <div><dt>Role</dt><dd id="account-access"></dd></div>
+            <div><dt>Role</dt><dd>Administrator</dd></div>
             <div><dt>Email address</dt><dd id="account-email"></dd></div>
           </dl>
           <p class="account-email-note">Sign-in codes, password change codes, and reset links go to this address.</p>
+          <a class="admin-text-link" id="open-change-email" href="#change-email">Change email</a>
           <a class="admin-text-link" id="open-change-password" href="#change-password">Change password</a>
         </div>
       </dialog>
@@ -650,7 +672,7 @@
             <section class="overview-section" id="overview-pending" aria-labelledby="recent-pending-title" hidden>
               <header class="overview-section-header">
                 <h2 id="recent-pending-title">Latest pending requests</h2>
-                <a href="#bookings">View bookings</a>
+                <a href="/admin/bookings">View bookings</a>
               </header>
               <div class="booking-list" id="recent-pending"></div>
               <p class="overview-empty" id="recent-pending-empty" hidden>No booking requests pending review.</p>
@@ -672,7 +694,7 @@
                     <h2 id="upcoming-checkouts-title">Upcoming check-outs</h2>
                     <p>Today and the next two days</p>
                   </div>
-                  <a href="#schedule" id="upcoming-schedule" data-movement="checkout">Stay schedule</a>
+                  <a href="/admin/schedule" id="upcoming-schedule" data-movement="checkout">Stay schedule</a>
                 </header>
                 <ul class="overview-bookings" id="upcoming-checkouts"></ul>
                 <p class="overview-empty" id="upcoming-checkouts-empty" hidden>No check-outs in this period.</p>

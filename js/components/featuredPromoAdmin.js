@@ -136,8 +136,11 @@ export function initFeaturedPromoAdmin({ request, apiBase, notify, onExpired }) 
           typeof row.title === "string" && typeof row.signature === "string" && validPromotion(row.promotion));
         renderProperty(property, selection, options);
       }
+      return true;
     } catch (issue) {
-      if (!controller.signal.aborted && active) report(issue);
+      if (controller.signal.aborted || !active) return;
+      report(issue);
+      return false;
     } finally {
       if (load === controller && active) {
         setSkeletonLoading(list, skeleton, false);

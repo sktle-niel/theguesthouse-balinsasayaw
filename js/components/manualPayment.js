@@ -50,6 +50,10 @@ export function initReceivingQrs(panel, apiBase, property) {
     const controller = new AbortController();
     option.request = controller;
     option.status.textContent = "Loading receiving QR…";
+    const placeholder = document.createElement("span");
+    placeholder.className = "skeleton-block checkout-qr-skeleton";
+    placeholder.setAttribute("aria-hidden", "true");
+    option.status.after(placeholder);
     try {
       const blob = await request("/" + method.provider + "/" + method.revision, controller, true);
       if (controller.signal.aborted) return;
@@ -73,6 +77,7 @@ export function initReceivingQrs(panel, apiBase, property) {
         ? "Too many requests. Wait a minute, then reopen this payment option."
         : "This QR is unavailable. Contact the hotel for current payment details.";
     } finally {
+      placeholder.remove();
       if (option.request === controller) {
         option.request = undefined;
         option.status.textContent = "";

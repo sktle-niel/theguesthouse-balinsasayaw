@@ -8,18 +8,36 @@ The public site shows the published room catalog and photos for both properties.
 
 The backend can serve the site and `/api` on one origin via `FRONTEND_DIR`. A
 standalone static preview keeps its API connection disabled. See the
-[backend deployment guide](../backend-guesth/README.md#hostinger-deployment).
+[backend deployment guide](../backend/README.md#hostinger-deployment).
 
 ## Booking flow with a backend
 
-1. A guest chooses a property, dates, and guests on the home page, then moves to `rooms.html`. The room page can switch hotels and shows availability for every room type from the backend. It does not invent free rooms when the API is unavailable.
-2. Selecting an available room opens `booking.html` with a stay summary and guest details form. The page checks availability, saves a pending booking, then displays the server price quote and payment options.
+1. A guest chooses a property, dates, and guests on the home page, then moves to `/rooms` (`rooms.html`). The room page can switch hotels and shows availability for every room type from the backend. It does not invent free rooms when the API is unavailable.
+2. Selecting an available room opens `/booking` (`booking.html`) with a stay summary and guest details form. The page checks availability, saves a pending booking, then displays the server price quote and payment options.
 3. Guests open GCash, Bank Transfer, or PayPal to see the selected hotel's receiving QR when available. Bank Transfer lists the banks and apps configured for that property. For payment questions, checkout shows the property's published mobile number or an email link when a number is unavailable.
 4. After paying, guests upload a JPEG, PNG, or WebP screenshot or clear phone photo of the completed payment up to 3 MB. The API checks the image for payment details and suggests the transaction number when available. Guests check or enter that number, fill in the name on the account used to pay, and select **Confirm receipt**. The server acknowledgment opens a dialog with the guest details, booking reference, transaction number, and payment account name. When email delivery is configured, the backend queues an acknowledgment email with the booking reference. The booking stays pending until staff review the payment and recheck availability.
+
+Rooms and checkout refresh availability every 10 seconds while visible. If staff accept another guest's overlapping stay during payment, checkout replaces the payment options with a notice and the API refuses the receipt. [Conflict handling](../backend/README.md#manual-payment-confirmation)
 
 If a retry returns a booking the hotel has already confirmed or cancelled, checkout shows that status and the saved reference. Payment options are shown for pending bookings.
 
 The frontend is static HTML, CSS, and native JavaScript modules. The checkout reuses its private retry key for the same booking details. The API returns the saved quote and a ten-letter public reference such as `HAWKDJHKJA`. [Previous API contract and booking algorithm](https://github.com/sktle-niel/backend-guesth/blob/feat/two-property-booking/README.md#booking-and-availability-algorithm)
+
+## Page addresses
+
+Pages use clean URLs. The backend (`../backend/src/frontend.ts`), `.htaccess`, and `scripts/preview.py` serve the same fixed list, so keep the three in step when a page or dashboard view changes.
+
+| Address | Page |
+|---|---|
+| `/`, `/about`, `/stays`, `/dining`, `/gallery`, `/location`, `/contact` | Home, opened at that section |
+| `/rooms` | Room availability |
+| `/booking` | Booking request and payment (`no-store`, `noindex`) |
+| `/admin` | Booking desk overview (`no-store`, `noindex`) |
+| `/admin/bookings`, `/admin/schedule`, `/admin/history`, `/admin/trash`, `/admin/rooms`, `/admin/promos`, `/admin/payments` | Booking desk views |
+
+Old addresses (`/index.html`, `/rooms.html`, `/booking.html`, `/admin.html`, `/book`) and trailing slashes redirect with 301 to the clean URL, keeping the query string. Redirect targets come only from that fixed list, so no address can redirect to another site. Any other address returns the 404 page. Older dashboard bookmarks such as `/admin#schedule` open the matching view and switch to its clean address. Guest and booking details never appear in a URL; the booking draft stays in session storage.
+
+Pages linked from a nested address (`404.html`, `admin.html`) load assets from the site root (`/css/...`, `/assets/...`).
 
 ## Layout
 
@@ -31,6 +49,7 @@ The frontend is static HTML, CSS, and native JavaScript modules. The checkout re
 | `admin.html`, `js/admin.js`, `css/admin.css` | Booking Overview, pending bookings, stay schedule, history, and booking Trash |
 | `rooms.html` | Hotel filter, search controls, and room availability |
 | `css/style.css` | Design tokens, layout, components, responsive rules |
+| `css/fonts.css`, `assets/fonts/` | Self-hosted Cormorant Garamond and DM Sans (OFL); every page loads them, so the CSP allows fonts and styles from `'self'` only |
 | `js/main.js` | Page wiring and booking state transitions |
 | `js/rooms.js` | Room search state, API refresh, and booking handoff |
 | `js/lib/dates.js` | Date parsing and formatting |
@@ -46,10 +65,12 @@ The frontend is static HTML, CSS, and native JavaScript modules. The checkout re
 | `js/components/heroSlideshow.js`, `js/components/gallery.js` | Rooftop hero transitions, gallery navigation, and lightbox |
 | `js/lib/bookingApi.js` | JSON API calls and HTTP errors |
 | `js/lib/apiRequest.js` | Shared customer and staff request timeout, cancellation, and response handling |
+| `js/lib/livePoll.js` | Visibility-aware live refresh for Rooms availability and checkout status |
 | `js/components/adminBookingTrend.js` | Overview trend controls, chart, and paginated totals |
 | `js/components/` | Reusable property and room cards, select controls, gallery, and form controls |
 | `assets/` | Client photos and Black Swallow logo |
 | `.htaccess` | HTTPS, clean URLs, compression, cache rules |
+| `404.html` | Page for unknown addresses; uses root-absolute asset URLs because it is served at any path |
 | `AGENTS.md` | Engineering rules for future changes |
 
 The stored BDO, BPI, Metrobank, and Visa assets come from Wikimedia Commons ([BDO](https://commons.wikimedia.org/wiki/File:BDO_Unibank_(logo).svg), [BPI](https://commons.wikimedia.org/wiki/File:Official_BPI_Logo.svg), [Metrobank](https://commons.wikimedia.org/wiki/File:Metropolitan_Bank_and_Trust_Company.svg), and [Visa](https://commons.wikimedia.org/wiki/File:Visa_Inc._logo_(2021%E2%80%93present).svg)). The BPI mark is credited to Bank of the Philippine Islands under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and displayed without visual changes.
@@ -61,7 +82,7 @@ Sign in as the owner and open **Payment Gateway**. Open the property's tab and c
 ## Local preview
 
 For local booking and admin with MariaDB on Windows, run these commands from
-`../backend-guesth`:
+`../backend`:
 
 ```powershell
 npm.cmd run build
@@ -71,7 +92,7 @@ npm.cmd run preview:local
 Open `http://127.0.0.1:8795/rooms` for guest booking or
 `http://127.0.0.1:8795/admin` for the dashboard. The frontend and API use the
 same localhost origin. Preview data and simulated mail stay on this machine.
-See the [local account and database setup](../backend-guesth/README.md#persistent-offline-preview-on-windows).
+See the [local account and database setup](../backend/README.md#persistent-offline-preview-on-windows).
 
 For a catalog-only preview, run:
 

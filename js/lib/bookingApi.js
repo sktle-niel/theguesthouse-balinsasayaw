@@ -12,6 +12,9 @@ export function createBookingApi(origin) {
       const dates = new URLSearchParams({ checkin, checkout });
       return request("/api/availability?" + dates);
     },
+    checkoutStatus(bookingKey) {
+      return request("/api/bookings/checkout-status", { cache: "no-store", headers: { "X-Booking-Key": bookingKey } });
+    },
     createBooking(payload) {
       return request("/api/bookings", {
         method: "POST",

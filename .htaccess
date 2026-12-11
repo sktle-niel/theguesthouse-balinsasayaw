@@ -12,12 +12,24 @@
   # /rooms/ -> /rooms
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule ^(.+)/$ /$1 [L,R=301]
-  # Dedicated room search; the other section aliases stay on the home page.
-  RewriteRule ^(rooms|book)$ /rooms.html [L]
+  # Old and alternate addresses move to their clean URL. THE_REQUEST matches only what the
+  # browser asked for, so the internal rewrites below never loop back into these redirects.
+  RewriteCond %{THE_REQUEST} \s/rooms\.html[\s?] [NC]
+  RewriteRule ^rooms\.html$ /rooms [NC,L,R=301]
+  RewriteCond %{THE_REQUEST} \s/booking\.html[\s?] [NC]
+  RewriteRule ^booking\.html$ /booking [NC,L,R=301]
+  RewriteCond %{THE_REQUEST} \s/admin\.html[\s?] [NC]
+  RewriteRule ^admin\.html$ /admin [NC,L,R=301]
+  RewriteRule ^book$ /rooms [NC,L,R=301]
+  # Clean page URLs. Each dashboard view has its own address; other /admin/... paths are 404.
+  RewriteRule ^rooms$ /rooms.html [L]
   RewriteRule ^booking$ /booking.html [L]
-  RewriteRule ^admin$ /admin.html [L]
+  RewriteRule ^admin(?:/(?:bookings|schedule|history|trash|rooms|promos|payments))?$ /admin.html [L]
   RewriteRule ^(about|stays|dining|gallery|location|contact)$ /index.html [L]
 </IfModule>
+
+# Unknown addresses get the site's own page; it uses root-absolute asset URLs.
+ErrorDocument 404 /404.html
 
 # Hostinger (Apache/LiteSpeed): compression and caching for static files
 <IfModule mod_deflate.c>
@@ -36,7 +48,7 @@ Options -Indexes
 <IfModule mod_headers.c>
   Header always set X-Content-Type-Options "nosniff"
   <FilesMatch "[.]html$">
-    Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; frame-src https://www.google.com; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'self'"
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; frame-src https://www.google.com; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'self'"
     Header always set X-Frame-Options "DENY"
     Header always set Referrer-Policy "no-referrer"
     Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"

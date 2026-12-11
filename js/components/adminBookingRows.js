@@ -2,13 +2,14 @@ import { createElement as create } from "../lib/dom.js?v=20261210.1";
 
 const statusLabels = { pending: "Pending", confirmed: "Accepted", cancelled: "Declined" };
 
-export function createBookingRowRenderer({ formatDate, isUpdating, onChange, onReceipt, ownerAccess }) {
+export function createBookingRowRenderer({ formatDate, isUpdating, onChange, onReceipt }) {
   const records = new WeakMap();
 
-  function bookingButton(row, change, label, variant) {
+  function bookingButton(row, change, label, variant, blockedReason = "") {
     const button = create("button", "admin-button admin-button-" + variant, label);
     button.type = "button";
-    button.disabled = isUpdating(records.get(row).reference);
+    button.disabled = Boolean(blockedReason) || isUpdating(records.get(row).reference);
+    if (blockedReason) button.title = blockedReason;
     button.addEventListener("click", () => onChange(records.get(row), change));
     return button;
   }
@@ -45,6 +46,9 @@ export function createBookingRowRenderer({ formatDate, isUpdating, onChange, onR
     const guests = Number(booking.adults) + Number(booking.children);
     dates.append(create("strong", "", formatDate(booking.checkin) + " – " + formatDate(booking.checkout)));
     if (Number.isInteger(guests) && guests > 0) dates.append(create("span", "", guests + (guests === 1 ? " guest" : " guests")));
+    // The server flags pending requests whose dates another confirmed stay now holds.
+    const roomTaken = booking.status === "pending" && booking.roomTaken === true;
+    if (roomTaken) dates.append(create("span", "booking-conflict", "Dates taken by a confirmed stay"));
     row.append(guest, room, dates);
     if (hasReceiptColumn) {
       row.classList.add("has-receipt-column");
@@ -63,11 +67,14 @@ export function createBookingRowRenderer({ formatDate, isUpdating, onChange, onR
     if (canChange || canReopen || view === "trash" || (status && !hasStatusColumn)) {
       const actions = create("div", "booking-actions");
       if (canChange) {
-        if (booking.status === "pending") actions.append(bookingButton(row, "confirmed", "Accept", "primary"));
+        if (booking.status === "pending") {
+          actions.append(bookingButton(row, "confirmed", "Accept", "primary",
+            roomTaken ? "Another confirmed stay holds this room for these dates." : ""));
+        }
         actions.append(bookingButton(row, "cancelled", "Decline", "danger"));
       }
       if (canReopen) actions.append(bookingButton(row, "reopen", "Reopen", "secondary"));
-      if (view === "trash" && ownerAccess()) actions.append(bookingButton(row, "restore", "Restore", "primary"));
+      if (view === "trash") actions.append(bookingButton(row, "restore", "Restore", "primary"));
       if (status && !hasStatusColumn) actions.append(status);
       row.append(actions);
     }
