@@ -1,6 +1,6 @@
 # Balinsasayaw Stays — Tasks & Roadmap
 
-## Current two-property release work (2026-12-10)
+## Current two-property release work (2026-12-11)
 
 - [x] Add The Guesthouse and Kerusso Haven room catalogs, client rates, property selection, Kerusso photos, and server price quotes.
 - [x] Keep legacy Guesthouse bookings blocking until their room types are reconciled; isolate Kerusso availability and payment confirmation.
@@ -9,12 +9,15 @@
 - [x] Add responsive trend filters, five-row totals pagination, and the two-column forecast and check-outs layout on large screens.
 - [x] Implement owner email-code sign-in and password changes, single-use password reset, and session revocation.
 - [x] Remove demo bookings, owner access, checkout, and browser-only promos. Disconnect the old hosted API from the frontend and keep the published catalog available.
-- [ ] Prepare the replacement backend, database, and security configuration. Keep the frontend API disabled until same-origin routing and the integration are verified.
+- [x] Connect the frontend to the replacement Express API and MariaDB on the same localhost origin. Verify checkout and all admin pages with an isolated database.
+- [x] Add booking anti-spam, receipt content checks, manual reference entry, the private receipt modal, owner QR settings, and live refresh for pending bookings.
+- [x] Connect Room Promo activation to customer pricing and keep room card actions in a compact icon row.
 - [ ] Confirm physical unit counts, Kerusso breakfast, Guesthouse Triple and Quadruple photos, and each property's approved payment details.
-- [ ] Configure the production owner email and verified sender. Verify sign-in codes, password change codes, and reset links with the owner.
-- [ ] Verify the full manual booking and payment review flow, booking conflicts, Trash, owner sign-in, and email delivery against the replacement environment before any production deployment.
+- [ ] Configure the production owner email and verified sender. Verify OTP, reset links, and guest acknowledgments with the hotel.
+- [ ] Set up Hostinger staging, apply the database migration, and verify HTTPS, permissions, availability conflicts, and manual payment review before cutover.
+- [ ] Test backup restoration and configure production monitoring, alerting, and data retention.
 
-Older tasks below describe the previous integration and one-property catalog. See the current handoff for the disconnected frontend state.
+Older tasks below describe the previous integration and one-property catalog. See the [backend handoff](../backend-guesth/HANDOFF.md) for current backend priorities.
 
 Tracker for the website (`theguesthouse/`) and the payment/booking backend
 (`../backend-guesth/`, TypeScript — Express + mysql2). Dates are absolute.

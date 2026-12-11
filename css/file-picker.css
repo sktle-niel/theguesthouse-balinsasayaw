@@ -1,0 +1,29 @@
+label.file-picker {
+  --picker-line: var(--line-strong, var(--admin-line));
+  --picker-accent: var(--accent-ink, var(--admin-focus));
+  --picker-soft: var(--accent-soft, var(--admin-soft));
+  --picker-muted: var(--muted, var(--admin-muted));
+  position: relative; display: grid; grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center; gap: clamp(8px, 2vw, 12px); min-width: 0; min-height: 74px; padding: 12px;
+  border: 1px dashed var(--picker-line); border-radius: 8px; background: #fff; cursor: pointer;
+}
+.file-picker > input[type="file"] {
+  position: absolute; inset-block-start: 50%; inset-inline-start: 12px; width: 1px; height: 1px;
+  min-height: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%);
+}
+.file-picker:has(> input:enabled):hover, .file-picker:has(> input:focus-visible) {
+  border-color: var(--picker-accent); background: var(--picker-soft);
+}
+.file-picker:has(> input:focus-visible) { outline: 2px solid var(--picker-accent); outline-offset: 3px; }
+.file-picker:has(> input:disabled) { opacity: .65; cursor: default; }
+.file-picker-icon {
+  display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+  background: var(--picker-soft); color: var(--picker-accent); font-size: 1rem; font-weight: 700;
+}
+.file-picker-info { display: grid; min-width: 0; line-height: 1.4; }
+.file-picker-info strong, .file-picker-action { font-size: .88rem; }
+.file-picker-info > span {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--picker-muted); font-size: .8rem; font-weight: 400;
+}
+.file-picker-action { color: var(--picker-accent); font-weight: 700; }

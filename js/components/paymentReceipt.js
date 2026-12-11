@@ -80,7 +80,7 @@ export function initPaymentReceipt(form, apiBase) {
     showSelectedFile();
     updateControls();
     if (!imageTypes.has(file.type) || file.size === 0 || file.size > maxBytes) {
-      error.textContent = "Choose a JPEG, PNG, or WebP screenshot up to 3 MB.";
+      error.textContent = "Choose a JPEG, PNG, or WebP receipt image up to 3 MB.";
       return;
     }
     const current = new AbortController();

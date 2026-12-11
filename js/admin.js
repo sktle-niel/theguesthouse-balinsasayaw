@@ -1,14 +1,15 @@
 import { API_BASE } from "./lib/siteConfig.js?v=20261211.1";
 import { fromISO, todayInPalawanISO } from "./lib/dates.js?v=20261207.18";
 import { PROPERTIES } from "./lib/catalog.js?v=20261210.38";
-import { initRoomManagement } from "./components/roomManagement.js?v=20261211.10";
-import { initFeaturedPromoAdmin } from "./components/featuredPromoAdmin.js?v=20261211.10";
-import { initPaymentGatewayAdmin } from "./components/paymentGatewayAdmin.js?v=20261211.10";
+import { initRoomManagement } from "./components/roomManagement.js?v=20261211.21";
+import { initFeaturedPromoAdmin } from "./components/featuredPromoAdmin.js?v=20261211.14";
+import { initPaymentGatewayAdmin } from "./components/paymentGatewayAdmin.js?v=20261211.14";
 import { initAdminModalPickers } from "./components/adminModalPickers.js?v=20261211.10";
 import { initAdminBookingTrend } from "./components/adminBookingTrend.js?v=20261211.10";
 import { createElement as create } from "./lib/dom.js?v=20261210.1";
 import { initAdminAccount } from "./components/adminAccount.js?v=20261211.9";
-import { createBookingRowRenderer } from "./components/adminBookingRows.js?v=20261211.6";
+import { createBookingRowRenderer } from "./components/adminBookingRows.js?v=20261211.19";
+import { initAdminBookingReceipt } from "./components/adminBookingReceipt.js?v=20261211.17";
 import { setSkeletonLoading, trackSkeletonImages } from "./lib/skeleton.js?v=20261210.2";
 
 trackSkeletonImages();
@@ -21,6 +22,7 @@ const motionTiming = { duration: 160, easing: "ease-out" };
 const pageSize = 10;
 const overviewLimit = 5;
 const analyticsDays = 7;
+const bookingRefreshMs = 15_000;
 const viewTitles = {
   overview: "Booking overview",
   bookings: "Bookings",
@@ -33,13 +35,12 @@ const viewTitles = {
   payment: "Payment Gateway",
 };
 const bookingNotices = {
-  cancelled: "Booking declined.", delete: "Booking moved to Trash.",
+  cancelled: "Booking declined.",
   restore: "Booking restored from Trash.", reopen: "Booking returned to Pending.",
 };
 const bookingConfirmations = {
   confirmed: { title: "Accept booking?", description: "Verify the guest’s payment before accepting this booking.", button: "Accept booking" },
   cancelled: { title: "Decline booking?", description: "You’ll have 30 seconds to undo this change.", button: "Decline booking" },
-  delete: { title: "Move booking to Trash?", description: "You’ll have 30 seconds to undo the deletion.", button: "Move to Trash" },
 };
 const undoWindowMs = 30_000;
 const shortDate = new Intl.DateTimeFormat("en-PH", { month: "short", day: "numeric", year: "numeric" });
@@ -100,6 +101,9 @@ let filters = {};
 let query = "";
 let page = 1;
 let loadController;
+let backgroundRefresh;
+let bookingRefreshTimer;
+let overviewConfirmedCount;
 let session = 0;
 let sessionToastTimer;
 let noticeTimer;
@@ -114,11 +118,13 @@ const account = initAdminAccount({
   apiBase: API_BASE, onSignedIn: openDashboard, onSignedOut: closeDashboard, notify: showSuccessToast,
 });
 const request = account.request;
+const bookingReceipt = initAdminBookingReceipt({ request, onExpired: account.expire });
 const bookingRows = createBookingRowRenderer({
   formatDate,
   isUpdating: (reference) => updatingBookings.has(reference),
   ownerAccess: () => adminRole === "owner",
   onChange: updateBooking,
+  onReceipt: bookingReceipt.open,
 });
 const catalogAdminOptions = {
   request, apiBase: API_BASE,
@@ -163,6 +169,7 @@ function renderOverviewBookings(list, emptyMessage, bookings, dateField) {
 }
 
 function clearOverview() {
+  overviewConfirmedCount = undefined;
   pendingCard.hidden = true;
   analyticsPanel.hidden = true;
   setSkeletonLoading(analyticsPanel, overviewLoading, false);
@@ -205,7 +212,7 @@ function renderAnalytics({ stayDays } = {}) {
   analyticsPanel.hidden = false;
 }
 
-function renderSummary({ analytics, upcomingCheckouts, recentPending }, preserve) {
+function renderSummary({ analytics, confirmed, upcomingCheckouts, recentPending }, preserve, background) {
   if (![upcomingCheckouts, recentPending].every((bookings) => Array.isArray(bookings) && bookings.length <= overviewLimit)) {
     throw new Error("Invalid booking summary.");
   }
@@ -217,7 +224,8 @@ function renderSummary({ analytics, upcomingCheckouts, recentPending }, preserve
   pendingCard.hidden = false;
   byId("upcoming-schedule").dataset.date = upcomingCheckouts[0]?.checkout ?? "";
   overviewActivity.hidden = false;
-  trend.load(preserve);
+  if (!background || confirmed !== overviewConfirmedCount) trend.load(preserve);
+  overviewConfirmedCount = confirmed;
 }
 
 function renderPage(data) {
@@ -246,11 +254,29 @@ function renderPage(data) {
   }
 }
 
-async function loadView({ preserve = false } = {}) {
+function scheduleBookingRefresh(delay = bookingRefreshMs) {
+  window.clearTimeout(bookingRefreshTimer);
+  if (!adminRole || document.hidden || (view !== "overview" && !isPendingView(view))) return;
+  bookingRefreshTimer = window.setTimeout(() => {
+    if (document.hidden) return;
+    if (loadController || updatingBookings.size || document.querySelector("dialog[open]")) {
+      scheduleBookingRefresh();
+      return;
+    }
+    void loadView({ preserve: true, background: true });
+  }, delay);
+}
+
+function pauseBookingRefresh() {
+  window.clearTimeout(bookingRefreshTimer);
+  backgroundRefresh?.abort();
+}
+
+async function loadView({ background = false, preserve = false } = {}) {
+  window.clearTimeout(bookingRefreshTimer);
   loadController?.abort();
-  const controller = new AbortController();
-  loadController = controller;
-  listError.textContent = "";
+  loadController = undefined;
+  if (!background) listError.textContent = "";
   if (!preserve) {
     empty.hidden = true;
     pager.hidden = true;
@@ -267,13 +293,19 @@ async function loadView({ preserve = false } = {}) {
     syncStatus.textContent = "";
     return settingsViews[view].open();
   }
-  refreshButton.disabled = true;
-  syncStatus.textContent = "Loading…";
+  const controller = new AbortController();
+  loadController = controller;
+  if (background) backgroundRefresh = controller;
   const overview = view === "overview";
   const region = overview ? analyticsPanel : list;
   const skeleton = overview ? overviewLoading : listLoading;
-  const hasContent = overview ? !analyticsPanel.hidden : list.childElementCount > 0 || !empty.hidden;
-  setSkeletonLoading(region, skeleton, true, hasContent);
+  let nextRefresh = bookingRefreshMs;
+  if (!background) {
+    refreshButton.disabled = true;
+    syncStatus.textContent = "Loading…";
+    const hasContent = overview ? !analyticsPanel.hidden : list.childElementCount > 0 || !empty.hidden;
+    setSkeletonLoading(region, skeleton, true, hasContent);
+  }
 
   try {
     const params = { scope: isPendingView(view) ? "review" : view, ...filters, ...(query && { query }), page, pageSize };
@@ -283,22 +315,28 @@ async function loadView({ preserve = false } = {}) {
         method: "POST", body: params, signal: controller.signal,
       });
     if (preserve && bookingExits.size) await Promise.all(bookingExits);
-    if (controller.signal.aborted) return;
-    if (overview) renderSummary(data, preserve);
+    if (controller.signal.aborted || (background && updatingBookings.size)) return;
+    if (overview) renderSummary(data, preserve, background);
     else renderPage(data);
   } catch (error) {
     if (controller.signal.aborted) return;
     if (error.status === 401) {
       account.expire();
-    } else {
+    } else if (!background) {
       listError.textContent = error.status === 429
         ? "Too many requests. Wait a minute and try again." : "Could not load bookings. Try again.";
     }
+    if (error.status === 429) nextRefresh = 60_000;
   } finally {
+    if (backgroundRefresh === controller) backgroundRefresh = undefined;
     if (loadController === controller) {
-      setSkeletonLoading(region, skeleton, false);
-      refreshButton.disabled = false;
-      syncStatus.textContent = "";
+      loadController = undefined;
+      if (!background) {
+        setSkeletonLoading(region, skeleton, false);
+        refreshButton.disabled = false;
+        syncStatus.textContent = "";
+      }
+      scheduleBookingRefresh(nextRefresh);
     }
   }
 }
@@ -369,6 +407,7 @@ function openView(nextView, focus = false, filterOverrides = {}) {
   if (adminRole !== "owner" && ownerViews.includes(nextView)) nextView = "bookings";
   if (nextView === "review") nextView = "bookings";
   account.closeMenu();
+  bookingReceipt.close();
   if (filterDialog.open) filterDialog.close();
   if (trend.dialog.open) trend.dialog.close();
   if (confirmationDialog.open) finishBookingConfirmation();
@@ -387,9 +426,6 @@ function openView(nextView, focus = false, filterOverrides = {}) {
     }
   }
   view = nextView;
-  for (const notice of activeBookingNotices.values()) {
-    notice.viewTrash.hidden = view === "trash" || notice.change !== "delete";
-  }
   const title = byId("workspace-title");
   title.textContent = viewTitles[view];
   byId("overview-panel").hidden = view !== "overview";
@@ -493,16 +529,13 @@ function showBookingNotice(change, result) {
   const { reference, revision, status } = result;
   removeBookingNotice(reference, false);
   const element = noticeTemplate.content.firstElementChild.cloneNode(true);
-  const action = change === "delete" ? "restore" : change === "cancelled" ? "reopen" : null;
   const notice = {
-    change, element, deadline: performance.now() + undoWindowMs,
-    undo: action && validCount(revision) ? { reference, revision, status, action } : undefined,
+    element, deadline: performance.now() + undoWindowMs,
+    undo: change === "cancelled" && validCount(revision) ? { reference, revision, status } : undefined,
     message: element.querySelector("[data-notice-message]"),
     undoButton: element.querySelector("[data-undo-booking]"),
     countdown: element.querySelector("[data-undo-countdown]"),
-    viewTrash: element.querySelector("[data-view-trash]"),
   };
-  notice.viewTrash.hidden = change !== "delete" || view === "trash";
   notice.undoButton.hidden = !notice.undo;
   notice.undoButton.disabled = updatingBookings.has(reference);
   notice.undoButton.setAttribute("aria-label", `Undo change to booking ${reference}`);
@@ -510,7 +543,7 @@ function showBookingNotice(change, result) {
   notice.undoButton.addEventListener("click", () => {
     if (!notice.undo || activeBookingNotices.get(reference) !== notice) return;
     if (performance.now() >= notice.deadline) removeBookingNotice(reference);
-    else updateBooking(notice.undo, notice.undo.action);
+    else updateBooking(notice.undo, "reopen");
   });
   element.querySelector("[data-dismiss-notice]").addEventListener("click", () => removeBookingNotice(reference));
   activeBookingNotices.set(reference, notice);
@@ -570,7 +603,7 @@ function applySavedBookingChange(change, result) {
     overview: status === "pending", review: status === "pending", history: status !== "pending",
     schedule: status === "confirmed", bookings: status === "pending", trash: false,
   };
-  if (change === "delete" || !matchesScope[view] || (filters.status && status !== filters.status)) {
+  if (!matchesScope[view] || (filters.status && status !== filters.status)) {
     if ((isPendingView(view) || view === "overview") && (change === "confirmed" || change === "cancelled")) {
       return removeResolvedBookingRow(row);
     }
@@ -637,9 +670,6 @@ async function emptyBookingTrash() {
     const { deleted } = await request("/api/admin/bookings/trash/empty", { method: "POST", body: { confirm: true } });
     if (!validCount(deleted)) throw new Error("Could not verify that Trash was emptied. Refresh to check.");
     if (session !== activeSession) return;
-    for (const [reference, notice] of activeBookingNotices) {
-      if (notice.change === "delete") removeBookingNotice(reference);
-    }
     showSuccessToast(deleted ? "Booking Trash emptied." : "Booking Trash is already empty.");
     if (view === "trash") {
       renderPage({ bookings: [], page: 1, pageSize, total: 0 });
@@ -662,6 +692,8 @@ async function emptyBookingTrash() {
 
 function closeDashboard() {
   adminRole = undefined;
+  pauseBookingRefresh();
+  bookingReceipt.close();
   trend.closeControls();
   hideSessionToast();
   for (const settings of Object.values(settingsViews)) settings.close();
@@ -730,6 +762,11 @@ appShell.addEventListener("transitionend", (event) => {
   if (event.target === appShell && event.propertyName === "grid-template-columns") trend.redraw();
 });
 appShell.addEventListener("click", followView);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pauseBookingRefresh();
+  else scheduleBookingRefresh(0);
+});
+window.addEventListener("pagehide", pauseBookingRefresh);
 window.addEventListener("hashchange", () => {
   if (!appShell.hidden && locationView() !== view) openView(locationView(), true);
 });

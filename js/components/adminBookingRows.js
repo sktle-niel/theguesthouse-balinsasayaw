@@ -2,7 +2,7 @@ import { createElement as create } from "../lib/dom.js?v=20261210.1";
 
 const statusLabels = { pending: "Pending", confirmed: "Accepted", cancelled: "Declined" };
 
-export function createBookingRowRenderer({ formatDate, isUpdating, onChange, ownerAccess }) {
+export function createBookingRowRenderer({ formatDate, isUpdating, onChange, onReceipt, ownerAccess }) {
   const records = new WeakMap();
 
   function bookingButton(row, change, label, variant) {
@@ -24,18 +24,19 @@ export function createBookingRowRenderer({ formatDate, isUpdating, onChange, own
       guest.append(create("span", "visually-hidden", "New booking"));
     }
     guest.append(create("strong", "", booking.guestName), create("span", "", booking.reference));
-    if (view !== "trash" && typeof booking.paymentReference === "string" && /^[A-Z0-9-]{6,64}$/.test(booking.paymentReference)) {
-      const receipt = create("a", "admin-text-link", "View receipt");
-      receipt.href = `/api/admin/bookings/${encodeURIComponent(booking.reference)}/payment-receipt`;
-      receipt.target = "_blank";
-      receipt.rel = "noopener noreferrer";
-      const receiptLink = create("span", "");
-      receiptLink.append(receipt);
+    const hasReceiptColumn = view !== "trash";
+    const receiptColumn = create("div", "booking-receipt");
+    if (hasReceiptColumn && typeof booking.paymentReference === "string" && /^[A-Z0-9-]{6,64}$/.test(booking.paymentReference)) {
+      const receipt = create("button", "admin-text-link booking-receipt-trigger", "View receipt");
+      receipt.type = "button";
+      receipt.setAttribute("aria-haspopup", "dialog");
+      receipt.setAttribute("aria-controls", "booking-receipt-dialog");
+      receipt.addEventListener("click", () => onReceipt(booking.reference, receipt));
+      receiptColumn.append(receipt);
       guest.append(create("span", "", "Transaction " + booking.paymentReference));
       if (typeof booking.paymentAccountName === "string" && booking.paymentAccountName) {
         guest.append(create("span", "", "Account name: " + booking.paymentAccountName));
       }
-      guest.append(receiptLink);
     }
     const room = create("div", "booking-meta");
     room.append(create("strong", "", booking.room?.name || "Room unavailable"),
@@ -45,6 +46,10 @@ export function createBookingRowRenderer({ formatDate, isUpdating, onChange, own
     dates.append(create("strong", "", formatDate(booking.checkin) + " – " + formatDate(booking.checkout)));
     if (Number.isInteger(guests) && guests > 0) dates.append(create("span", "", guests + (guests === 1 ? " guest" : " guests")));
     row.append(guest, room, dates);
+    if (hasReceiptColumn) {
+      row.classList.add("has-receipt-column");
+      row.append(receiptColumn);
+    }
     const hasStatusColumn = view === "bookings";
     const showStatus = Object.hasOwn(statusLabels, booking.status) &&
       (hasStatusColumn || (booking.status !== "pending" && view !== "review" && view !== "schedule"));
@@ -54,16 +59,14 @@ export function createBookingRowRenderer({ formatDate, isUpdating, onChange, own
       if (status) row.append(status);
     }
     const canChange = allowActions && (booking.status === "pending" || booking.status === "confirmed");
-    const canDelete = view === "history" && ownerAccess();
     const canReopen = booking.status === "cancelled" && view === "history";
-    if (canChange || canReopen || canDelete || view === "trash" || (status && !hasStatusColumn)) {
+    if (canChange || canReopen || view === "trash" || (status && !hasStatusColumn)) {
       const actions = create("div", "booking-actions");
       if (canChange) {
         if (booking.status === "pending") actions.append(bookingButton(row, "confirmed", "Accept", "primary"));
         actions.append(bookingButton(row, "cancelled", "Decline", "danger"));
       }
       if (canReopen) actions.append(bookingButton(row, "reopen", "Reopen", "secondary"));
-      if (canDelete) actions.append(bookingButton(row, "delete", "Delete", "danger"));
       if (view === "trash" && ownerAccess()) actions.append(bookingButton(row, "restore", "Restore", "primary"));
       if (status && !hasStatusColumn) actions.append(status);
       row.append(actions);

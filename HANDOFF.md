@@ -1,26 +1,33 @@
 # Balinsasayaw Stays — Current handoff and historical notes
 
-## Hostinger staging handoff (2026-12-11)
+## Current localhost handoff (2026-12-11)
 
-The backend can serve the current frontend and `/api` from the same origin.
-The checkout uses a private retry key and displays the server-issued booking
-reference after the receipt is confirmed by the API. The reference is ten uppercase
-letters. The admin frontend uses a server-managed cookie and shows the tools
-allowed for the owner or booking staff account.
+The Express preview serves the frontend and API at `http://127.0.0.1:8795`.
+The local MariaDB database is the source of truth for bookings, room settings,
+promos, and payment options. The guest checkout uses a private retry key and
+displays its ten-letter booking reference after the receipt is submitted.
+The dashboard uses server-managed owner and booking staff sessions.
 
-The payment step accepts a receipt screenshot and suggests its reference or
-transaction number using local OCR. The guest checks the number and selects **Confirm receipt**.
-The confirmation dialog shows guest details and both references. With a verified
-sender configured, the backend queues a guest acknowledgment with the booking
-reference. Staff see the number and a private receipt link while the stay is pending.
+The payment step accepts a screenshot or clear phone photo. Local OCR checks for
+payment details and suggests a reference when it can read one. The guest can
+enter the reference manually for a recognized receipt. **Confirm receipt**
+shows the guest details and both references. Simulated acknowledgments go to the
+local guest inbox. Staff view the private receipt in a modal and verify payment
+before accepting the booking.
 
 The owner can publish, replace, and remove receiving QR images in **Payment
 Gateway**. Each image belongs to one property and provider. Guests with a saved
 pending booking see only the receiving options for their property.
 
-The standalone Python preview still serves the catalog. The Hostinger release
-requires database migrations, HTTPS/proxy and owner email setup, and staging
-verification. [Backend runbook](../backend-guesth/README.md#hostinger-deployment)
+Bookings and Overview refresh every 15 seconds while visible. Booking History
+retains accepted and declined records. In Room Management, **Activate promo**
+publishes the discount for eligible stay dates. The cards use one row of
+labeled, borderless action icons, with green Enabled status, red Disabled
+status, and a red Trash icon.
+
+The standalone Python preview serves the catalog. Both GitHub review branches
+use `feat/two-property-booking`. Production setup and verification are tracked
+in the [backend handoff](../backend-guesth/HANDOFF.md) and [release tasks](TASKS.md).
 
 ## Previous static handoff (2026-12-10)
 

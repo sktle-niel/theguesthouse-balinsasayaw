@@ -1,5 +1,6 @@
 import { PROPERTIES, validPromotion } from "../lib/catalog.js?v=20261210.38";
 import { preparePhoto, photoPayload } from "../lib/catalogImages.js?v=20261209.39";
+import { watchSelectedFile } from "./filePicker.js?v=20261211.14";
 import { formatPromoDates } from "../lib/roomPricing.js?v=20261210.38";
 import { featuredPosterUrl } from "../lib/featuredPromos.js?v=20261210.38";
 import { initCustomSelects } from "./customSelects.js?v=20261211.10";
@@ -77,6 +78,7 @@ export function initFeaturedPromoAdmin({ request, apiBase, notify, onExpired }) 
     form.querySelector(".featured-selection-status").textContent = selection.current ? "Featured on the home page" :
       selection.source ? "Promo changed or ended. Select a promo to publish again." : "No featured promo";
     const picker = form.elements.promo;
+    const refreshPosterPicker = watchSelectedFile(form.elements.poster);
     picker.id = `featured-promo-${property.id}`;
     if (!options.length) picker.options[0].textContent = "No current or upcoming promos";
     for (const { source, title, promotion } of options) {
@@ -97,6 +99,7 @@ export function initFeaturedPromoAdmin({ request, apiBase, notify, onExpired }) 
     };
     picker.addEventListener("change", () => {
       form.elements.poster.value = "";
+      refreshPosterPicker();
       sync();
     });
     form.addEventListener("submit", (event) => {
