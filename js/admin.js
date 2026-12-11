@@ -4,6 +4,7 @@ import { PROPERTIES } from "./lib/catalog.js?v=20261210.38";
 import { initRoomManagement } from "./components/roomManagement.js?v=20261211.25";
 import { initFeaturedPromoAdmin } from "./components/featuredPromoAdmin.js?v=20261211.22";
 import { initPaymentGatewayAdmin } from "./components/paymentGatewayAdmin.js?v=20261211.25";
+import { initBookingEmailSenderAdmin } from "./components/bookingEmailSenderAdmin.js?v=20261212.1";
 import { initAdminModalPickers } from "./components/adminModalPickers.js?v=20261211.10";
 import { initAdminBookingTrend } from "./components/adminBookingTrend.js?v=20261211.10";
 import { createElement as create } from "./lib/dom.js?v=20261210.1";
@@ -33,6 +34,7 @@ const viewTitles = {
   rooms: "Room management",
   featured: "Featured promos",
   payment: "Payment Gateway",
+  emails: "Booking emails",
 };
 const bookingNotices = {
   cancelled: "Booking declined.",
@@ -134,6 +136,7 @@ const settingsViews = {
   rooms: initRoomManagement(catalogAdminOptions),
   featured: initFeaturedPromoAdmin(catalogAdminOptions),
   payment: initPaymentGatewayAdmin(catalogAdminOptions),
+  emails: initBookingEmailSenderAdmin(catalogAdminOptions),
 };
 const trend = initAdminBookingTrend({
   onExpired: catalogAdminOptions.onExpired,
@@ -400,6 +403,7 @@ function applySearch() {
 const viewPaths = {
   overview: "/admin", bookings: "/admin/bookings", schedule: "/admin/schedule", history: "/admin/history",
   trash: "/admin/trash", rooms: "/admin/rooms", featured: "/admin/promos", payment: "/admin/payments",
+  emails: "/admin/emails",
 };
 const pathViews = new Map(Object.entries(viewPaths).map(([name, path]) => [path, name]));
 

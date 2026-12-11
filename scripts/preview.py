@@ -12,7 +12,7 @@ PAGE_ROUTES = {
     "/rooms": "/rooms.html",
     "/booking": "/booking.html",
     # Each dashboard view has its own address, matching backend/src/frontend.ts and .htaccess.
-    **{"/admin" + view: "/admin.html" for view in ("", "/bookings", "/schedule", "/history", "/trash", "/rooms", "/promos", "/payments")},
+    **{"/admin" + view: "/admin.html" for view in ("", "/bookings", "/schedule", "/history", "/trash", "/rooms", "/promos", "/payments", "/emails")},
 }
 # Old and alternate addresses move permanently to their clean URL.
 REDIRECTS = {"/index.html": "/", "/rooms.html": "/rooms", "/book": "/rooms", "/booking.html": "/booking", "/admin.html": "/admin"}
