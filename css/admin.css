@@ -647,6 +647,12 @@ svg {
 .payment-provider-picker .cs-option-icon {
   width: 60px; height: 29px; flex: none; object-fit: contain;
 }
+/* Booking emails: sender per hotel */
+.sender-help-title { margin: 8px 0 0; font-size: .9rem; }
+.sender-help { display: grid; gap: 6px; margin: 0; padding-inline-start: 20px; color: var(--admin-muted); font-size: .88rem; line-height: 1.5; }
+.sender-help a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+#emails-panel p:empty { display: none; }
+#sender-current strong { color: var(--admin-text, inherit); font-weight: 600; overflow-wrap: anywhere; }
 #payment-gateway-preview { width: min(100%, 280px); height: auto; max-height: 360px; object-fit: contain; object-position: left center; }
 #payment-panel > p:empty { display: none; }
 

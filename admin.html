@@ -9,10 +9,10 @@
   <link rel="icon" href="/assets/black-swallow.png?v=20261207.1" type="image/png">
   <link rel="stylesheet" href="/css/fonts.css?v=20261211.1">
   <link rel="preload" href="/assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/admin.css?v=20261211.22">
+  <link rel="stylesheet" href="/css/admin.css?v=20261212.1">
   <link rel="stylesheet" href="/css/file-picker.css?v=20261211.14">
   <link rel="stylesheet" href="/css/skeleton.css?v=20261210.1">
-  <script type="module" src="/js/admin.js?v=20261211.25"></script>
+  <script type="module" src="/js/admin.js?v=20261212.1"></script>
 </head>
 <body class="admin-body">
   <div class="session-toast-region" role="status" aria-atomic="true">
@@ -171,6 +171,10 @@
           <a href="/admin/payments" data-view="payment">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h6v6H3zm12 0h6v6h-6zM3 15h6v6H3zm12 0h3v3h-3zm6-2v3m-3 5h3"/></svg>
             <span>Payment Gateway</span>
+          </a>
+          <a href="/admin/emails" data-view="emails">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zm0 0 9 7 9-7"/></svg>
+            <span>Booking emails</span>
           </a>
         </div>
       </nav>
@@ -562,6 +566,51 @@
               <div class="booking-confirm-actions">
                 <button class="admin-button admin-button-secondary" value="cancel" autofocus>Cancel</button>
                 <button class="admin-button admin-button-danger" value="remove">Remove QR</button>
+              </div>
+            </form>
+          </dialog>
+        </section>
+        <section id="emails-panel" aria-labelledby="workspace-title" hidden>
+          <p id="sender-status" role="status"></p>
+          <p id="sender-error" class="admin-error" role="alert"></p>
+          <div class="room-manager-toolbar">
+            <div class="room-manager-navigation">
+              <div class="room-property-tabs" role="tablist" aria-label="Properties">
+                <button class="admin-button admin-button-secondary" type="button" role="tab" id="sender-tab-guesthouse" data-sender-property="guesthouse" aria-selected="true" aria-controls="sender-editor">The Guesthouse</button>
+                <button class="admin-button admin-button-secondary" type="button" role="tab" id="sender-tab-kerusso" data-sender-property="kerusso" aria-selected="false" aria-controls="sender-editor" tabindex="-1">Kerusso Haven</button>
+              </div>
+            </div>
+          </div>
+          <div class="payment-gateway-layout" id="sender-editor" role="tabpanel" aria-labelledby="sender-tab-guesthouse">
+            <form class="payment-gateway-card room-editor" id="sender-form" method="post" autocomplete="off">
+              <h2>Booking email sender</h2>
+              <p class="room-card-detail">Guests of this hotel receive their booking request and confirmation emails from this Gmail account. Sign-in codes keep their own account.</p>
+              <label>Gmail address<input name="senderEmail" type="email" maxlength="254" autocomplete="off" spellcheck="false" required></label>
+              <label>App Password<input name="appPassword" type="password" maxlength="64" autocomplete="new-password" spellcheck="false" placeholder="16 letters from Google"></label>
+              <label>Your current password<input name="currentPassword" type="password" maxlength="256" autocomplete="current-password" required></label>
+              <div class="room-manager-actions">
+                <button class="admin-button admin-button-primary" type="submit" name="saveSender" disabled>Check and save</button>
+                <button class="admin-button admin-button-secondary" type="button" name="removeSender" hidden>Remove sender</button>
+              </div>
+            </form>
+            <div class="payment-gateway-card">
+              <h2>Current sender</h2>
+              <p class="room-card-detail" id="sender-current">Loading…</p>
+              <h3 class="sender-help-title">Get an App Password</h3>
+              <ol class="sender-help">
+                <li>Sign in to the hotel&apos;s Gmail account and turn on 2-Step Verification.</li>
+                <li>Open <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">App Passwords</a> and create one named &ldquo;Balinsasayaw bookings&rdquo;.</li>
+                <li>Paste the 16 letters here. Saving signs in to Gmail first; the password is stored encrypted and never shown again.</li>
+              </ol>
+            </div>
+          </div>
+          <dialog class="admin-dialog booking-confirmation" id="remove-booking-sender" aria-labelledby="remove-booking-sender-title">
+            <form class="admin-dialog-content" method="dialog">
+              <header class="admin-dialog-heading"><h2 id="remove-booking-sender-title">Remove this booking sender?</h2></header>
+              <p>Booking emails for this hotel will wait until a new sender is saved.</p>
+              <div class="booking-confirm-actions">
+                <button class="admin-button admin-button-secondary" value="cancel" autofocus>Cancel</button>
+                <button class="admin-button admin-button-danger" value="remove">Remove sender</button>
               </div>
             </form>
           </dialog>
