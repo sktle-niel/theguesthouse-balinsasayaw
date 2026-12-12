@@ -9,10 +9,10 @@
   <link rel="icon" href="/assets/black-swallow.png?v=20261207.1" type="image/png">
   <link rel="stylesheet" href="/css/fonts.css?v=20261211.1">
   <link rel="preload" href="/assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/admin.css?v=20261212.2">
+  <link rel="stylesheet" href="/css/admin.css?v=20261212.3">
   <link rel="stylesheet" href="/css/file-picker.css?v=20261211.14">
   <link rel="stylesheet" href="/css/skeleton.css?v=20261210.1">
-  <script type="module" src="/js/admin.js?v=20261212.4"></script>
+  <script type="module" src="/js/admin.js?v=20261212.5"></script>
 </head>
 <body class="admin-body">
   <div class="session-toast-region" role="status" aria-atomic="true">
@@ -23,7 +23,12 @@
       <span id="session-toast-message"></span>
     </div>
   </div>
-  <section class="admin-login" id="admin-login" aria-labelledby="login-title">
+  <!-- Shown while a refresh checks the saved session, so a signed-in owner never sees the sign-in page first. -->
+  <div class="admin-boot" id="admin-boot" role="status">
+    <span class="admin-spinner" aria-hidden="true"></span>
+    <span class="visually-hidden">Loading the booking desk…</span>
+  </div>
+  <section class="admin-login" id="admin-login" aria-labelledby="login-title" hidden>
     <header class="admin-login-header">
       <div class="login-brand">
         <img src="/assets/black-swallow.png" width="32" height="28" alt="">
@@ -33,13 +38,6 @@
     <div class="admin-login-content">
       <h1 id="login-title">Owner sign-in</h1>
       <p class="login-note" id="login-note" role="status">Checking owner sign-in availability…</p>
-      <div class="skeleton-stack admin-login-skeleton" id="login-loading" aria-hidden="true">
-        <span class="skeleton-block skeleton-short"></span>
-        <span class="skeleton-block skeleton-control"></span>
-        <span class="skeleton-block skeleton-short"></span>
-        <span class="skeleton-block skeleton-control"></span>
-        <span class="skeleton-block skeleton-control"></span>
-      </div>
       <form id="login-form" method="post" aria-busy="true" novalidate hidden>
         <div class="login-step" id="credentials-step">
           <div class="login-field">

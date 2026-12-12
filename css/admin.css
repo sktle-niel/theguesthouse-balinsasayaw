@@ -362,6 +362,13 @@ svg {
 .admin-main > .admin-error, .admin-main > .sync-status { margin-inline: var(--admin-gutter); }
 .admin-error:empty, .sync-status:empty { display: none; }
 
+.admin-boot { position: fixed; inset: 0; display: grid; place-items: center; background: var(--admin-paper); }
+.admin-spinner {
+  width: 28px; height: 28px; border: 3px solid var(--admin-line); border-top-color: var(--admin-ink); border-radius: 50%;
+  animation: admin-spin 800ms linear infinite;
+}
+@keyframes admin-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .admin-spinner { animation-duration: 2400ms; } }
 .admin-login { min-height: 100svh; }
 .admin-login-header { padding: 12px var(--admin-gutter); border-bottom: 1px solid var(--admin-line); }
 .login-brand {
@@ -650,7 +657,6 @@ svg {
 #payment-gateway-preview { width: min(100%, 280px); height: auto; max-height: 360px; object-fit: contain; object-position: left center; }
 #payment-panel > p:empty { display: none; }
 
-.admin-login-skeleton .skeleton-control:last-child { margin-top: 10px; }
 .admin-skeleton-room-photo { --skeleton-height: auto; --skeleton-radius: 0; aspect-ratio: 16 / 9; }
 #room-catalog-loading:not([hidden]) ~ #room-catalog-list { display: none; }
 .admin-skeleton-chart { --skeleton-height: clamp(180px, 22vw, 280px); }

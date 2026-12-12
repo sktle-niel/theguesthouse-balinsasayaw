@@ -1,5 +1,4 @@
 import { requestApi } from "../lib/apiRequest.js?v=20261211.2";
-import { setSkeletonLoading } from "../lib/skeleton.js?v=20261210.2";
 import { initAdminEmailChange } from "./adminEmailChange.js?v=20261212.3";
 
 const byId = (id) => document.getElementById(id);
@@ -8,7 +7,7 @@ const expiredMessage = "Session expired. Sign in again.";
 export function initAdminAccount({ apiBase, onSignedIn, onSignedOut, notify }) {
   const login = byId("admin-login");
   const loginForm = byId("login-form");
-  const loginLoading = byId("login-loading");
+  const boot = byId("admin-boot");
   const emailInput = byId("admin-email");
   const passwordInput = byId("admin-password");
   const mfaInput = byId("admin-mfa");
@@ -317,15 +316,22 @@ export function initAdminAccount({ apiBase, onSignedIn, onSignedOut, notify }) {
     passwordForm.reset();
   });
 
+  // The spinner covers the session check; the sign-in page appears only if no session is found.
+  function finishBoot() {
+    boot.hidden = true;
+    loginForm.setAttribute("aria-busy", "false");
+    if (!signedIn) login.hidden = false;
+  }
+
   function start() {
     if (!apiBase) {
-      setSkeletonLoading(loginForm, loginLoading, false);
       loginNote.textContent = "Owner sign-in is currently unavailable.";
+      finishBoot();
       return;
     }
     void request("/api/admin/auth/config").then(async (data) => {
       ownerAuthEnabled = data.enabled === true;
-      if (ownerAuthEnabled && !login.hidden && authStep === "credentials") {
+      if (ownerAuthEnabled && !signedIn && authStep === "credentials") {
         loginForm.hidden = false;
         setAuthStep("credentials", false);
         if (resetToken) openPasswordDialog("reset");
@@ -336,9 +342,7 @@ export function initAdminAccount({ apiBase, onSignedIn, onSignedOut, notify }) {
       } else if (!ownerAuthEnabled) loginNote.textContent = "Owner sign-in is unavailable on this site.";
     }).catch(() => {
       loginNote.textContent = "Owner sign-in could not load. Refresh to try again.";
-    }).finally(() => {
-      setSkeletonLoading(loginForm, loginLoading, false);
-    });
+    }).finally(finishBoot);
   }
 
   window.addEventListener("pageshow", ({ persisted }) => { if (persisted) start(); });
