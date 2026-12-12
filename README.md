@@ -32,12 +32,14 @@ Pages use clean URLs. The backend (`../backend/src/frontend.ts`), `.htaccess`, a
 | `/`, `/about`, `/stays`, `/dining`, `/gallery`, `/location`, `/contact` | Home, opened at that section |
 | `/rooms` | Room availability |
 | `/booking` | Booking request and payment (`no-store`, `noindex`) |
+| `/privacy` | Privacy Policy |
+| `/cancellation` | Booking and cancellation terms |
 | `/admin` | Booking desk overview (`no-store`, `noindex`) |
 | `/admin/bookings`, `/admin/schedule`, `/admin/history`, `/admin/trash`, `/admin/rooms`, `/admin/promos`, `/admin/payments` | Booking desk views |
 
-Old addresses (`/index.html`, `/rooms.html`, `/booking.html`, `/admin.html`, `/book`) and trailing slashes redirect with 301 to the clean URL, keeping the query string. Redirect targets come only from that fixed list, so no address can redirect to another site. Any other address returns the 404 page. Older dashboard bookmarks such as `/admin#schedule` open the matching view and switch to its clean address. Guest and booking details never appear in a URL; the booking draft stays in session storage.
+Old addresses (`/index.html`, `/rooms.html`, `/booking.html`, `/privacy.html`, `/cancellation.html`, `/admin.html`, `/book`) and trailing slashes redirect with 301 to the clean URL, keeping the query string. Redirect targets come only from that fixed list, so no address can redirect to another site. Any other address returns the 404 page. Older dashboard bookmarks such as `/admin#schedule` open the matching view and switch to its clean address. Guest and booking details never appear in a URL; the booking draft stays in session storage.
 
-Pages linked from a nested address (`404.html`, `admin.html`) load assets from the site root (`/css/...`, `/assets/...`).
+Pages linked from a nested address (`404.html`, `admin.html`, `privacy.html`, `cancellation.html`) load assets from the site root (`/css/...`, `/assets/...`).
 
 ## Layout
 

@@ -20,10 +20,16 @@
   RewriteRule ^booking\.html$ /booking [NC,L,R=301]
   RewriteCond %{THE_REQUEST} \s/admin\.html[\s?] [NC]
   RewriteRule ^admin\.html$ /admin [NC,L,R=301]
+  RewriteCond %{THE_REQUEST} \s/privacy\.html[\s?] [NC]
+  RewriteRule ^privacy\.html$ /privacy [NC,L,R=301]
+  RewriteCond %{THE_REQUEST} \s/cancellation\.html[\s?] [NC]
+  RewriteRule ^cancellation\.html$ /cancellation [NC,L,R=301]
   RewriteRule ^book$ /rooms [NC,L,R=301]
   # Clean page URLs. Each dashboard view has its own address; other /admin/... paths are 404.
   RewriteRule ^rooms$ /rooms.html [L]
   RewriteRule ^booking$ /booking.html [L]
+  RewriteRule ^privacy$ /privacy.html [L]
+  RewriteRule ^cancellation$ /cancellation.html [L]
   RewriteRule ^admin(?:/(?:bookings|schedule|history|trash|rooms|promos|payments|emails))?$ /admin.html [L]
   RewriteRule ^(about|stays|dining|gallery|location|contact)$ /index.html [L]
 </IfModule>

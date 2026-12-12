@@ -11,11 +11,13 @@ PAGE_ROUTES = {
     **{path: "/index.html" for path in ("/", "/about", "/stays", "/dining", "/gallery", "/location", "/contact")},
     "/rooms": "/rooms.html",
     "/booking": "/booking.html",
+    "/privacy": "/privacy.html",
+    "/cancellation": "/cancellation.html",
     # Each dashboard view has its own address, matching backend/src/frontend.ts and .htaccess.
     **{"/admin" + view: "/admin.html" for view in ("", "/bookings", "/schedule", "/history", "/trash", "/rooms", "/promos", "/payments", "/emails")},
 }
 # Old and alternate addresses move permanently to their clean URL.
-REDIRECTS = {"/index.html": "/", "/rooms.html": "/rooms", "/book": "/rooms", "/booking.html": "/booking", "/admin.html": "/admin"}
+REDIRECTS = {"/index.html": "/", "/rooms.html": "/rooms", "/book": "/rooms", "/booking.html": "/booking", "/admin.html": "/admin", "/privacy.html": "/privacy", "/cancellation.html": "/cancellation"}
 PUBLIC_FILES = frozenset(PAGE_ROUTES.values())
 PUBLIC_DIRECTORIES = {
     "assets": {".jpg", ".jpeg", ".png", ".svg", ".webp", ".woff2"},
