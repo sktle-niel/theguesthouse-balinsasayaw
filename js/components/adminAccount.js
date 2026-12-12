@@ -1,4 +1,5 @@
 import { requestApi } from "../lib/apiRequest.js?v=20261211.2";
+import { initAdminBookingAlerts } from "./adminBookingAlerts.js?v=20261212.6";
 import { initAdminEmailChange } from "./adminEmailChange.js?v=20261212.3";
 
 const byId = (id) => document.getElementById(id);
@@ -73,9 +74,12 @@ export function initAdminAccount({ apiBase, onSignedIn, onSignedOut, notify }) {
     onExpired: (message) => signOut(message),
   });
 
+  const bookingAlerts = initAdminBookingAlerts({ request });
+
   function showAccountInformation() {
     accountMenu.open = false;
     byId("account-email").textContent = signedInEmail;
+    void bookingAlerts.refresh();
     accountToggle.focus({ preventScroll: true });
     accountDialog.showModal();
   }
