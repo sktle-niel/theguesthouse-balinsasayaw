@@ -6,7 +6,7 @@ import { parseAvailabilityResponse } from "./lib/availability.js?v=20261210.38";
 import { readRoomSearch, saveRoomSearch } from "./lib/roomSearch.js?v=20261210.38";
 import { initCustomSelects } from "./components/customSelects.js?v=20261211.10";
 import { initDateRangePicker } from "./components/dateRangePicker.js?v=20261210.33";
-import { renderRoomResults } from "./components/roomResults.js?v=20261211.20";
+import { renderRoomResults } from "./components/roomResults.js?v=20261212.1";
 import { setSkeletonLoading, trackSkeletonImages } from "./lib/skeleton.js?v=20261210.2";
 import { createLivePoll } from "./lib/livePoll.js?v=20261211.22";
 

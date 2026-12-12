@@ -16,6 +16,7 @@ function defaultRoomImage(id) {
   const image = DEFAULT_ROOMS.find((room) => room.id === id)?.image;
   return image ? new URL(image, window.location.origin + "/").href : undefined;
 }
+// Room promos and general discounts: end after the start date and on or after today (matches the API).
 const roomPromoRules = { minimumNights: 2, currentEnd: true };
 const roomTrashDate = new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Manila" });
 
@@ -93,7 +94,7 @@ export function initRoomManagement({ request, apiBase, onExpired, notify }) {
   const generalPickers = initAdminModalPickers(generalDialog);
   const editorPromotion = initPromotionFields(fields, editorPickers, editorError, roomPromoRules);
   const roomPromotion = initPromotionFields(promoFields, promoPickers, promoError, roomPromoRules);
-  const generalPromotion = initPromotionFields(generalFields, generalPickers, generalError);
+  const generalPromotion = initPromotionFields(generalFields, generalPickers, generalError, roomPromoRules);
 
   function report(issue, destination = error) {
     if (issue.status === 401) onExpired();
