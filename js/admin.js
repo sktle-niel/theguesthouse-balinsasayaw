@@ -1,7 +1,7 @@
 import { API_BASE } from "./lib/siteConfig.js?v=20261211.1";
 import { fromISO, todayInPalawanISO } from "./lib/dates.js?v=20261207.18";
 import { PROPERTIES } from "./lib/catalog.js?v=20261210.38";
-import { initRoomManagement } from "./components/roomManagement.js?v=20261212.2";
+import { initRoomManagement } from "./components/roomManagement.js?v=20261212.7";
 import { initFeaturedPromoAdmin } from "./components/featuredPromoAdmin.js?v=20261211.22";
 import { initPaymentGatewayAdmin } from "./components/paymentGatewayAdmin.js?v=20261211.25";
 import { initAdminModalPickers } from "./components/adminModalPickers.js?v=20261211.10";
@@ -52,6 +52,7 @@ const sidebar = byId("admin-sidebar");
 const sidebarToggle = byId("sidebar-toggle");
 const sessionToast = byId("session-toast");
 const sessionToastMessage = byId("session-toast-message");
+const sessionToastAction = byId("session-toast-action");
 const list = byId("booking-list");
 const listLoading = byId("booking-list-loading");
 const empty = byId("empty-state");
@@ -106,6 +107,8 @@ let bookingRefreshTimer;
 let overviewConfirmedCount;
 let session = 0;
 let sessionToastTimer;
+// The optional action (such as Undo) offered by the toast on screen.
+let sessionToastHandler = null;
 let noticeTimer;
 let resolveBookingConfirmation;
 let viewAnimation;
@@ -474,9 +477,12 @@ function openView(nextView, focus = false, filterOverrides = {}) {
 function hideSessionToast() {
   window.clearTimeout(sessionToastTimer);
   sessionToast.hidden = true;
+  sessionToastAction.hidden = true;
+  sessionToastHandler = null;
 }
 
-function showSuccessToast(message) {
+/** Shows a success message, optionally with one action such as `{ label: "Undo", run }`. */
+function showSuccessToast(message, action) {
   window.clearTimeout(sessionToastTimer);
   const replacing = !sessionToast.hidden;
   sessionToast.hidden = false;
@@ -485,8 +491,18 @@ function showSuccessToast(message) {
   if (replacing && !reducedMotion.matches) {
     toastMessageAnimation = sessionToastMessage.animate([{ opacity: .4 }, { opacity: 1 }], motionTiming);
   }
-  sessionToastTimer = window.setTimeout(hideSessionToast, 4000);
+  sessionToastHandler = action ?? null;
+  sessionToastAction.hidden = !action;
+  if (action) sessionToastAction.textContent = action.label;
+  // An action needs longer on screen so the owner can reach it.
+  sessionToastTimer = window.setTimeout(hideSessionToast, action ? 10_000 : 4000);
 }
+
+sessionToastAction.addEventListener("click", () => {
+  const handler = sessionToastHandler;
+  hideSessionToast();
+  handler?.run();
+});
 
 function openDashboard() {
   signedIn = true;

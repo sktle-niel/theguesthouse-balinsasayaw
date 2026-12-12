@@ -348,7 +348,7 @@ export function initRoomManagement({ request, apiBase, onExpired, notify }) {
     }
   }
 
-  async function commitChange(persist, { message, modal, destination = error }) {
+  async function commitChange(persist, { message, modal, destination = error, undo }) {
     if (busy || !active) return;
     const stamp = generation;
     setBusy(true);
@@ -357,7 +357,7 @@ export function initRoomManagement({ request, apiBase, onExpired, notify }) {
       await persist(stamp);
       if (generation === stamp) {
         modal?.close();
-        notify(message);
+        notify(message, undo);
         await refresh();
       }
     } catch (issue) {
@@ -376,7 +376,12 @@ export function initRoomManagement({ request, apiBase, onExpired, notify }) {
 
   function changeRoom(room, action) {
     const message = { enable: "Room enabled.", disable: "Room disabled.", trash: "Room moved to Trash.", restore: "Room restored." }[action];
-    return commitRoom(room.id, { revision: room.revision, action }, { message });
+    // Moving to Trash bumps the revision by one, so Undo restores that exact version. If the room
+    // changed again in the meantime, the server answers 409 and the owner can restore it from Trash.
+    const undo = action === "trash"
+      ? { label: "Undo", run: () => changeRoom({ ...room, revision: room.revision + 1 }, "restore") }
+      : undefined;
+    return commitRoom(room.id, { revision: room.revision, action }, { message, undo });
   }
 
   function saveEditor(event) {
