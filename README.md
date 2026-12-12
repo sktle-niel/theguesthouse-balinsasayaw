@@ -133,9 +133,10 @@ promo is active, scheduled, hidden while the room is disabled, or ended.
 or the selected general discount for new bookings after confirmation.
 **Add room** also accepts an optional promo. **General discount** can target
 both properties or either one separately.
-Room promos require an end date after the start date and on or after today in
-Palawan. Both dates count toward
-the 21-night limit. For a one-night general discount, choose the same date in both fields.
+Room promos and general discounts require an end date after the start date and
+on or after today in Palawan. Both dates count toward the 21-night limit. Room
+results show the highest current or upcoming promo, from the room or a general
+discount.
 Each stay night uses its highest eligible discount. In **Featured promos**, the owner
 can choose one current or upcoming room or general promo per property. Upload a
 JPEG, PNG, or WebP poster to feature it. The home banner opens when the first

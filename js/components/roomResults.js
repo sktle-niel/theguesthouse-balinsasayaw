@@ -22,6 +22,13 @@ function renderRoomPricing(room, search, promo) {
   return pricing;
 }
 
+/** The highest current or upcoming promo for a room, from its own promo or a general discount. */
+function shownPromotion(room, today) {
+  return [room.promotion, ...(room.generalPromotions ?? [])]
+    .filter((promo) => promo && promo.end >= today)
+    .sort((a, b) => b.percent - a.percent || a.start.localeCompare(b.start))[0] ?? null;
+}
+
 export function renderRoomResults(container, property, rooms, search, booked, state, onBook) {
   container.dataset.state = state;
   const start = fromISO(search.checkin), end = fromISO(search.checkout);
@@ -40,7 +47,7 @@ export function renderRoomResults(container, property, rooms, search, booked, st
     const description = element("p", "results-room-description", room.description);
     const facts = element("p", "stay-room-facts", "Up to " + room.capacity + " guests" +
       (property.breakfastIncluded === true ? " · Breakfast included" : ""));
-    const promo = state === "ready" && room.promotion?.end >= today ? room.promotion : null;
+    const promo = state === "ready" ? shownPromotion(room, today) : null;
     const pricing = renderRoomPricing(room, search, promo);
     const status = element("p", "results-room-status");
     const button = element("button", "btn btn-ink", "Book this room");
