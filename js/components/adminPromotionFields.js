@@ -1,4 +1,4 @@
-import { validPromotion } from "../lib/catalog.js?v=20261210.38";
+import { validPromotion } from "../lib/catalog.js?v=20261212.10";
 import { addDays, fromISO, nightsBetween, todayInPalawanISO, toISO } from "../lib/dates.js?v=20261207.18";
 
 const maxPromoNights = 21;

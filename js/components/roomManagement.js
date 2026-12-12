@@ -1,10 +1,10 @@
-import { DEFAULT_ROOMS, GENERAL_PROMO_SCOPES, PROPERTIES, peso, validPromotion, validRoomId } from "../lib/catalog.js?v=20261210.38";
+import { DEFAULT_ROOMS, GENERAL_PROMO_SCOPES, PROPERTIES, peso, validPromotion, validRoomId } from "../lib/catalog.js?v=20261212.10";
 import { todayInPalawanISO } from "../lib/dates.js?v=20261207.18";
 import { photoTypes, preparePhoto, photoPayload } from "../lib/catalogImages.js?v=20261209.39";
 import { watchSelectedFile } from "./filePicker.js?v=20261211.14";
 import { initAdminModalPickers } from "./adminModalPickers.js?v=20261211.10";
-import { initPromotionFields } from "./adminPromotionFields.js?v=20261211.20";
-import { formatPromoDates } from "../lib/roomPricing.js?v=20261210.38";
+import { initPromotionFields } from "./adminPromotionFields.js?v=20261212.10";
+import { formatPromoDates } from "../lib/roomPricing.js?v=20261212.10";
 import { setSkeletonLoading, trackSkeletonImage } from "../lib/skeleton.js?v=20261210.2";
 import { createElement as node } from "../lib/dom.js?v=20261210.1";
 

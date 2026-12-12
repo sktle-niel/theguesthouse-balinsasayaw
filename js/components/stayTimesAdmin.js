@@ -1,4 +1,4 @@
-import { propertyById } from "../lib/catalog.js?v=20261210.38";
+import { propertyById } from "../lib/catalog.js?v=20261212.10";
 import { CLOCK_PATTERN, formatClock } from "../lib/stayTimes.js?v=20261212.8";
 
 const byId = (id) => document.getElementById(id);

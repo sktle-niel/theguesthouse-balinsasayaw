@@ -1,6 +1,6 @@
 import { fromISO, todayInPalawanISO } from "../lib/dates.js?v=20261207.18";
-import { isFree } from "../lib/availability.js?v=20261210.38";
-import { formatPromoDates, renderPrice, stayPrice } from "../lib/roomPricing.js?v=20261210.38";
+import { isFree } from "../lib/availability.js?v=20261212.10";
+import { formatPromoDates, renderPrice, stayPrice } from "../lib/roomPricing.js?v=20261212.10";
 import { trackSkeletonImage } from "../lib/skeleton.js?v=20261210.2";
 import { createElement as element } from "../lib/dom.js?v=20261210.1";
 

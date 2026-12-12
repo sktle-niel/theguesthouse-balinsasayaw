@@ -1,7 +1,7 @@
-import { PROPERTIES, validPromotion } from "../lib/catalog.js?v=20261210.38";
+import { PROPERTIES, validPromotion } from "../lib/catalog.js?v=20261212.10";
 import { preparePhoto, photoPayload } from "../lib/catalogImages.js?v=20261209.39";
 import { watchSelectedFile } from "./filePicker.js?v=20261211.14";
-import { formatPromoDates } from "../lib/roomPricing.js?v=20261210.38";
+import { formatPromoDates } from "../lib/roomPricing.js?v=20261212.10";
 import { featuredPosterUrl } from "../lib/featuredPromos.js?v=20261210.38";
 import { initCustomSelects } from "./customSelects.js?v=20261211.10";
 import { setSkeletonLoading, trackSkeletonImage } from "../lib/skeleton.js?v=20261210.2";

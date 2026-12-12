@@ -1,9 +1,9 @@
-import { isFree, parseAvailabilityResponse } from "./lib/availability.js?v=20261210.38";
+import { isFree, parseAvailabilityResponse } from "./lib/availability.js?v=20261212.10";
 import { createBookingApi } from "./lib/bookingApi.js?v=20261211.22";
-import { applyServerCatalog, propertyById, roomById } from "./lib/catalog.js?v=20261210.38";
+import { applyServerCatalog, propertyById, roomById } from "./lib/catalog.js?v=20261212.10";
 import { fromISO, nightsBetween, pretty, todayInPalawanISO } from "./lib/dates.js?v=20261207.18";
-import { readRoomSearch } from "./lib/roomSearch.js?v=20261210.38";
-import { renderPrice, stayPrice } from "./lib/roomPricing.js?v=20261210.38";
+import { readRoomSearch } from "./lib/roomSearch.js?v=20261212.10";
+import { renderPrice, stayPrice } from "./lib/roomPricing.js?v=20261212.10";
 import { API_BASE } from "./lib/siteConfig.js?v=20261211.1";
 import { CLOCK_PATTERN, formatClock, stayTimesFrom } from "./lib/stayTimes.js?v=20261212.8";
 import { initReceivingQrs } from "./components/manualPayment.js?v=20261211.22";
