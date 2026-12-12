@@ -11,8 +11,8 @@ The dashboard has one administrator account with server-managed sessions.
 The payment step accepts a screenshot or clear phone photo. Local OCR checks for
 payment details and suggests a reference when it can read one. The guest can
 enter the reference manually for a recognized receipt. **Confirm receipt**
-shows the guest details and both references. Simulated acknowledgments go to the
-local guest inbox. Staff view the private receipt in a modal and verify payment
+shows the guest details and both references and sends no email. The booking
+confirmation, sent only after acceptance, goes to the local guest inbox. Staff view the private receipt in a modal and verify payment
 before accepting the booking.
 
 The owner can publish, replace, and remove receiving QR images in **Payment

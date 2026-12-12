@@ -161,9 +161,10 @@ function initCheckout(stay, selectedRoom, property, phone) {
     byId("receipt-confirmation-transaction").textContent = receipt.reference;
     paidBy.textContent = typeof receipt.accountName === "string" ? receipt.accountName : "";
     byId("receipt-confirmation-account-row").hidden = !paidBy.textContent;
-    byId("receipt-confirmation-email").textContent = ["queued", "sent"].includes(receipt.emailStatus)
-      ? "Please check your email for your booking reference. It may take a moment to arrive."
-      : "Save your booking reference. Contact the hotel if you need a copy.";
+    // The hotel emails one message, the booking confirmation, and only after it accepts the booking.
+    byId("receipt-confirmation-email").textContent = receipt.emailStatus === "on_confirmation"
+      ? "Your booking is not confirmed yet. Once the hotel verifies your payment, we’ll email your booking confirmation with a printable PDF. Save your booking reference until then."
+      : "Your booking is not confirmed yet. Save your booking reference and contact the hotel to confirm your stay.";
     confirmation.showModal();
   }
 
