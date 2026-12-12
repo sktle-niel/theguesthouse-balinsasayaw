@@ -1,10 +1,10 @@
 import { API_BASE } from "./lib/siteConfig.js?v=20261211.1";
 import { fromISO, todayInPalawanISO } from "./lib/dates.js?v=20261207.18";
-import { PROPERTIES } from "./lib/catalog.js?v=20261210.38";
-import { initRoomManagement } from "./components/roomManagement.js?v=20261212.7";
-import { initFeaturedPromoAdmin } from "./components/featuredPromoAdmin.js?v=20261211.22";
+import { PROPERTIES } from "./lib/catalog.js?v=20261212.10";
+import { initRoomManagement } from "./components/roomManagement.js?v=20261212.10";
+import { initFeaturedPromoAdmin } from "./components/featuredPromoAdmin.js?v=20261212.10";
 import { initPaymentGatewayAdmin } from "./components/paymentGatewayAdmin.js?v=20261211.25";
-import { initStayTimesAdmin } from "./components/stayTimesAdmin.js?v=20261212.9";
+import { initStayTimesAdmin } from "./components/stayTimesAdmin.js?v=20261212.10";
 import { initAdminModalPickers } from "./components/adminModalPickers.js?v=20261211.10";
 import { initAdminBookingTrend } from "./components/adminBookingTrend.js?v=20261211.10";
 import { createElement as create } from "./lib/dom.js?v=20261210.1";

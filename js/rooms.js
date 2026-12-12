@@ -1,12 +1,12 @@
 import { createBookingApi } from "./lib/bookingApi.js?v=20261211.22";
 import { API_BASE } from "./lib/siteConfig.js?v=20261211.1";
-import { PROPERTIES, ROOMS, propertyById, applyServerCatalog } from "./lib/catalog.js?v=20261210.38";
+import { PROPERTIES, ROOMS, propertyById, applyServerCatalog } from "./lib/catalog.js?v=20261212.10";
 import { addDays, fromISO, isStayLengthValid, MAX_STAY_NIGHTS, nightsBetween, pretty, toISO, todayInPalawanISO } from "./lib/dates.js?v=20261207.18";
-import { parseAvailabilityResponse } from "./lib/availability.js?v=20261210.38";
-import { readRoomSearch, saveRoomSearch } from "./lib/roomSearch.js?v=20261210.38";
+import { parseAvailabilityResponse } from "./lib/availability.js?v=20261212.10";
+import { readRoomSearch, saveRoomSearch } from "./lib/roomSearch.js?v=20261212.10";
 import { initCustomSelects } from "./components/customSelects.js?v=20261211.10";
 import { initDateRangePicker } from "./components/dateRangePicker.js?v=20261210.33";
-import { renderRoomResults } from "./components/roomResults.js?v=20261212.1";
+import { renderRoomResults } from "./components/roomResults.js?v=20261212.10";
 import { setSkeletonLoading, trackSkeletonImages } from "./lib/skeleton.js?v=20261210.2";
 import { createLivePoll } from "./lib/livePoll.js?v=20261211.22";
 
