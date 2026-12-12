@@ -1,4 +1,5 @@
 import { createElement as create } from "../lib/dom.js?v=20261210.1";
+import { formatClock } from "../lib/stayTimes.js?v=20261212.8";
 
 const statusLabels = { pending: "Pending", confirmed: "Accepted", cancelled: "Declined" };
 
@@ -45,7 +46,10 @@ export function createBookingRowRenderer({ formatDate, isUpdating, onChange, onR
     const dates = create("div", "booking-dates");
     const guests = Number(booking.adults) + Number(booking.children);
     dates.append(create("strong", "", formatDate(booking.checkin) + " – " + formatDate(booking.checkout)));
-    if (Number.isInteger(guests) && guests > 0) dates.append(create("span", "", guests + (guests === 1 ? " guest" : " guests")));
+    const arrival = formatClock(booking.arrivalTime);
+    const guestText = Number.isInteger(guests) && guests > 0 ? guests + (guests === 1 ? " guest" : " guests") : "";
+    const detail = [guestText, arrival && "arriving about " + arrival].filter(Boolean).join(" · ");
+    if (detail) dates.append(create("span", "", detail));
     // The server flags pending requests whose dates another confirmed stay now holds.
     const roomTaken = booking.status === "pending" && booking.roomTaken === true;
     if (roomTaken) dates.append(create("span", "booking-conflict", "Dates taken by a confirmed stay"));

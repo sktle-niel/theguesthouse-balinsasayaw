@@ -358,6 +358,9 @@ svg path, svg rect { fill: none; stroke: currentColor; stroke-width: 1.6; stroke
 .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(196, 227, 38, .28); }
 .field [aria-invalid="true"] { border-color: var(--danger); box-shadow: 0 0 0 4px rgba(179, 38, 30, .12); }
 .field .field-msg { font-size: .8rem; color: var(--danger); }
+.field .field-hint { font-size: .8rem; color: var(--muted); }
+/* Native time inputs size to their content; match the other fields instead. */
+.field input[type="time"] { width: 100%; max-width: 16rem; }
 
 /* Hotel selector shared by the home and rooms pages */
 .cs-panel {

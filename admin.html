@@ -9,10 +9,10 @@
   <link rel="icon" href="/assets/black-swallow.png?v=20261207.1" type="image/png">
   <link rel="stylesheet" href="/css/fonts.css?v=20261211.1">
   <link rel="preload" href="/assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/admin.css?v=20261212.7">
+  <link rel="stylesheet" href="/css/admin.css?v=20261212.8">
   <link rel="stylesheet" href="/css/file-picker.css?v=20261211.14">
   <link rel="stylesheet" href="/css/skeleton.css?v=20261210.1">
-  <script type="module" src="/js/admin.js?v=20261212.7"></script>
+  <script type="module" src="/js/admin.js?v=20261212.9"></script>
 </head>
 <body class="admin-body">
   <div class="session-toast-region" role="status" aria-atomic="true">
@@ -288,6 +288,11 @@
               </div>
             </div>
             <div class="room-manager-actions" id="room-manager-actions">
+              <button class="admin-button admin-button-secondary" type="button" id="stay-times-open" aria-haspopup="dialog" aria-controls="stay-times-dialog" aria-label="Check-in and check-out times" title="Check-in and check-out times">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                <span class="room-toolbar-label">Check-in times</span>
+                <span class="room-toolbar-short" aria-hidden="true">Times</span>
+              </button>
               <button class="admin-button admin-button-secondary" type="button" id="room-general-promo" aria-haspopup="dialog" aria-label="General discount" title="General discount" disabled>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9-9-9Z"/><circle cx="8" cy="8" r="1"/></svg>
                 <span class="room-toolbar-label">General discount</span>
@@ -411,6 +416,31 @@
               <div class="room-manager-actions room-discount-actions">
                 <button class="admin-button admin-button-danger" id="room-general-remove" type="button" hidden>Terminate discount</button>
                 <button class="admin-button admin-button-primary" type="submit">Save discount</button>
+              </div>
+            </form>
+          </dialog>
+          <dialog class="admin-dialog room-editor stay-times-dialog" id="stay-times-dialog" aria-labelledby="stay-times-title" aria-describedby="stay-times-property">
+            <form class="admin-dialog-content" id="stay-times-form" method="post">
+              <header class="admin-dialog-heading">
+                <h2 id="stay-times-title">Check-in and check-out</h2>
+                <button class="icon-button" id="stay-times-close" type="button" aria-label="Close check-in and check-out times">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                </button>
+              </header>
+              <p class="room-card-detail" id="stay-times-property"></p>
+              <fieldset class="stay-times-modes" id="stay-times-fields">
+                <legend class="visually-hidden">Times to use</legend>
+                <label class="stay-times-mode"><input type="radio" name="mode" value="standard" checked> <span><strong>Standard</strong> Check-in 2:00 PM, check-out 12:00 PM</span></label>
+                <label class="stay-times-mode"><input type="radio" name="mode" value="custom"> <span><strong>Custom</strong> Set this hotel’s own times</span></label>
+                <div class="room-discount-values" id="stay-times-custom" hidden>
+                  <label>Check-in from<input name="checkin" type="time" step="900"></label>
+                  <label>Check-out until<input name="checkout" type="time" step="900"></label>
+                </div>
+              </fieldset>
+              <p class="room-card-detail">Guests see these times when booking and in their confirmation email and PDF.</p>
+              <p class="admin-error" id="stay-times-error" role="alert"></p>
+              <div class="room-manager-actions room-discount-actions">
+                <button class="admin-button admin-button-primary" id="stay-times-save" type="submit">Save times</button>
               </div>
             </form>
           </dialog>
