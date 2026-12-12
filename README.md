@@ -58,6 +58,7 @@ Pages linked from a nested address (`404.html`, `admin.html`) load assets from t
 | `js/lib/catalog.js` | Property details, room copy, photos, and initial rates; the API owns the payable quote |
 | `js/components/roomManagement.js` | Admin room editor, property tabs, and Room Trash |
 | `js/components/adminAccount.js` | Owner and staff sign-in, password flows, and cookie-based session UI |
+| `js/components/adminBookingAlerts.js`, `admin-sw.js` | **Account information → Booking alerts**: turns Web Push on or off for this device. The service worker (served at `/admin-sw.js`, scope `/admin`) shows a notification for each new booking request, even with no admin tab open, and caches nothing. It needs the backend's VAPID keys; without them the dialog says alerts arrive by email only. |
 | `js/components/adminBookingRows.js` | Booking rows and in-place updates for the owner dashboard |
 | `js/components/adminPromotionFields.js` | Shared date selection and validation for admin discounts |
 | `js/components/featuredPromoAdmin.js` | Featured promotion selection and poster upload |

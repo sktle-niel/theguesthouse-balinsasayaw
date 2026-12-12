@@ -9,10 +9,10 @@
   <link rel="icon" href="/assets/black-swallow.png?v=20261207.1" type="image/png">
   <link rel="stylesheet" href="/css/fonts.css?v=20261211.1">
   <link rel="preload" href="/assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/admin.css?v=20261212.3">
+  <link rel="stylesheet" href="/css/admin.css?v=20261212.6">
   <link rel="stylesheet" href="/css/file-picker.css?v=20261211.14">
   <link rel="stylesheet" href="/css/skeleton.css?v=20261210.1">
-  <script type="module" src="/js/admin.js?v=20261212.5"></script>
+  <script type="module" src="/js/admin.js?v=20261212.6"></script>
 </head>
 <body class="admin-body">
   <div class="session-toast-region" role="status" aria-atomic="true">
@@ -213,6 +213,11 @@
           <p class="account-email-note">Sign-in codes, password change codes, and reset links go to this address.</p>
           <a class="admin-text-link" id="open-change-email" href="#change-email">Change email</a>
           <a class="admin-text-link" id="open-change-password" href="#change-password">Change password</a>
+          <section class="booking-alerts" aria-labelledby="booking-alerts-title">
+            <h3 id="booking-alerts-title">Booking alerts</h3>
+            <p class="account-email-note" id="booking-alerts-status" role="status">Checking…</p>
+            <button class="admin-button admin-button-secondary" id="booking-alerts-toggle" type="button" hidden>Turn on for this device</button>
+          </section>
         </div>
       </dialog>
       <dialog class="admin-dialog booking-receipt-dialog" id="booking-receipt-dialog" aria-labelledby="booking-receipt-title" aria-describedby="booking-receipt-reference">

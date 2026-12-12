@@ -109,6 +109,8 @@ svg {
 .account-info dt { color: var(--admin-muted); font-size: .78rem; }
 .account-info dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 .account-email-note { margin: 0; color: var(--admin-muted); font-size: .82rem; }
+.booking-alerts { display: grid; gap: 8px; justify-items: start; margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--admin-line); }
+.booking-alerts h3 { margin: 0; font-size: .9rem; }
 .admin-text-link { justify-self: start; color: var(--admin-ok); font-size: .84rem; font-weight: 700; }
 
 .admin-content { padding: 26px var(--admin-gutter) 0; }
