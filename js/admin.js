@@ -4,11 +4,12 @@ import { PROPERTIES } from "./lib/catalog.js?v=20261210.38";
 import { initRoomManagement } from "./components/roomManagement.js?v=20261212.7";
 import { initFeaturedPromoAdmin } from "./components/featuredPromoAdmin.js?v=20261211.22";
 import { initPaymentGatewayAdmin } from "./components/paymentGatewayAdmin.js?v=20261211.25";
+import { initStayTimesAdmin } from "./components/stayTimesAdmin.js?v=20261212.9";
 import { initAdminModalPickers } from "./components/adminModalPickers.js?v=20261211.10";
 import { initAdminBookingTrend } from "./components/adminBookingTrend.js?v=20261211.10";
 import { createElement as create } from "./lib/dom.js?v=20261210.1";
 import { initAdminAccount } from "./components/adminAccount.js?v=20261212.6";
-import { createBookingRowRenderer } from "./components/adminBookingRows.js?v=20261211.24";
+import { createBookingRowRenderer } from "./components/adminBookingRows.js?v=20261212.8";
 import { initAdminBookingReceipt } from "./components/adminBookingReceipt.js?v=20261211.17";
 import { setSkeletonLoading, trackSkeletonImages } from "./lib/skeleton.js?v=20261210.2";
 
@@ -133,6 +134,7 @@ const catalogAdminOptions = {
   notify: showSuccessToast,
   onExpired: account.expire,
 };
+initStayTimesAdmin(catalogAdminOptions);
 const settingsViews = {
   rooms: initRoomManagement(catalogAdminOptions),
   featured: initFeaturedPromoAdmin(catalogAdminOptions),

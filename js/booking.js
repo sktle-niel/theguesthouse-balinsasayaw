@@ -5,6 +5,7 @@ import { fromISO, nightsBetween, pretty, todayInPalawanISO } from "./lib/dates.j
 import { readRoomSearch } from "./lib/roomSearch.js?v=20261210.38";
 import { renderPrice, stayPrice } from "./lib/roomPricing.js?v=20261210.38";
 import { API_BASE } from "./lib/siteConfig.js?v=20261211.1";
+import { CLOCK_PATTERN, formatClock, stayTimesFrom } from "./lib/stayTimes.js?v=20261212.8";
 import { initReceivingQrs } from "./components/manualPayment.js?v=20261211.22";
 import { initPaymentReceipt } from "./components/paymentReceipt.js?v=20261211.17";
 import { setSkeletonLoading, trackSkeletonImage, trackSkeletonImages } from "./lib/skeleton.js?v=20261210.2";
@@ -36,7 +37,8 @@ async function loadCheckout() {
     if (!applyServerCatalog(catalog, API_BASE)) throw new Error("Invalid room catalog.");
     const room = roomById(search.room);
     if (room?.property === search.property) {
-      initCheckout(search, room, propertyById(search.property), catalog.properties?.[search.property]?.phone);
+      initCheckout(search, room, propertyById(search.property), catalog.properties?.[search.property]?.phone,
+        stayTimesFrom(catalog, search.property));
       return;
     }
     unavailable.querySelector("p").textContent = "This room is no longer listed. Choose another room to continue.";
@@ -53,7 +55,7 @@ function newRequestKey() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-function renderStay(stay, selectedRoom, property, start, end, nights) {
+function renderStay(stay, selectedRoom, property, start, end, nights, stayTimes) {
   const photo = byId("stay-photo");
   photo.alt = selectedRoom.imageAlt || selectedRoom.name;
   photo.src = selectedRoom.image;
@@ -62,8 +64,8 @@ function renderStay(stay, selectedRoom, property, start, end, nights) {
   byId("stay-room").textContent = selectedRoom.name;
   const guests = stay.adults + stay.children;
   const rows = [
-    ["Check-in", pretty(start)],
-    ["Check-out", pretty(end)],
+    ["Check-in", pretty(start) + (stayTimes ? `, from ${formatClock(stayTimes.checkin)}` : "")],
+    ["Check-out", pretty(end) + (stayTimes ? `, until ${formatClock(stayTimes.checkout)}` : "")],
     ["Guests", guests + (guests === 1 ? " guest" : " guests")],
     ["Length of stay", nights + (nights === 1 ? " night" : " nights")]
   ];
@@ -90,7 +92,7 @@ function validateQuote(result, nights) {
       Number.isInteger(quote.discountNights) && quote.discountNights > 0 && quote.discountNights <= nights));
 }
 
-function initCheckout(stay, selectedRoom, property, phone) {
+function initCheckout(stay, selectedRoom, property, phone, stayTimes) {
   const start = fromISO(stay.checkin);
   const end = fromISO(stay.checkout);
   const nights = nightsBetween(start, end);
@@ -118,7 +120,10 @@ function initCheckout(stay, selectedRoom, property, phone) {
     submit.disabled = !isAvailable || saving || requiredFields.some((field) => !field.validity.valid);
   }
 
-  renderStay(stay, selectedRoom, property, start, end, nights);
+  renderStay(stay, selectedRoom, property, start, end, nights, stayTimes);
+  if (stayTimes) {
+    byId("guest-arrival-hint").textContent = `Check-in is from ${formatClock(stayTimes.checkin)}. Your arrival time helps the hotel prepare your room.`;
+  }
   const paymentTitle = byId("payment-title");
   const paymentStep = document.querySelector('[data-stage="payment"]');
   const contact = byId("payment-contact");
@@ -296,7 +301,9 @@ function initCheckout(stay, selectedRoom, property, phone) {
       adults: stay.adults, children: stay.children,
       guest_name: values.get("guest_name").trim(), phone: values.get("phone").trim(),
       email: values.get("email").trim(),
-      notes: values.get("notes").trim() || null
+      notes: values.get("notes").trim() || null,
+      // Time inputs give "HH:MM"; anything else (an unsupported browser's free text) is left out.
+      arrivalTime: CLOCK_PATTERN.test(values.get("arrivalTime") ?? "") ? values.get("arrivalTime") : null
     };
     const fingerprint = JSON.stringify(payload);
     if (lastAttempt?.fingerprint !== fingerprint) lastAttempt = { fingerprint, idempotencyKey: newRequestKey() };
