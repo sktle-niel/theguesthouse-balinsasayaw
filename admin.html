@@ -9,10 +9,10 @@
   <link rel="icon" href="/assets/black-swallow.png?v=20261207.1" type="image/png">
   <link rel="stylesheet" href="/css/fonts.css?v=20261211.1">
   <link rel="preload" href="/assets/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/admin.css?v=20261212.6">
+  <link rel="stylesheet" href="/css/admin.css?v=20261212.7">
   <link rel="stylesheet" href="/css/file-picker.css?v=20261211.14">
   <link rel="stylesheet" href="/css/skeleton.css?v=20261210.1">
-  <script type="module" src="/js/admin.js?v=20261212.6"></script>
+  <script type="module" src="/js/admin.js?v=20261212.7"></script>
 </head>
 <body class="admin-body">
   <div class="session-toast-region" role="status" aria-atomic="true">
@@ -21,6 +21,7 @@
         <svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg>
       </span>
       <span id="session-toast-message"></span>
+      <button class="admin-button admin-button-secondary session-toast-action" id="session-toast-action" type="button" hidden></button>
     </div>
   </div>
   <!-- Shown while a refresh checks the saved session, so a signed-in owner never sees the sign-in page first. -->

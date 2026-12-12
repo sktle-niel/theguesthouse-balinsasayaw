@@ -328,6 +328,8 @@ svg {
   width: max-content; max-width: calc(100% - 32px); transform: translateX(-50%); pointer-events: none;
 }
 .session-toast { padding: 9px 12px; font-size: .84rem; font-weight: 700; }
+/* The region ignores the pointer so it never blocks the page; only the action takes clicks. */
+.session-toast-action { min-height: 30px; margin-left: 4px; pointer-events: auto; }
 .admin-toast-icon {
   display: inline-grid; flex: none; place-items: center; width: 26px; height: 26px;
   border-radius: 50%; color: var(--admin-ok); background: #e6f4eb;

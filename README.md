@@ -122,7 +122,8 @@ manual review and acceptance.
 
 The **Room management** page has separate The Guesthouse and Kerusso Haven tabs.
 The owner can add or edit room details and photos, enable or disable listings, and
-restore rooms from Room Trash within 30 days. Each card in Trash shows how many
+restore rooms from Room Trash within 30 days. Moving a room to Trash shows an
+**Undo** button in the confirmation toast for 10 seconds. Each card in Trash shows how many
 days remain. **Empty Trash** permanently removes trashed rooms from both
 properties after confirmation and keeps room names in past bookings.
 Room card actions use labeled icons. Enabled rooms have a green status,
