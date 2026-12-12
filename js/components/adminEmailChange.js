@@ -4,8 +4,8 @@ const emailPattern = /^[^\s@]+@[^\s@]+$/;
 
 /**
  * Two-step administrator email change. Step one checks the current password and
- * sends a code to the new address; step two submits that code. The server binds
- * the code to this session and the exact new address, then signs every session out.
+ * sends a code to the current account email; step two submits that code. The server
+ * binds the code to this session and the exact new address, then signs every session out.
  */
 export function initAdminEmailChange({ authRequest, currentEmail, onChanged, onExpired }) {
   const dialog = byId("email-dialog");
@@ -31,8 +31,8 @@ export function initAdminEmailChange({ authRequest, currentEmail, onChanged, onE
     showField(code, verifying);
     byId("email-dialog-title").textContent = verifying ? "Verify new email" : "Change email";
     byId("email-dialog-note").textContent = verifying
-      ? `Enter the verification code sent to ${requestedEmail}. It expires in 10 minutes.`
-      : "We’ll send a verification code to the new address. You’ll sign in again after the change.";
+      ? `Enter the verification code sent to your current email to move sign-in to ${requestedEmail}. It expires in 10 minutes.`
+      : "We’ll send a verification code to your current email. Check the new address carefully: sign-in codes go there after the change.";
     submit.textContent = verifying ? "Verify and save" : "Send verification code";
     (verifying ? code : newEmail).focus({ preventScroll: true });
   }

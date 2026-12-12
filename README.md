@@ -33,7 +33,7 @@ Pages use clean URLs. The backend (`../backend/src/frontend.ts`), `.htaccess`, a
 | `/rooms` | Room availability |
 | `/booking` | Booking request and payment (`no-store`, `noindex`) |
 | `/admin` | Booking desk overview (`no-store`, `noindex`) |
-| `/admin/bookings`, `/admin/schedule`, `/admin/history`, `/admin/trash`, `/admin/rooms`, `/admin/promos`, `/admin/payments`, `/admin/emails` | Booking desk views |
+| `/admin/bookings`, `/admin/schedule`, `/admin/history`, `/admin/trash`, `/admin/rooms`, `/admin/promos`, `/admin/payments` | Booking desk views |
 
 Old addresses (`/index.html`, `/rooms.html`, `/booking.html`, `/admin.html`, `/book`) and trailing slashes redirect with 301 to the clean URL, keeping the query string. Redirect targets come only from that fixed list, so no address can redirect to another site. Any other address returns the 404 page. Older dashboard bookmarks such as `/admin#schedule` open the matching view and switch to its clean address. Guest and booking details never appear in a URL; the booking draft stays in session storage.
 

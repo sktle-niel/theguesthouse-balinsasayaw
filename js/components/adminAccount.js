@@ -1,6 +1,6 @@
 import { requestApi } from "../lib/apiRequest.js?v=20261211.2";
 import { setSkeletonLoading } from "../lib/skeleton.js?v=20261210.2";
-import { initAdminEmailChange } from "./adminEmailChange.js?v=20261211.24";
+import { initAdminEmailChange } from "./adminEmailChange.js?v=20261212.3";
 
 const byId = (id) => document.getElementById(id);
 const expiredMessage = "Session expired. Sign in again.";
